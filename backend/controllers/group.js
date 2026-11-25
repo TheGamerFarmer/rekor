@@ -157,6 +157,13 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       if (result.error === 'USER_NOT_OWNER')
         return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
+      if (result.error === 'CANNOT_DELETE_AN_EVENT_GROUP')
+        return res
+          .status(403)
+          .json({
+            message:
+              "Vous ne pouvez pas supprimé un groupe lié à un évènement sans passer par la route de l'évènement",
+          });
       if (result.error === 'GROUP_NOT_FOUND')
         return res.status(404).json({ message: 'Groupe introuvable' });
 

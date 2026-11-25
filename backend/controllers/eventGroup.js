@@ -5,7 +5,7 @@ const { isValidObjectId } = require('mongoose');
 const { wrapAsync, toPublicEvent } = require('./services/shared');
 const { authenticate, authorize } = require('./services/auth-middleware');
 const { EVENT_TYPE, USER_ROLE } = require('../db/enums');
-const eventService = require('./services/eventService');
+const eventGroupService = require('./services/eventGroupService');
 
 function createEventGroupRouter({ limit = 100, windowMs = 60_000 } = {}) {
   const router = express.Router({ mergeParams: true });

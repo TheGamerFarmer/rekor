@@ -2,6 +2,8 @@ const User = require('../../db/models/user');
 const Group = require('../../db/models/group');
 const GroupMembre = require('../../db/models/group_member');
 const GroupMember = require('../../db/models/group_member');
+const EventGroup = require('../../db/models/event_group');
+const eventGroupService = require('./eventGroupService');
 const { USER_ROLE } = require('../../db/enums');
 
 /**
@@ -118,7 +120,12 @@ async function deleteGroup(id, senderId) {
 
   if (!isOwnerResult.isOwner) return { error: 'USER_NOT_OWNER' };
 
+  const event = await eventGroupService.getEventOfGroup(id);
+  if (event) return { error: 'CANNOT_DELETE_AN_EVENT_GROUP' };
+
   await GroupMembre.deleteMany({ group: id });
+
+  await EventGroup.deleteMany({ group: id });
 
   const result = await Group.deleteOne({ _id: id });
   if (result.deletedCount === 0) return { error: 'GROUP_NOT_FOUND' };
