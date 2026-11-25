@@ -1,0 +1,36 @@
+<main>
+  <h1>Documents du club</h1>
+
+  <h2>Résultats</h2>
+  <div class="documents-resultats-container">
+    @for (docCour of docResultats; track docCour.id) {
+      <article>
+        <span class="titre-doc">{{ docCour.titre }}</span>
+        <span class="desc-doc">{{ docCour.descriptif }}</span>
+        <span class="date-doc">{{ docCour.dateUpload }}</span>
+      </article>
+    }
+  </div>
+
+  <h2>Réunions</h2>
+  <div class="documents-reunions-container">
+    @for (docCour of docReunions; track docCour.id) {
+      <article>
+        <span class="titre-doc">{{ docCour.titre }}</span>
+        <span class="desc-doc">{{ docCour.descriptif }}</span>
+        <span class="date-doc">{{ docCour.dateUpload }}</span>
+      </article>
+    }
+  </div>
+
+  <h2>Autres</h2>
+  <div class="documents-autres-container">
+    @for (docCour of docDivers; track docCour.id) {
+      <article>
+        <span class="titre-doc">{{ docCour.titre }}</span>
+        <span class="desc-doc">{{ docCour.descriptif }}</span>
+        <span class="date-doc">{{ docCour.dateUpload }}</span>
+      </article>
+    }
+  </div>
+</main>
