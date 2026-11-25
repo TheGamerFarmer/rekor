@@ -8,7 +8,7 @@ const { EVENT_TYPE, USER_ROLE } = require('../db/enums');
 const eventService = require('./services/eventService');
 
 function createEventGroupRouter({ limit = 100, windowMs = 60_000 } = {}) {
-  const router = express.Router();
+  const router = express.Router({ mergeParams: true });
 
   router.use(
     rateLimit({
