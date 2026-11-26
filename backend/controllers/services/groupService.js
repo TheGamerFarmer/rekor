@@ -1,6 +1,5 @@
 const User = require('../../db/models/user');
 const Group = require('../../db/models/group');
-const GroupMembre = require('../../db/models/group_member');
 const GroupMember = require('../../db/models/group_member');
 const EventGroup = require('../../db/models/event_group');
 const eventGroupService = require('./eventGroupService');
@@ -54,7 +53,7 @@ async function createGroup({ name, owner, members }) {
 
   if (members && members.length > 0) {
     const memberDocs = members.map((userId) => ({ group: group._id, user: userId }));
-    await GroupMembre.insertMany(memberDocs);
+    await GroupMember.insertMany(memberDocs);
   }
 
   return { success: true, group: group };
@@ -100,8 +99,7 @@ async function updateGroup(id, userId, { name, owner }) {
     if (!userResult) return { error: 'USER_NOT_FOUND' };
   }
 
-  const result = await Group.updateOne({ _id: id }, { $set: changes });
-  if (result.matchedCount === 0) return { error: 'GROUP_NOT_FOUND' };
+  await Group.updateOne({ _id: id }, { $set: changes });
 
   return { success: true };
 }
@@ -123,8 +121,9 @@ async function deleteGroup(id, senderId) {
   const event = await eventGroupService.getEventOfGroup(id);
   if (event) return { error: 'CANNOT_DELETE_AN_EVENT_GROUP' };
 
-  await GroupMembre.deleteMany({ group: id });
+  await GroupMember.deleteMany({ group: id });
 
+  await Group.deleteOne({ _id: id });
   await EventGroup.deleteMany({ group: id });
 
   const result = await Group.deleteOne({ _id: id });
@@ -143,7 +142,7 @@ async function getGroupMembers(id) {
   const doc = await Group.findOne({ _id: { $eq: id } });
   if (!doc) return { error: 'GROUP_NOT_FOUND' };
 
-  const memberships = await GroupMembre.find({ group: doc._id });
+  const memberships = await GroupMember.find({ group: doc._id });
   const usersId = memberships.map((member) => member.user);
   const users = await User.find({ _id: { $in: usersId } });
 
@@ -168,7 +167,7 @@ async function addMemberToGroup(groupId, userId, senderId) {
   if (groupResult.owner.toString() !== senderId.toString()) return { error: 'USER_NOT_OWNER' };
 
   try {
-    await GroupMembre.create({ group: groupId, user: userId });
+    await GroupMember.create({ group: groupId, user: userId });
   } catch (error) {
     if (error.code === 11000) return { error: 'DUPLICATE' };
     throw error;
@@ -201,7 +200,10 @@ async function removeMemberFromGroup(groupId, userId, senderId) {
   )
     return { error: 'USER_NOT_OWNER' };
 
-  const result = await GroupMembre.deleteOne({ group: groupId, user: userId });
+  const result = await GroupMember.deleteOne({
+    group: { $eq: groupId },
+    user: { $eq: userId },
+  });
   if (result.deletedCount === 0) return { error: 'MEMBERSHIP_NOT_FOUND' };
 
   if (groupResult.owner.toString() === userId.toString()) await changeOwnerFromGroup(groupId);
