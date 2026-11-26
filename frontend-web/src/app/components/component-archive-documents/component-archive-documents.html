@@ -1,36 +1,39 @@
-<main>
+<main class="page-content">
   <h1>Documents du club</h1>
 
-  <h2>Résultats</h2>
-  <div class="documents-resultats-container">
-    @for (docCour of docResultats; track docCour.id) {
-      <article>
-        <span class="titre-doc">{{ docCour.titre }}</span>
-        <span class="desc-doc">{{ docCour.descriptif }}</span>
-        <span class="date-doc">{{ docCour.dateUpload }}</span>
-      </article>
-    }
-  </div>
+  <section class="resultats-section">
+    <h2>Résultats</h2>
+    <div class="resultats-container">
+      @for (docCour of docResultats; track docCour.id) {
+        <article>
+          <span class="titre-doc">{{ docCour.titre }}</span>
+          <span class="date-doc">{{ docCour.dateUpload }}</span>
+        </article>
+      }
+    </div>
+  </section>
 
-  <h2>Réunions</h2>
-  <div class="documents-reunions-container">
-    @for (docCour of docReunions; track docCour.id) {
-      <article>
-        <span class="titre-doc">{{ docCour.titre }}</span>
-        <span class="desc-doc">{{ docCour.descriptif }}</span>
-        <span class="date-doc">{{ docCour.dateUpload }}</span>
-      </article>
-    }
-  </div>
+  <section class="reunions-section">
+    <h2>Réunions</h2>
+    <div class="reunions-container">
+      @for (docCour of docReunions; track docCour.id) {
+        <article>
+          <span class="titre-doc">{{ docCour.titre }}</span>
+          <span class="date-doc">{{ docCour.dateUpload }}</span>
+        </article>
+      }
+    </div>
+  </section>
 
-  <h2>Autres</h2>
-  <div class="documents-autres-container">
-    @for (docCour of docDivers; track docCour.id) {
-      <article>
-        <span class="titre-doc">{{ docCour.titre }}</span>
-        <span class="desc-doc">{{ docCour.descriptif }}</span>
-        <span class="date-doc">{{ docCour.dateUpload }}</span>
-      </article>
-    }
-  </div>
+  <section class="autres-section">
+    <h2>Autres</h2>
+    <div class="autres-container">
+      @for (docCour of docDivers; track docCour.id) {
+        <article>
+          <span class="titre-doc">{{ docCour.titre }}</span>
+          <span class="date-doc">{{ docCour.dateUpload }}</span>
+        </article>
+      }
+    </div>
+  </section>
 </main>

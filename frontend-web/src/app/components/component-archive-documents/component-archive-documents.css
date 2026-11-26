@@ -1,0 +1,8 @@
+.page-content {
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 42px 28px 30px;
+}
