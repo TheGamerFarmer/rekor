@@ -22,8 +22,10 @@ import {
   administratorGuard,
   eventManagementGuard,
   publicationManagementGuard,
+  adherentAndUpGuard,
 } from './services/role.guard';
 import { ComponentFaq } from './components/component-faq/component-faq';
+import { ComponentArchiveDocuments } from './components/component-archive-documents/component-archive-documents';
 
 export const routes: Routes = [
   { path: '', component: ComponentAccueil },
@@ -44,6 +46,11 @@ export const routes: Routes = [
   { path: 'regles', component: ComponentRegles },
   { path: 'evenements', component: ComponentEvenement },
   { path: 'evenements/:id', component: ComponentEvenementDetails },
+  {
+    path: 'archive-documents',
+    component: ComponentArchiveDocuments,
+    canActivate: [adherentAndUpGuard],
+  },
   {
     path: 'admin/evenements',
     component: ComponentEvenementsAdmin,

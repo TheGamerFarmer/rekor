@@ -1,10 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { NgxTimelineModule, NgxTimelineOrientation } from '@frxjs/ngx-timeline';
 import { Banner } from '../component-banner/banner';
+import { AuthService } from '../../services/auth.service';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [Banner, MatIcon, NgxTimelineModule],
+  imports: [Banner, MatIcon, NgxTimelineModule, RouterLink],
   selector: 'app-component-club',
   styleUrl: './component-club.css',
   templateUrl: './component-club.html',
@@ -33,4 +35,6 @@ export class ComponentClub {
     },
   ];
   protected readonly NgxTimelineOrientation = NgxTimelineOrientation;
+  protected readonly authService = inject(AuthService);
+  protected readonly RouterLink = RouterLink;
 }
