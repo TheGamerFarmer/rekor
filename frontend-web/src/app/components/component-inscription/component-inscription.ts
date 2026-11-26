@@ -13,6 +13,8 @@ import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
 import { AuthenticationService } from '../../api';
 import { readingChannelName } from './document-reading';
+import { AssociationOptionsService } from '../../services/association-options.service';
+import { AssociationSelect } from '../component-association-select/association-select';
 
 /** Ensures that the password confirmation matches the original password. */
 function passwordsMatch(control: AbstractControl): ValidationErrors | null {
@@ -29,13 +31,14 @@ function maxPhoneDigits(control: AbstractControl): ValidationErrors | null {
 }
 
 @Component({
-  imports: [Banner, Button, ReactiveFormsModule],
+  imports: [Banner, Button, ReactiveFormsModule, AssociationSelect],
+  providers: [AssociationOptionsService],
   selector: 'app-component-inscription',
   styleUrl: './component-inscription.css',
   templateUrl: './component-inscription.html',
 })
 export class ComponentInscription {
-  private readonly associationName = 'Gières Volley-Ball';
+  protected readonly associationOptions = inject(AssociationOptionsService);
   protected readonly showPassword = signal(false);
   protected readonly showConfirmation = signal(false);
   protected readonly submitted = signal(false);
@@ -55,6 +58,7 @@ export class ComponentInscription {
 
   /** Listens for reading-completion messages from the policy document tabs. */
   constructor() {
+    this.associationOptions.load(this.registrationForm.controls.associationName);
     if (!this.readingUnavailable) {
       const channel = new BroadcastChannel(readingChannelName(this.readingId));
       channel.onmessage = (event: MessageEvent<unknown>) => {
@@ -70,7 +74,7 @@ export class ComponentInscription {
 
   protected readonly registrationForm = new FormBuilder().nonNullable.group(
     {
-      associationName: [this.associationName],
+      associationName: ['', [Validators.required]],
       firstName: ['', [Validators.required]],
       lastName: ['', [Validators.required]],
       pronoun: new FormControl<RegisterInput.PronounEnum | ''>('', {
@@ -118,7 +122,10 @@ export class ComponentInscription {
     this.submitted.set(true);
     this.registrationError.set(null);
 
-    if (this.registrationForm.invalid) {
+    if (
+      this.registrationForm.invalid ||
+      !this.associationOptions.contains(this.registrationForm.controls.associationName.value)
+    ) {
       this.registrationForm.markAllAsTouched();
       return;
     }
@@ -137,7 +144,7 @@ export class ComponentInscription {
         password: values.password,
         pronoun: values.pronoun,
         phoneNumber: values.phone,
-        birthday: values.birthday,
+        ...(values.birthday ? { birthday: values.birthday } : {}),
         medicalCertificate: values.healthData,
         rightOfPublicity: values.imageRights,
       })

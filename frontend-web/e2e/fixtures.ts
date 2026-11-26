@@ -26,6 +26,12 @@ export const test = base.extend<{ backend: Backend; arrange: Arrange; mockGuard:
             },
           }),
         );
+        await page.route('**/api/association', (route) =>
+          route.fulfill({
+            status: 200,
+            json: [{ _id: '1', name: 'Gières Volley-Ball', address: 'Gières' }],
+          }),
+        );
       }
       await use();
     },

@@ -27,8 +27,10 @@ export class AuthService {
   readonly isAuthenticated = signal(this.hasStoredToken());
   readonly role = signal<UserDetails.RoleEnum | null>(null);
   readonly roleLoadError = signal(false);
+  readonly logoutInProgress = signal(false);
   private roleRequest: Observable<UserDetails.RoleEnum> | null = null;
   private refreshRequest: Observable<string> | null = null;
+  private logoutRequest: Observable<void> | null = null;
   private sessionVersion = 0;
 
   get accessToken(): string | null {
@@ -45,6 +47,8 @@ export class AuthService {
       tap((tokens) => {
         this.sessionVersion++;
         this.refreshRequest = null;
+        this.logoutRequest = null;
+        this.logoutInProgress.set(false);
         this.storeTokens(tokens);
         this.role.set(null);
         this.roleLoadError.set(false);
@@ -61,9 +65,9 @@ export class AuthService {
   }
 
   /** Loads the authenticated user's role from the API profile. */
-  loadRole(): Observable<UserDetails.RoleEnum> {
+  loadRole(force = false): Observable<UserDetails.RoleEnum> {
     const role = this.role();
-    if (role) {
+    if (role && !force) {
       return of(role);
     }
 
@@ -73,8 +77,19 @@ export class AuthService {
 
     if (!this.roleRequest) {
       const sessionId = this.sessionVersion;
-      this.roleRequest = this.usersService.getMyProfile().pipe(
+      const request = this.usersService.getMyProfile().pipe(
         map(({ role: profileRole }) => profileRole),
+        switchMap((profileRole) => {
+          if (sessionId !== this.sessionVersion) {
+            return throwError(
+              () => new Error('La session a changé pendant le chargement du rôle.'),
+            );
+          }
+          const tokenRole = this.accessTokenRole();
+          return tokenRole && tokenRole !== profileRole
+            ? this.refresh().pipe(map(() => profileRole))
+            : of(profileRole);
+        }),
         tap((profileRole) => {
           if (sessionId !== this.sessionVersion) {
             throw new Error('La session a changé pendant le chargement du rôle.');
@@ -84,13 +99,17 @@ export class AuthService {
         }),
         catchError((error: unknown) => {
           if (sessionId === this.sessionVersion) {
-            this.roleRequest = null;
+            this.role.set(null);
             this.roleLoadError.set(this.isAuthenticated());
           }
           return throwError(() => error);
         }),
+        finalize(() => {
+          if (this.roleRequest === request) this.roleRequest = null;
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
+      this.roleRequest = request;
     }
     return this.roleRequest;
   }
@@ -99,6 +118,9 @@ export class AuthService {
   refresh(): Observable<string> {
     if (this.refreshRequest) {
       return this.refreshRequest;
+    }
+    if (this.logoutInProgress()) {
+      return throwError(() => new Error('Une déconnexion est en cours.'));
     }
 
     const refreshToken =
@@ -138,10 +160,46 @@ export class AuthService {
     return request;
   }
 
+  /** Revokes the server session, then clears the matching local session. */
+  logoutFromServer(): Observable<void> {
+    if (this.logoutRequest) return this.logoutRequest;
+    const sessionId = this.sessionVersion;
+    this.logoutInProgress.set(true);
+    const pendingRefresh: Observable<string | null> = this.refreshRequest ?? of(null);
+    const request = pendingRefresh.pipe(
+      switchMap(() => {
+        if (sessionId !== this.sessionVersion) {
+          return throwError(() => new Error('La session a changé pendant la déconnexion.'));
+        }
+        const token =
+          typeof localStorage !== 'undefined' ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
+        if (!token) return throwError(() => new Error('Aucun jeton de renouvellement disponible.'));
+        return this.authenticationService.logout({ refresh_token: token });
+      }),
+      map(() => {
+        if (sessionId !== this.sessionVersion) {
+          throw new Error('La session a changé pendant la déconnexion.');
+        }
+        this.logout();
+      }),
+      finalize(() => {
+        if (this.logoutRequest === request) {
+          this.logoutRequest = null;
+          this.logoutInProgress.set(false);
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.logoutRequest = request;
+    return request;
+  }
+
   /** Clears the local session. */
   logout(): void {
     this.sessionVersion++;
     this.refreshRequest = null;
+    this.logoutRequest = null;
+    this.logoutInProgress.set(false);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(ACCESS_TOKEN_KEY);
       localStorage.removeItem(REFRESH_TOKEN_KEY);
@@ -155,6 +213,28 @@ export class AuthService {
   /** Checks whether a persisted access token is available in browser storage. */
   private hasStoredToken(): boolean {
     return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(ACCESS_TOKEN_KEY));
+  }
+
+  /** Reads the role claim only to detect when a token needs renewing. */
+  private accessTokenRole(): string | null {
+    const payload = this.accessToken?.split('.')[1];
+    if (!payload || typeof atob === 'undefined') return null;
+    try {
+      const binary = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+      const decoded: unknown = JSON.parse(new TextDecoder().decode(bytes));
+      if (
+        decoded &&
+        typeof decoded === 'object' &&
+        'role' in decoded &&
+        typeof decoded.role === 'string'
+      ) {
+        return decoded.role;
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   /** Persists both tokens returned by the authentication API. */

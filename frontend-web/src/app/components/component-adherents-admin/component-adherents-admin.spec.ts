@@ -1,586 +1,373 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal, type WritableSignal } from '@angular/core';
-import { AdherentService, type Adherent } from '../../services/adherent.service';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideApi } from '../../api';
+import { UserDetails } from '../../api/model/userDetails';
+import { AuthService } from '../../services/auth.service';
+import { authInterceptor } from '../../services/auth.interceptor';
 import { ComponentAdherentsAdmin } from './component-adherents-admin';
 
 describe('ComponentAdherentsAdmin', () => {
-  let fixture: ComponentFixture<ComponentAdherentsAdmin>;
-  let members: WritableSignal<Adherent[]>;
-  let add: ReturnType<typeof vi.fn>;
-  let update: ReturnType<typeof vi.fn>;
-  let remove: ReturnType<typeof vi.fn>;
-  let confirmPayment: ReturnType<typeof vi.fn>;
-
-  const validatedMember: Adherent = {
-    id: 1,
-    lastName: 'Martin',
-    firstName: 'Alex',
+  let http: HttpTestingController;
+  const me = {
+    id: 'admin',
+    firstName: 'Ada',
+    name: 'Admin',
+    email: 'admin@example.com',
+    role: 'Administrateur',
+    pronoun: 'Elle',
+    medicalCertificate: false,
+    rightOfPublicity: true,
+  };
+  const member: UserDetails = {
+    id: 'member',
+    firstName: 'Camille',
+    name: 'Dupont',
+    email: 'camille@example.com',
+    role: 'Visiteur',
     pronoun: 'Iel',
-    birthDate: '2000-05-12',
-    phone: '0600000000',
-    email: 'alex@example.fr',
-    role: 'Capitaine',
-    registrationStatus: 'finalized',
+    phoneNumber: '0600000000',
+    birthday: '1995-03-20T00:00:00.000Z',
     medicalCertificate: true,
-    medicalCertificateReceivedDate: null,
-    membershipPaymentDate: null,
     rightOfPublicity: false,
   };
-  const toValidateMember: Adherent = {
-    ...validatedMember,
-    id: 2,
-    lastName: 'Durand',
-    firstName: 'Sam',
-    email: 'sam@example.fr',
-    role: 'Adhérent',
-    registrationStatus: 'pending',
-  };
+  const roles = ['Administrateur', 'Entraineur', 'Capitaine', 'Adhérent', 'Visiteur'];
 
-  beforeEach(async () => {
-    members = signal([validatedMember, toValidateMember]);
-    add = vi.fn();
-    update = vi.fn();
-    remove = vi.fn();
-    confirmPayment = vi.fn();
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    localStorage.setItem('rekor-access-token', 'access-token');
+    localStorage.setItem('rekor-refresh-token', 'refresh-token');
+    TestBed.configureTestingModule({
       imports: [ComponentAdherentsAdmin],
       providers: [
-        {
-          provide: AdherentService,
-          useValue: { adherents: members, add, update, remove, confirmPayment },
-        },
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideApi({
+          basePath: '/api',
+          accessToken: () => localStorage.getItem('rekor-access-token') ?? '',
+        }),
       ],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ComponentAdherentsAdmin);
-    fixture.detectChanges();
+    });
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('filters members by registration status', () => {
-    expect(fixture.nativeElement.textContent).toContain('Sam Durand');
-    expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('rekor-access-token');
+    localStorage.removeItem('rekor-refresh-token');
+  });
 
-    const buttons = fixture.nativeElement.querySelectorAll(
+  function load() {
+    const fixture = TestBed.createComponent(ComponentAdherentsAdmin);
+    const list = http.expectOne('/api/users');
+    expect(list.request.method).toBe('GET');
+    list.flush([
+      { id: me.id, name: me.name, firstName: me.firstName, email: me.email },
+      { id: member.id, name: member.name, firstName: member.firstName, email: member.email },
+    ]);
+    const roleRequest = http.expectOne('/api/users/roles');
+    expect(roleRequest.request.headers.get('Authorization')).toBe('Bearer access-token');
+    roleRequest.flush(roles);
+    http.expectOne('/api/users/me').flush(me);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function loaded() {
+    const fixture = load();
+    http.expectOne('/api/users/member').flush(member);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('loads real profiles and roles without showing browser fixtures', () => {
+    const fixture = loaded();
+    expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
+    expect(fixture.nativeElement.textContent).toContain('Visiteur');
+    expect(fixture.nativeElement.textContent).toContain('Ada Admin');
+    expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
+    expect(fixture.nativeElement.querySelector('[aria-label="Modifier Ada Admin"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Modifier Camille Dupont"]'),
+    ).not.toBeNull();
+  });
+
+  it('keeps future registration filters and member actions visible but disabled', () => {
+    const fixture = loaded();
+    const filters = fixture.nativeElement.querySelectorAll(
       '.registration-filters button',
     ) as NodeListOf<HTMLButtonElement>;
-    expect(Array.from(buttons).map((button) => button.textContent)).toEqual(
-      expect.arrayContaining(['Finalisées (1)', 'Validées (0)', 'En attente (1)', 'Refusées (0)']),
-    );
-    const validatedFilter = Array.from(buttons).find((button) =>
-      button.textContent?.includes('Finalisées'),
-    );
-    expect(validatedFilter).toBeDefined();
-    validatedFilter?.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Alex Martin');
-    expect(fixture.nativeElement.textContent).not.toContain('Sam Durand');
-  });
-
-  it('displays consent as accepted only when the checkbox is checked', () => {
-    members.set([
-      toValidateMember,
-      {
-        ...toValidateMember,
-        id: 3,
-        firstName: 'Noa',
-        medicalCertificate: false,
-        rightOfPublicity: true,
-      },
-      {
-        ...toValidateMember,
-        id: 4,
-        firstName: 'Camille',
-        medicalCertificate: null,
-        rightOfPublicity: null,
-      },
-    ]);
-    fixture.detectChanges();
-
-    const rows = fixture.nativeElement.querySelectorAll('.member-row') as NodeListOf<HTMLElement>;
-    expect(rows[0].textContent).toContain('Collecte du certificat médical : Acceptée');
-    expect(rows[0].textContent).toContain('Droit à l’image : Refusé');
-    expect(rows[1].textContent).toContain('Collecte du certificat médical : Refusée');
-    expect(rows[1].textContent).toContain('Droit à l’image : Accepté');
-    expect(rows[2].textContent).toContain('Collecte du certificat médical : Refusée');
-    expect(rows[2].textContent).toContain('Droit à l’image : Refusé');
-  });
-
-  it('removes a member when their registration is refused', () => {
-    const accept = fixture.nativeElement.querySelector(
-      '[aria-label="Valider l’inscription de Sam Durand"]',
-    ) as HTMLButtonElement;
-    const refuse = fixture.nativeElement.querySelector(
-      '[aria-label="Refuser l’inscription de Sam Durand"]',
-    ) as HTMLButtonElement;
-
-    expect(accept.disabled).toBe(true);
-    expect(refuse.disabled).toBe(false);
-    expect(accept.classList.contains('button-success')).toBe(true);
-    expect(fixture.nativeElement.querySelector('.registration-notice')).toBeNull();
-    expect(update).not.toHaveBeenCalled();
-
-    refuse.click();
-    expect(remove).toHaveBeenCalledWith(toValidateMember.id);
-  });
-
-  it('allows payment confirmation without offering certificate validation', () => {
-    members.set([
-      ...members(),
-      {
-        ...toValidateMember,
-        id: 3,
-        firstName: 'Camille',
-        registrationStatus: 'validated',
-      },
-    ]);
-    const pendingFilter = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Validées'));
-    pendingFilter?.click();
-    fixture.detectChanges();
-
-    const row = fixture.nativeElement.querySelector('.member-row-validated') as HTMLElement;
-    expect(row.querySelector('.member-roles')?.textContent).toContain('Adhérent');
-    expect(row.querySelector('.member-icon-actions .edit-action')).not.toBeNull();
-    expect(row.querySelector('.member-icon-actions .delete-action')).not.toBeNull();
-    expect(row.querySelector('.confirmation-form')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('#certificate-date-3')).toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('[aria-label^="Confirmer la réception"]'),
-    ).toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('label[for="payment-date-3"] .required-marker'),
-    ).not.toBeNull();
-    const paymentDate = fixture.nativeElement.querySelector('#payment-date-3') as HTMLInputElement;
-    expect(paymentDate.required).toBe(true);
-    paymentDate.value = '2024-01-03';
-    (
-      fixture.nativeElement.querySelector(
-        '[aria-label="Confirmer le paiement de l’adhésion de Camille Durand"]',
-      ) as HTMLButtonElement
-    ).click();
-    expect(confirmPayment).toHaveBeenCalledWith(3, '2024-01-03', {
-      comment: '',
-      document: null,
-    });
-    expect(fixture.nativeElement.querySelector('[aria-label^="Valider l’inscription"]')).toBeNull();
-  });
-
-  it('displays saved payment dates without offering certificate validation', () => {
-    members.set([
-      { ...toValidateMember, registrationStatus: 'validated', membershipPaymentDate: '2024-01-03' },
-    ]);
-    Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    )
-      .find((button) => button.textContent?.includes('Validées'))
-      ?.click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Adhésion payée le 03/01/2024');
+    expect(filters).toHaveLength(4);
+    expect(Array.from(filters).every((button) => button.disabled)).toBe(true);
     expect(fixture.nativeElement.textContent).toContain(
-      'La finalisation après dépôt du certificat depuis le compte n’est pas encore disponible.',
+      'Filtres de suivi des dossiers : bientôt disponibles',
     );
-    expect(fixture.nativeElement.querySelector('#payment-date-2')).toBeNull();
-    expect(fixture.nativeElement.querySelector('#certificate-date-2')).toBeNull();
+
+    const actions = fixture.nativeElement.querySelector('.future-actions') as HTMLElement;
+    expect(actions.textContent).toContain('Bientôt disponibles');
+    const buttons = actions.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    expect(buttons).toHaveLength(3);
+    expect(Array.from(buttons).every((button) => button.disabled)).toBe(true);
+    expect((actions.querySelector('.future-payment') as HTMLFieldSetElement).disabled).toBe(true);
+    for (const button of buttons) button.click();
+    http.expectNone('/api/users/member');
+    http.expectNone('/api/users/member/validate');
+    expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
   });
 
-  it('rejects an oversized or unsupported payment document without confirming payment', () => {
-    members.set([{ ...toValidateMember, registrationStatus: 'validated' }]);
-    Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    )
-      .find((button) => button.textContent?.includes('Validées'))
-      ?.click();
-    fixture.detectChanges();
-
-    const date = fixture.nativeElement.querySelector('#payment-date-2') as HTMLInputElement;
-    const input = fixture.nativeElement.querySelector('#payment-document-2') as HTMLInputElement;
-    date.value = '2024-01-02';
-    const button = fixture.nativeElement.querySelector(
-      '[aria-label="Confirmer le paiement de l’adhésion de Sam Durand"]',
-    ) as HTMLButtonElement;
-
-    for (const file of [
-      new File(['texte'], 'document.txt', { type: 'text/plain' }),
-      new File([new Uint8Array(1024 * 1024 + 1)], 'document.pdf', { type: 'application/pdf' }),
-    ]) {
-      Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-      button.click();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
-        '1 Mo maximum',
-      );
-      expect(confirmPayment).not.toHaveBeenCalled();
-    }
-  });
-
-  it('reports a storage failure without confirming payment', () => {
-    members.set([{ ...toValidateMember, registrationStatus: 'validated' }]);
-    Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    )
-      .find((button) => button.textContent?.includes('Validées'))
-      ?.click();
-    fixture.detectChanges();
-    confirmPayment.mockImplementation(() => {
-      throw new Error('Quota exceeded');
-    });
-    (fixture.nativeElement.querySelector('#payment-date-2') as HTMLInputElement).value =
-      '2024-01-02';
+  it('saves the selected backend role and profile only after a successful response', () => {
+    const fixture = loaded();
     (
       fixture.nativeElement.querySelector(
-        '[aria-label="Confirmer le paiement de l’adhésion de Sam Durand"]',
+        '[aria-label="Modifier Camille Dupont"]',
       ) as HTMLButtonElement
     ).click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
-      'Impossible de confirmer le paiement',
-    );
-    expect(fixture.nativeElement.querySelector('#payment-date-2')).not.toBeNull();
-  });
-
-  it('does not offer certificate validation regardless of consent', () => {
-    members.set([
-      {
-        ...toValidateMember,
-        registrationStatus: 'validated',
-        medicalCertificate: false,
-      },
-      {
-        ...toValidateMember,
-        id: 3,
-        firstName: 'Camille',
-        registrationStatus: 'validated',
-        medicalCertificate: null,
-      },
-    ]);
-    const pendingFilter = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Validées'));
-    pendingFilter?.click();
-    fixture.detectChanges();
-
-    const rows = fixture.nativeElement.querySelectorAll('.member-row') as NodeListOf<HTMLElement>;
-    expect(rows[0].querySelector('[aria-label^="Confirmer la réception"]')).toBeNull();
-    expect(rows[1].querySelector('[aria-label^="Confirmer la réception"]')).toBeNull();
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it('provides a refused registrations filter', () => {
-    members.set([...members(), { ...toValidateMember, id: 3, registrationStatus: 'refused' }]);
-    fixture.detectChanges();
-    const refusedFilter = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Refusées'));
-    expect(refusedFilter?.textContent).toContain('(1)');
-    refusedFilter?.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Sam Durand');
-    expect(fixture.nativeElement.querySelector('[aria-label^="Refuser l’inscription"]')).toBeNull();
-  });
-
-  it('does not offer member creation or navigation to event administration', () => {
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).not.toContain('Ajouter un adhérent');
-    expect(fixture.nativeElement.querySelector('a[href="/admin/evenements"]')).toBeNull();
-  });
-
-  it('loads the selected member into the edit form', () => {
-    const editButton = fixture.nativeElement.querySelector(
-      '[aria-label="Modifier Sam Durand"]',
-    ) as HTMLButtonElement;
-    editButton.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('#first-name').value).toBe('Sam');
-    expect(fixture.nativeElement.querySelector('#email').value).toBe('sam@example.fr');
-    expect(fixture.nativeElement.querySelector('#birth-date').type).toBe('date');
-    expect(fixture.nativeElement.querySelector('#birth-date').value).toBe('2000-05-12');
-    expect(fixture.nativeElement.querySelectorAll('.required-marker').length).toBe(6);
-    expect(fixture.nativeElement.querySelector('#member-form-title').textContent).toContain(
-      'Modifier',
-    );
-    expect(fixture.nativeElement.querySelector('#registration-status')).toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('[formControlName="medicalCertificate"]'),
-    ).toBeNull();
-    expect(fixture.nativeElement.querySelector('[formControlName="rightOfPublicity"]')).toBeNull();
-  });
-
-  it('shows the empty state when a registration category has no members', () => {
-    const pendingFilter = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Validées'));
-    pendingFilter?.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain(
-      'Aucun adhérent dans cette catégorie d’inscription.',
-    );
-  });
-
-  it('shows the missing-birth-date state and leaves the edit field empty', () => {
-    const memberWithoutBirthDate: Adherent = {
-      ...toValidateMember,
-      id: 3,
-      firstName: 'Noé',
-      birthDate: null,
-    };
-    members.set([...members(), memberWithoutBirthDate]);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Date de naissance à compléter');
-
-    const editButton = fixture.nativeElement.querySelector(
-      '[aria-label="Modifier Noé Durand"]',
-    ) as HTMLButtonElement;
-    editButton.click();
-    fixture.detectChanges();
-
-    const birthDate = fixture.nativeElement.querySelector('#birth-date') as HTMLInputElement;
-    expect(birthDate.value).toBe('');
-
-    const firstName = fixture.nativeElement.querySelector('#first-name') as HTMLInputElement;
-    firstName.value = 'Noémie';
-    firstName.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-
-    expect(update).toHaveBeenCalledWith(
-      3,
-      expect.objectContaining({ firstName: 'Noémie', birthDate: null }),
-    );
-  });
-
-  it('selects one role in hierarchy order', () => {
-    const editButton = fixture.nativeElement.querySelector(
-      '[aria-label="Modifier Sam Durand"]',
-    ) as HTMLButtonElement;
-    editButton.click();
-    fixture.detectChanges();
-
     const role = fixture.nativeElement.querySelector('#role') as HTMLSelectElement;
-    expect(Array.from(role.options, (option) => option.value)).toEqual([
-      '',
-      'Administrateur',
-      'Entraineur',
-      'Capitaine',
-      'Adhérent',
-      'Visiteur',
-    ]);
+    expect(Array.from(role.options).map((option) => option.value)).toEqual(
+      expect.arrayContaining(roles),
+    );
     role.value = 'Entraineur';
-    role.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    expect(update).toHaveBeenCalledWith(2, expect.objectContaining({ role: 'Entraineur' }));
+    role.dispatchEvent(new Event('change'));
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const request = http.expectOne('/api/users/member');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
+    expect(request.request.body).toEqual({
+      name: 'Dupont',
+      firstName: 'Camille',
+      email: 'camille@example.com',
+      phoneNumber: '0600000000',
+      birthday: '1995-03-20',
+      pronoun: 'Iel',
+      role: 'Entraineur',
+    });
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Le profil et le rôle ont été enregistrés.',
+    );
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Le profil et le rôle ont été enregistrés.',
+    );
+    expect(fixture.nativeElement.querySelector('.member-roles')?.textContent).toContain(
+      'Administrateur',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Entraineur');
+    expect(fixture.nativeElement.querySelector('[aria-label="Valider Camille Dupont"]')).toBeNull();
   });
 
-  it('preserves an existing role that is not in the temporary list', () => {
-    members.set([{ ...toValidateMember, role: 'Arbitre' }]);
+  it('keeps the form and previous role on save error', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
+    fixture.componentInstance['memberForm'].controls.role.setValue('Capitaine');
+    fixture.componentInstance['save']();
+    http
+      .expectOne('/api/users/member')
+      .flush({ message: 'Accès interdit' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Cette opération n’est pas autorisée');
+    expect(fixture.nativeElement.querySelector('#role')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Visiteur');
+  });
+
+  it('validates a visitor through the backend and updates the displayed role', () => {
+    const fixture = loaded();
+    fixture.componentInstance['validate'](member);
+    fixture.componentInstance['validate'](member);
+    const request = http.expectOne('/api/users/member/validate');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'L’utilisateur a été validé comme adhérent.',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Adhérent');
+  });
+
+  it('reports a validation failure without changing the displayed role', () => {
+    const fixture = loaded();
+    fixture.componentInstance['validate'](member);
+    http
+      .expectOne('/api/users/member/validate')
+      .flush({ message: 'Utilisateur déjà validé' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Impossible d’enregistrer cette modification',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Visiteur');
+  });
+
+  it('allows a role change for an account with no optional first name or birthday', () => {
+    const fixture = load();
+    const { firstName, birthday, ...details } = member;
+    expect(firstName && birthday).toBeTruthy();
+    http.expectOne('/api/users/member').flush(details);
+    fixture.componentInstance['startEdit'](details);
+    fixture.componentInstance['memberForm'].controls.role.setValue('Adhérent');
+    fixture.componentInstance['save']();
+    const request = http.expectOne('/api/users/member');
+    expect(request.request.body).not.toHaveProperty('firstName');
+    expect(request.request.body).not.toHaveProperty('birthday');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('reports an individual profile error and permits retry', () => {
+    const fixture = load();
+    http
+      .expectOne('/api/users/member')
+      .flush('Unavailable', { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Impossible de charger le profil et le rôle',
+    );
+    fixture.componentInstance['loadMembers']();
+    http.expectOne('/api/users').flush([{ id: member.id, name: member.name, email: member.email }]);
+    http.expectOne('/api/users/roles').flush(roles);
+    http.expectOne('/api/users/me').flush(me);
+    http.expectOne('/api/users/member').flush(member);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Visiteur');
+  });
+
+  it('reports list and role loading errors without displaying fake members', () => {
+    const fixture = TestBed.createComponent(ComponentAdherentsAdmin);
+    const rolesRequest = http.expectOne('/api/users/roles');
+    const profileRequest = http.expectOne('/api/users/me');
+    http.expectOne('/api/users').flush('Unavailable', { status: 503, statusText: 'Unavailable' });
+    expect(rolesRequest.cancelled).toBe(true);
+    expect(profileRequest.cancelled).toBe(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Impossible de charger les adhérents et les rôles',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
+  });
+
+  it('does not send an unsupported birthday removal', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
+    fixture.componentInstance['memberForm'].controls.birthday.setValue('');
+    fixture.componentInstance['save']();
+    fixture.detectChanges();
+    http.expectNone('/api/users/member');
+    expect(fixture.nativeElement.textContent).toContain('La suppression de la date de naissance');
+  });
+
+  it('ignores a response after changing session', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
+    fixture.componentInstance['save']();
+    const request = http.expectOne('/api/users/member');
+    TestBed.inject(AuthService).logout();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Le profil et le rôle ont été enregistrés.',
+    );
+  });
+
+  it('refreshes members through the refresh button', () => {
+    const fixture = loaded();
+    const refresh = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Actualiser'));
+    expect(refresh).toBeDefined();
+    refresh!.click();
+    http.expectOne('/api/users').flush([]);
+    http.expectOne('/api/users/roles').flush(roles);
+    http.expectOne('/api/users/me').flush(me);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Aucun utilisateur trouvé.');
+  });
+
+  it('shows validation errors and cancels editing through the form', () => {
+    const fixture = loaded();
     (
-      fixture.nativeElement.querySelector('[aria-label="Modifier Sam Durand"]') as HTMLButtonElement
+      fixture.nativeElement.querySelector(
+        '[aria-label="Modifier Camille Dupont"]',
+      ) as HTMLButtonElement
     ).click();
     fixture.detectChanges();
-
-    const role = fixture.nativeElement.querySelector('#role') as HTMLSelectElement;
-    expect(role.value).toBe('Arbitre');
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    expect(update).toHaveBeenCalledWith(2, expect.objectContaining({ role: 'Arbitre' }));
-  });
-
-  it('shows validation errors and does not save an invalid form', () => {
-    const editButton = fixture.nativeElement.querySelector(
-      '[aria-label="Modifier Sam Durand"]',
-    ) as HTMLButtonElement;
-    editButton.click();
+    const form = fixture.componentInstance['memberForm'];
+    form.controls.name.setValue('');
+    form.controls.email.setValue('invalid');
+    form.controls.role.setValue(null);
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-
-    const lastName = fixture.nativeElement.querySelector('#last-name') as HTMLInputElement;
-    lastName.value = '';
-    lastName.dispatchEvent(new Event('input', { bubbles: true }));
-    const birthDate = fixture.nativeElement.querySelector('#birth-date') as HTMLInputElement;
-    birthDate.value = '1899-12-31';
-    birthDate.dispatchEvent(new Event('input', { bubbles: true }));
-    const phone = fixture.nativeElement.querySelector('#phone') as HTMLInputElement;
-    phone.value = 'invalid';
-    phone.dispatchEvent(new Event('input', { bubbles: true }));
-    const email = fixture.nativeElement.querySelector('#email') as HTMLInputElement;
-    email.value = 'invalid';
-    email.dispatchEvent(new Event('input', { bubbles: true }));
-    const role = fixture.nativeElement.querySelector('#role') as HTMLSelectElement;
-    role.value = '';
-    role.dispatchEvent(new Event('change', { bubbles: true }));
-
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    fixture.detectChanges();
-
-    expect(update).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Le nom est obligatoire.');
-    expect(fixture.nativeElement.textContent).toContain('Saisissez une date de naissance valide.');
-    expect(fixture.nativeElement.textContent).toContain('Saisissez un numéro de téléphone valide.');
     expect(fixture.nativeElement.textContent).toContain('Saisissez une adresse e-mail valide.');
-    expect(fixture.nativeElement.textContent).toContain('Sélectionnez un rôle.');
+    expect(fixture.nativeElement.textContent).toContain('Sélectionnez un rôle valide.');
+    http.expectNone('/api/users/member');
+    const cancel = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Annuler'));
+    expect(cancel).toBeDefined();
+    cancel!.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
-  it('saves changes to the selected member', () => {
-    const validatedFilter = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Finalisées'));
-    validatedFilter?.click();
+  it('validates a visitor through the button and closes the open form', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
     fixture.detectChanges();
-
-    const editButton = fixture.nativeElement.querySelector(
-      '[aria-label="Modifier Alex Martin"]',
-    ) as HTMLButtonElement;
-    editButton.click();
-    fixture.detectChanges();
-
-    const firstName = fixture.nativeElement.querySelector('#first-name') as HTMLInputElement;
-    firstName.value = 'Alexandre';
-    firstName.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.nativeElement
-      .querySelector('form')
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-
-    expect(update).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({ firstName: 'Alexandre', birthDate: '2000-05-12' }),
-    );
-  });
-
-  it('calls the service to delete a member', () => {
-    const deleteButton = fixture.nativeElement.querySelector(
-      '[aria-label="Supprimer Sam Durand"]',
-    ) as HTMLButtonElement;
-    deleteButton.click();
-
-    expect(remove).toHaveBeenCalledWith(2);
-  });
-});
-
-describe('ComponentAdherentsAdmin with stored members', () => {
-  beforeEach(() => localStorage.removeItem('rekor-adherents'));
-  afterEach(() => localStorage.removeItem('rekor-adherents'));
-
-  it('saves a payment comment and document and makes them available after reload', async () => {
-    await TestBed.configureTestingModule({
-      imports: [ComponentAdherentsAdmin],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(ComponentAdherentsAdmin);
-    fixture.detectChanges();
-    Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    )
-      .find((button) => button.textContent?.includes('Validées'))
-      ?.click();
-    fixture.detectChanges();
-
-    (fixture.nativeElement.querySelector('#payment-date-6') as HTMLInputElement).value =
-      '2024-01-03';
-    (fixture.nativeElement.querySelector('#payment-comment-6') as HTMLTextAreaElement).value =
-      'Paiement par chèque';
-    const input = fixture.nativeElement.querySelector('#payment-document-6') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: [new File(['test'], 'recu.pdf', { type: 'application/pdf' })],
-    });
     (
       fixture.nativeElement.querySelector(
-        '[aria-label="Confirmer le paiement de l’adhésion de Lou Leroy"]',
+        '[aria-label="Valider Camille Dupont"]',
       ) as HTMLButtonElement
     ).click();
-
-    await vi.waitFor(() => {
-      expect(new AdherentService().adherents().find(({ id }) => id === 6)).toMatchObject({
-        membershipPaymentDate: '2024-01-03',
-        paymentDetails: {
-          comment: 'Paiement par chèque',
-          document: { name: 'recu.pdf', data: 'data:application/pdf;base64,dGVzdA==' },
-        },
-      });
-    });
+    http
+      .expectOne('/api/users/member/validate')
+      .flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Commentaire : Paiement par chèque');
-    expect(fixture.nativeElement.textContent).toContain('Télécharger le justificatif : recu.pdf');
-    const createObjectURL = vi.fn().mockReturnValue('blob:payment-document');
-    const revokeObjectURL = vi.fn();
-    const originalURL = URL;
-    vi.stubGlobal(
-      'URL',
-      Object.assign(class extends originalURL {}, { createObjectURL, revokeObjectURL }),
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(
+      'L’utilisateur a été validé comme adhérent.',
     );
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-    try {
-      (fixture.nativeElement.querySelector('.document-download') as HTMLButtonElement).click();
-      expect(createObjectURL).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'application/pdf', size: 4 }),
+  });
+
+  it('rejects unsupported first-name removal and roles absent from the server list', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
+    const form = fixture.componentInstance['memberForm'];
+    form.controls.firstName.setValue('');
+    fixture.componentInstance['save']();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('La suppression du prénom');
+    form.controls.firstName.setValue('Camille');
+    fixture.componentInstance['roles'].set(['Visiteur']);
+    form.controls.role.setValue('Capitaine');
+    fixture.componentInstance['save']();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Sélectionnez un rôle valide.');
+    http.expectNone('/api/users/member');
+  });
+
+  it.each([{ serverRoles: [] }, { serverRoles: ['Rôle inconnu'] }])(
+    'rejects incompatible role lists: $serverRoles',
+    ({ serverRoles }) => {
+      const fixture = TestBed.createComponent(ComponentAdherentsAdmin);
+      http.expectOne('/api/users').flush([]);
+      http.expectOne('/api/users/roles').flush(serverRoles);
+      http.expectOne('/api/users/me').flush(me);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(
+        'La liste des rôles reçue du serveur est incompatible.',
       );
-      expect(click).toHaveBeenCalledOnce();
-      expect(revokeObjectURL).toHaveBeenCalledWith('blob:payment-document');
-    } finally {
-      click.mockRestore();
-      vi.unstubAllGlobals();
-    }
-  });
+    },
+  );
 
-  it('keeps the registration validated after payment when no certificate was received', async () => {
-    await TestBed.configureTestingModule({
-      imports: [ComponentAdherentsAdmin],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(ComponentAdherentsAdmin);
-    fixture.detectChanges();
-    Array.from(
-      fixture.nativeElement.querySelectorAll(
-        '.registration-filters button',
-      ) as NodeListOf<HTMLButtonElement>,
-    )
-      .find((button) => button.textContent?.includes('Validées'))
-      ?.click();
-    fixture.detectChanges();
-
-    const paymentDate = fixture.nativeElement.querySelector('#payment-date-6') as HTMLInputElement;
-    paymentDate.value = '2024-01-03';
-    (
-      fixture.nativeElement.querySelector(
-        '[aria-label="Confirmer le paiement de l’adhésion de Lou Leroy"]',
-      ) as HTMLButtonElement
-    ).click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Lou Leroy');
-    expect(new AdherentService().adherents().find(({ id }) => id === 6)).toMatchObject({
-      registrationStatus: 'validated',
-      medicalCertificateReceivedDate: null,
-      membershipPaymentDate: '2024-01-03',
-    });
+  it('does not reload or close the form while a save is pending', () => {
+    const fixture = loaded();
+    fixture.componentInstance['startEdit'](member);
+    fixture.componentInstance['save']();
+    const request = http.expectOne('/api/users/member');
+    fixture.componentInstance['loadMembers']();
+    fixture.componentInstance['closeForm']();
+    http.expectNone('/api/users');
+    expect(fixture.componentInstance['editingId']()).toBe(member.id);
+    request.flush(null, { status: 204, statusText: 'No Content' });
   });
 });

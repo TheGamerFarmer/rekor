@@ -24,6 +24,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (
         !(error instanceof HttpErrorResponse) ||
         error.status !== 401 ||
+        (request.method === 'PUT' &&
+          path === `${basePath}/users/me/password` &&
+          error.error?.message === 'Ancien mot de passe incorrect') ||
         !auth.isAuthenticated() ||
         auth.sessionId !== sessionId
       ) {
