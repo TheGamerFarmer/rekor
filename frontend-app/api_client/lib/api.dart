@@ -30,6 +30,7 @@ part 'auth/http_bearer_auth.dart';
 
 part 'api/associations_api.dart';
 part 'api/authentication_api.dart';
+part 'api/event_groups_api.dart';
 part 'api/events_api.dart';
 part 'api/groups_api.dart';
 part 'api/health_api.dart';
@@ -41,6 +42,7 @@ part 'model/association.dart';
 part 'model/change_password_input.dart';
 part 'model/error_response.dart';
 part 'model/event_details.dart';
+part 'model/event_group_input.dart';
 part 'model/event_input.dart';
 part 'model/event_list_item.dart';
 part 'model/event_patch_input.dart';

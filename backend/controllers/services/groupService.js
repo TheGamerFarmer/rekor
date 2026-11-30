@@ -1,6 +1,8 @@
 const User = require('../../db/models/user');
 const Group = require('../../db/models/group');
 const GroupMember = require('../../db/models/group_member');
+const EventGroup = require('../../db/models/event_group');
+const messageService = require('./messageService');
 const { USER_ROLE } = require('../../db/enums');
 
 /**
@@ -49,9 +51,14 @@ async function createGroup({ name, owner, members }) {
     throw error;
   }
 
+  await GroupMember.insertOne({ group: group._id, user: owner });
+
   if (members && members.length > 0) {
-    const memberDocs = members.map((userId) => ({ group: group._id, user: userId }));
-    await GroupMember.insertMany(memberDocs);
+    const memberDocs = members
+      .filter((userId) => userId.toString() !== owner.toString())
+      .map((userId) => ({ group: group._id, user: userId }));
+
+    if (memberDocs.length > 0) await GroupMember.insertMany(memberDocs);
   }
 
   return { success: true, group: group };
@@ -108,7 +115,7 @@ async function updateGroup(id, userId, { name, owner }) {
  * @param {string} id - Group ObjectId.
  * @param {string} senderId - ObjectId of the requesting user.
  * @returns {Promise<{success: boolean}|{error: string}>}
- *   Possible errors: GROUP_NOT_FOUND, USER_NOT_OWNER.
+ *   Possible errors: GROUP_NOT_FOUND, USER_NOT_OWNER, CANNOT_DELETE_AN_EVENT_GROUP.
  */
 async function deleteGroup(id, senderId) {
   const isOwnerResult = await isOwner(id, senderId);
@@ -116,7 +123,21 @@ async function deleteGroup(id, senderId) {
 
   if (!isOwnerResult.isOwner) return { error: 'USER_NOT_OWNER' };
 
+  const { getEventOfGroup } = require('./eventGroupService');
+
+  const event = await getEventOfGroup(id);
+  if (event) return { error: 'CANNOT_DELETE_AN_EVENT_GROUP' };
+
   await GroupMember.deleteMany({ group: id });
+
+  await EventGroup.deleteMany({ group: id });
+
+  const messages = await messageService.getAllMessagesOfGroup(id);
+  for (let message of messages) {
+    const messageResult = await messageService.deleteMessage(id, message._id, message.created_by);
+
+    if (messageResult?.error) return { error: messageResult?.error };
+  }
 
   await Group.deleteOne({ _id: id });
 
@@ -130,10 +151,10 @@ async function deleteGroup(id, senderId) {
  *   Possible error: GROUP_NOT_FOUND.
  */
 async function getGroupMembers(id) {
-  const doc = await Group.findOne({ _id: { $eq: id } });
-  if (!doc) return { error: 'GROUP_NOT_FOUND' };
+  const group = await getGroupById(id);
+  if (!group) return { error: 'GROUP_NOT_FOUND' };
 
-  const memberships = await GroupMember.find({ group: doc._id });
+  const memberships = await GroupMember.find({ group: group._id });
   const usersId = memberships.map((member) => member.user);
   const users = await User.find({ _id: { $in: usersId } });
 
@@ -179,16 +200,13 @@ async function addMemberToGroup(groupId, userId, senderId) {
  *   Possible errors: GROUP_NOT_FOUND, USER_NOT_FOUND, USER_NOT_OWNER, MEMBERSHIP_NOT_FOUND.
  */
 async function removeMemberFromGroup(groupId, userId, senderId) {
-  const groupResult = await Group.findOne({ _id: { $eq: groupId } });
+  const group = await getGroupById(groupId);
   const userResult = await User.findOne({ _id: { $eq: userId } });
 
-  if (!groupResult) return { error: 'GROUP_NOT_FOUND' };
+  if (!group) return { error: 'GROUP_NOT_FOUND' };
   if (!userResult) return { error: 'USER_NOT_FOUND' };
 
-  if (
-    groupResult.owner.toString() !== senderId.toString() &&
-    userId.toString() !== senderId.toString()
-  )
+  if (group.owner.toString() !== senderId.toString() && userId.toString() !== senderId.toString())
     return { error: 'USER_NOT_OWNER' };
 
   const result = await GroupMember.deleteOne({
@@ -197,7 +215,7 @@ async function removeMemberFromGroup(groupId, userId, senderId) {
   });
   if (result.deletedCount === 0) return { error: 'MEMBERSHIP_NOT_FOUND' };
 
-  if (groupResult.owner.toString() === userId.toString()) await changeOwnerFromGroup(groupId);
+  if (group.owner.toString() === userId.toString()) await changeOwnerFromGroup(groupId);
 
   return { success: true };
 }
@@ -209,6 +227,8 @@ async function removeMemberFromGroup(groupId, userId, senderId) {
  * @returns {Promise<void>}
  */
 async function changeOwnerFromGroup(groupId) {
+  const eventService = require('./eventService');
+
   const members = await GroupMember.find({ group: groupId }).populate('user', 'role');
 
   let replacer;
@@ -222,7 +242,17 @@ async function changeOwnerFromGroup(groupId) {
   }
 
   if (replacer) await Group.updateOne({ _id: groupId }, { owner: replacer.user._id });
-  else await Group.deleteOne({ _id: groupId });
+  else {
+    const event = await eventService.getEventByGroupId(groupId);
+    const group = await getGroupById(groupId);
+    if (event) {
+      await eventService.deleteEvent(event._id, group.owner);
+      return;
+    }
+
+    await EventGroup.deleteOne({ group: groupId });
+    if (group) await deleteGroup(groupId, group.owner);
+  }
 }
 
 module.exports = {

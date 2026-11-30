@@ -13,8 +13,10 @@ const { clearRevokedSessions } = require('./helpers/redis');
 const Event = require('../db/models/event');
 const Group = require('../db/models/group');
 const GroupMember = require('../db/models/group_member');
+const EventGroup = require('../db/models/event_group');
 const Participant = require('../db/models/participant');
 const User = require('../db/models/user');
+const groupService = require('../controllers/services/groupService');
 
 const association = { name: 'Gières Volley-Ball' };
 
@@ -62,6 +64,7 @@ describe('/event (avec un vrai mongod)', () => {
     await Group.ensureIndexes();
     await GroupMember.ensureIndexes();
     await Participant.ensureIndexes();
+    await EventGroup.ensureIndexes();
     await User.ensureIndexes();
     directApp = buildDirectEventApp();
   });
@@ -88,6 +91,8 @@ describe('/event (avec un vrai mongod)', () => {
     await eventCollection.deleteMany({});
     await groupMemberCollection.deleteMany({});
     await participantCollection.deleteMany({});
+    const eventGroupCollection = db.getDb().collection('event_group');
+    await eventGroupCollection.deleteMany({});
 
     const userId = new ObjectId('000000000000000000000003');
     groupId = new ObjectId('000000000000000000000001');
@@ -553,6 +558,78 @@ describe('/event (avec un vrai mongod)', () => {
     assert.strictEqual(res.status, 204);
     const remaining = await db.getDb().collection('participant').find({ event: eventId }).toArray();
     assert.strictEqual(remaining.length, 0);
+  });
+
+  it('DELETE /event/:id also deletes sub-groups linked via event_group', async () => {
+    const userId = new ObjectId('000000000000000000000003');
+    const subGroupId = new ObjectId('000000000000000000000050');
+    await db
+      .getDb()
+      .collection('group')
+      .insertOne({ _id: subGroupId, name: 'Sous-groupe', owner: userId });
+    await db.getDb().collection('group_member').insertOne({ group: subGroupId, user: userId });
+    await db.getDb().collection('event_group').insertOne({ event: eventId, group: subGroupId });
+
+    const res = await request(directApp)
+      .delete(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`);
+
+    assert.strictEqual(res.status, 204);
+
+    const subGroup = await db.getDb().collection('group').findOne({ _id: subGroupId });
+    assert.strictEqual(subGroup, null);
+    const pivot = await db.getDb().collection('event_group').findOne({ event: eventId });
+    assert.strictEqual(pivot, null);
+  });
+
+  it('DELETE /event/:id returns 500 when event disappears mid-deletion', async () => {
+    let eventFindOneCount = 0;
+    const originalFindOne = Event.findOne.bind(Event);
+    Event.findOne = function (...args) {
+      eventFindOneCount++;
+      if (eventFindOneCount === 2) return Promise.resolve(null);
+      return originalFindOne(...args);
+    };
+
+    try {
+      const res = await request(directApp)
+        .delete(`/event/${eventId}`)
+        .set('Authorization', `Bearer ${entraineurToken}`);
+
+      assert.strictEqual(res.status, 500);
+    } finally {
+      Event.findOne = originalFindOne;
+    }
+  });
+
+  it('DELETE /event/:id returns 404 when sub-group deletion fails', async () => {
+    const userId = new ObjectId('000000000000000000000003');
+    const subGroupId = new ObjectId('000000000000000000000050');
+    await db
+      .getDb()
+      .collection('group')
+      .insertOne({ _id: subGroupId, name: 'Sous-groupe', owner: userId });
+    await db.getDb().collection('group_member').insertOne({ group: subGroupId, user: userId });
+    await db.getDb().collection('event_group').insertOne({ event: eventId, group: subGroupId });
+
+    let callCount = 0;
+    const original = groupService.deleteGroup;
+    groupService.deleteGroup = async function (...args) {
+      callCount++;
+      if (callCount > 1) return { error: 'GROUP_NOT_FOUND' };
+      return original.apply(this, args);
+    };
+
+    try {
+      const res = await request(directApp)
+        .delete(`/event/${eventId}`)
+        .set('Authorization', `Bearer ${entraineurToken}`);
+
+      assert.strictEqual(res.status, 404);
+      assert.strictEqual(res.body.message, 'Groupe introuvable');
+    } finally {
+      groupService.deleteGroup = original;
+    }
   });
 
   // ── POST /event/:id/register ───────────────────────────────────────────────

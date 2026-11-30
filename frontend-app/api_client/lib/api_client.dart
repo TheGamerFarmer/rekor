@@ -193,6 +193,8 @@ class ApiClient {
           return ErrorResponse.fromJson(value);
         case 'EventDetails':
           return EventDetails.fromJson(value);
+        case 'EventGroupInput':
+          return EventGroupInput.fromJson(value);
         case 'EventInput':
           return EventInput.fromJson(value);
         case 'EventListItem':

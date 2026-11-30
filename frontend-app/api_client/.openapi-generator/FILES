@@ -2,6 +2,7 @@ analysis_options.yaml
 lib/api.dart
 lib/api/associations_api.dart
 lib/api/authentication_api.dart
+lib/api/event_groups_api.dart
 lib/api/events_api.dart
 lib/api/groups_api.dart
 lib/api/health_api.dart
@@ -20,6 +21,7 @@ lib/model/association.dart
 lib/model/change_password_input.dart
 lib/model/error_response.dart
 lib/model/event_details.dart
+lib/model/event_group_input.dart
 lib/model/event_input.dart
 lib/model/event_list_item.dart
 lib/model/event_patch_input.dart

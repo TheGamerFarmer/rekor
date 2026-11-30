@@ -3,6 +3,7 @@ api.module.ts
 api/api.ts
 api/associations.service.ts
 api/authentication.service.ts
+api/eventGroups.service.ts
 api/events.service.ts
 api/groups.service.ts
 api/health.service.ts
@@ -16,6 +17,7 @@ model/association.ts
 model/changePasswordInput.ts
 model/errorResponse.ts
 model/eventDetails.ts
+model/eventGroupInput.ts
 model/eventInput.ts
 model/eventListItem.ts
 model/eventPatchInput.ts
