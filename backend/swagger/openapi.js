@@ -186,13 +186,22 @@ const GroupDetails = z
 const GroupInput = z
   .object({
     name: z.string().min(1).openapi({ example: 'Équipe A' }),
-    owner: UserId,
     members: z
       .array(UserId)
       .optional()
       .openapi({ example: ['6ac8c78e50318b28d457048f'] }),
   })
   .openapi('GroupInput');
+
+const EventGroupInput = z
+  .object({
+    name: z.string().min(1).openapi({ example: 'Sous-groupe 1' }),
+    members: z
+      .array(UserId)
+      .optional()
+      .openapi({ example: ['6ac8c78e50318b28d457048f'] }),
+  })
+  .openapi('EventGroupInput');
 
 const GroupPatchInput = z
   .object({
@@ -741,7 +750,8 @@ registry.registerPath({
   path: '/group',
   operationId: 'createGroup',
   tags: ['Groups'],
-  summary: 'Creates a new group (requires Adhérent role or above)',
+  summary:
+    'Creates a new group (requires Adhérent role or above). The authenticated user becomes the owner.',
   security: [{ BearerAuth: [] }],
   request: {
     body: { required: true, content: json(GroupInput) },
@@ -751,7 +761,7 @@ registry.registerPath({
     400: failure('Invalid request body'),
     401: failure('Authentication required or invalid token'),
     403: failure('Insufficient permissions'),
-    404: failure('Owner user or member not found'),
+    404: failure('User or member not found'),
     409: failure('Group already exists'),
     429: failure('Too many requests'),
     500: failure('Internal server error'),
@@ -959,6 +969,172 @@ registry.registerPath({
     404: failure('Group or message not found'),
     429: failure('Too many requests'),
     500: failure('Internal server error'),
+  },
+});
+
+// ---------- Event Groups (sous-groupes d'événement) ----------
+
+registry.registerPath({
+  method: 'get',
+  path: '/event/{eventId}/group',
+  operationId: 'listEventGroups',
+  tags: ['Event Groups'],
+  summary: "Liste les sous-groupes d'un évènement (authentification + membre de l'évènement)",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId }) },
+  responses: {
+    200: { description: 'Les sous-groupes', content: json(z.array(GroupDetails)) },
+    400: failure("Identifiant d'évènement invalide"),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure("Vous n'appartenez pas à ce groupe"),
+    404: failure('Évènement introuvable'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/event/{eventId}/group/{id}',
+  operationId: 'getEventGroup',
+  tags: ['Event Groups'],
+  summary: "Récupère un sous-groupe d'un évènement par son identifiant",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId, id: GroupId }) },
+  responses: {
+    200: { description: 'Le sous-groupe', content: json(GroupDetails) },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure("Vous n'appartenez pas à ce groupe"),
+    404: failure('Évènement ou sous-groupe introuvable'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/event/{eventId}/group',
+  operationId: 'createEventGroup',
+  tags: ['Event Groups'],
+  summary: 'Crée un sous-groupe dans un évènement (Adhérent ou supérieur)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: z.object({ eventId: EventId }),
+    body: { required: true, content: json(EventGroupInput) },
+  },
+  responses: {
+    201: { description: 'Sous-groupe créé' },
+    400: failure('Requête invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure("Permissions insuffisantes ou membre non présent dans l'évènement"),
+    404: failure('Utilisateur ou membre introuvable'),
+    409: failure('Ce groupe existe déjà'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/event/{eventId}/group/{id}',
+  operationId: 'updateEventGroup',
+  tags: ['Event Groups'],
+  summary: 'Modifie partiellement un sous-groupe (Adhérent ou supérieur, propriétaire uniquement)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: z.object({ eventId: EventId, id: GroupId }),
+    body: { required: true, content: json(GroupPatchInput) },
+  },
+  responses: {
+    204: { description: 'Sous-groupe modifié, sans contenu de réponse' },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure('Permissions insuffisantes ou non propriétaire du groupe'),
+    404: failure('Groupe ou utilisateur introuvable'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/event/{eventId}/group/{id}',
+  operationId: 'deleteEventGroup',
+  tags: ['Event Groups'],
+  summary:
+    "Supprime un sous-groupe d'un évènement (Adhérent ou supérieur, propriétaire uniquement)",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId, id: GroupId }) },
+  responses: {
+    204: { description: 'Sous-groupe supprimé, sans contenu de réponse' },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure('Permissions insuffisantes ou non propriétaire du groupe'),
+    404: failure("Groupe introuvable ou n'appartient pas à cet évènement"),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/event/{eventId}/group/{id}/members',
+  operationId: 'listEventGroupMembers',
+  tags: ['Event Groups'],
+  summary: "Liste les membres d'un sous-groupe d'un évènement",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId, id: GroupId }) },
+  responses: {
+    200: { description: 'Les membres du sous-groupe', content: json(z.array(UserDetails)) },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure("Vous n'appartenez pas à ce groupe"),
+    404: failure('Groupe introuvable'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/event/{eventId}/group/{id}/members/{userId}',
+  operationId: 'addEventGroupMember',
+  tags: ['Event Groups'],
+  summary:
+    "Ajoute un utilisateur à un sous-groupe (Adhérent ou supérieur, propriétaire uniquement). L'utilisateur doit appartenir à l'évènement.",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId, id: GroupId, userId: UserId }) },
+  responses: {
+    201: { description: 'Utilisateur ajouté' },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure(
+      "Permissions insuffisantes, non propriétaire, ou utilisateur non membre de l'évènement",
+    ),
+    404: failure('Groupe ou utilisateur introuvable'),
+    409: failure('Cet utilisateur est déjà dans ce groupe'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/event/{eventId}/group/{id}/members/{userId}',
+  operationId: 'removeEventGroupMember',
+  tags: ['Event Groups'],
+  summary: "Retire un utilisateur d'un sous-groupe (propriétaire ou soi-même)",
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ eventId: EventId, id: GroupId, userId: UserId }) },
+  responses: {
+    204: { description: 'Utilisateur retiré, sans contenu de réponse' },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure('Non propriétaire du groupe et ne se retire pas soi-même'),
+    404: failure('Groupe, utilisateur ou appartenance introuvable'),
+    429: failure('Trop de requêtes'),
+    500: failure('Erreur interne du serveur'),
   },
 });
 

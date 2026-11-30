@@ -14,36 +14,30 @@ class GroupInput {
   /// Returns a new [GroupInput] instance.
   GroupInput({
     required this.name,
-    required this.owner,
     this.members = const [],
   });
 
   String name;
-
-  String owner;
 
   List<String> members;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is GroupInput &&
     other.name == name &&
-    other.owner == owner &&
     _deepEquality.equals(other.members, members);
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (name.hashCode) +
-    (owner.hashCode) +
     (members.hashCode);
 
   @override
-  String toString() => 'GroupInput[name=$name, owner=$owner, members=$members]';
+  String toString() => 'GroupInput[name=$name, members=$members]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'name'] = this.name;
-      json[r'owner'] = this.owner;
       json[r'members'] = this.members;
     return json;
   }
@@ -61,14 +55,11 @@ class GroupInput {
       assert(() {
         assert(json.containsKey(r'name'), 'Required key "GroupInput[name]" is missing from JSON.');
         assert(json[r'name'] != null, 'Required key "GroupInput[name]" has a null value in JSON.');
-        assert(json.containsKey(r'owner'), 'Required key "GroupInput[owner]" is missing from JSON.');
-        assert(json[r'owner'] != null, 'Required key "GroupInput[owner]" has a null value in JSON.');
         return true;
       }());
 
       return GroupInput(
         name: mapValueOfType<String>(json, r'name')!,
-        owner: mapValueOfType<String>(json, r'owner')!,
         members: json[r'members'] is Iterable
             ? (json[r'members'] as Iterable).cast<String>().toList(growable: false)
             : const [],
@@ -120,7 +111,6 @@ class GroupInput {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'name',
-    'owner',
   };
 }
 

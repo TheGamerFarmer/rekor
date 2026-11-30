@@ -1,5 +1,6 @@
 const User = require('../../db/models/user');
 const Event = require('../../db/models/event');
+const EventGroup = require('../../db/models/event_group');
 const Participant = require('../../db/models/participant');
 const groupService = require('./groupService');
 const { USER_ROLE, EVENT_TYPE } = require('../../db/enums');
@@ -22,6 +23,15 @@ async function getEventById(id) {
 }
 
 /**
+ * Retrieves an event by its main group identifier.
+ * @param {string} groupId - The group ObjectId linked to the event.
+ * @returns {Promise<Document|null>} The Mongoose event document, or null if not found.
+ */
+async function getEventByGroupId(groupId) {
+  return await Event.findOne({ group: { $eq: groupId } });
+}
+
+/**
  * Creates an event and automatically creates its associated group.
  * The creator becomes the owner and first member of the group.
  * @param {Object} params
@@ -35,7 +45,7 @@ async function getEventById(id) {
  *   Possible errors: DUPLICATE, or group creation failure.
  */
 async function createEvent({ date, place, type, name, description }, userId) {
-  const result = await groupService.createGroup({ name: name, owner: userId, members: [userId] });
+  const result = await groupService.createGroup({ name: name, owner: userId });
 
   if (!result?.success) return { error: `Failed to create group: ${result?.error}` };
 
@@ -99,6 +109,14 @@ async function deleteEvent(id, senderId) {
 
   const deleteGroupResult = await groupService.deleteGroup(event.group, senderId);
   if (deleteGroupResult.error) return { error: deleteGroupResult.error };
+
+  const groups = await getEventGroups(id);
+  await EventGroup.deleteMany({ event: id });
+
+  for (let group of groups.data) {
+    const deleteGroupResult = await groupService.deleteGroup(group._id, group.owner);
+    if (deleteGroupResult.error) return { error: deleteGroupResult.error };
+  }
 
   const result = await Event.deleteOne({ _id: id });
   if (result.deletedCount === 0) return { error: 'EVENT_NOT_FOUND' };
@@ -181,9 +199,29 @@ async function getEventParticipants(eventId) {
   return { data: participants };
 }
 
+/**
+ * Retrieves all sub-groups associated with an event via the EventGroup pivot table.
+ * @param {string} eventId - Event ObjectId.
+ * @returns {Promise<{data: Array<Document>}|{error: string}>}
+ *   Possible error: EVENT_NOT_FOUND.
+ */
+async function getEventGroups(eventId) {
+  const event = await getEventById(eventId);
+  if (!event) return { error: 'EVENT_NOT_FOUND' };
+
+  const eventGroups = await EventGroup.find({ event: event._id });
+  const groupsId = eventGroups.map((eventGroup) => eventGroup.group);
+  const group = [];
+
+  for (let groupId of groupsId) group.push(await groupService.getGroupById(groupId));
+
+  return { data: group };
+}
+
 module.exports = {
   getAllEvents,
   getEventById,
+  getEventByGroupId,
   createEvent,
   updateEvent,
   deleteEvent,

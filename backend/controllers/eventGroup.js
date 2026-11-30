@@ -2,10 +2,13 @@ require('../db/db');
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { isValidObjectId } = require('mongoose');
-const { wrapAsync, toPublicEvent } = require('./services/shared');
+const { wrapAsync, toPublicGroup } = require('./services/shared');
 const { authenticate, authorize } = require('./services/auth-middleware');
-const { EVENT_TYPE, USER_ROLE } = require('../db/enums');
+const { USER_ROLE } = require('../db/enums');
 const eventGroupService = require('./services/eventGroupService');
+const eventService = require('./services/eventService');
+const groupService = require('./services/groupService');
+const { patchGroupHandler, getMembersHandler, deleteMembersHandler } = require('./group');
 
 function createEventGroupRouter({ limit = 100, windowMs = 60_000 } = {}) {
   const router = express.Router({ mergeParams: true });
@@ -20,135 +23,180 @@ function createEventGroupRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  // Returns all events.
-  // Response: array of { id, date, place, type, name, description, group }.
+  const verifyEvent = wrapAsync(async (req, res, next) => {
+    if (!isValidObjectId(req.params.eventId))
+      return res.status(400).json({ message: 'Event invalide' });
+
+    const event = await eventService.getEventById(req.params.eventId);
+    if (!event) return res.status(404).json({ message: 'Évènement introuvable' });
+
+    const group = await groupService.getGroupById(event.group);
+
+    const members = await groupService.getGroupMembers(group._id);
+    if (!members.data.some((member) => member._id.toString() === req.auth.sub))
+      return res.status(403).json({ message: "Vous n'appartenez pas à ce groupe" });
+
+    req.event = event;
+
+    return next();
+  });
+
+  // Returns all sub-groups of the event.
+  // Response: array of { id, name, owner }.
   router.get(
     '/',
     authenticate,
+    verifyEvent,
     wrapAsync(async (req, res) => {
-      const events = await eventService.getAllEvents();
-      res.json(events.map(toPublicEvent));
+      const eventGroups = await eventGroupService.getAllGroupOfEvent(req.event._id);
+
+      const groups = [];
+      for (let eventGroup of eventGroups)
+        groups.push(await groupService.getGroupById(eventGroup.group));
+
+      res.json(groups.map(toPublicGroup));
     }),
   );
 
-  // Returns the full details of a single event identified by its MongoDB ObjectId.
+  // Returns a single sub-group of the event identified by its MongoDB ObjectId.
   // Returns 400 for a malformed id, 404 if not found.
-  // Response: { id, date, place, type, name, description, group }.
+  // Response: { id, name, owner }.
   router.get(
     '/:id',
     authenticate,
+    verifyEvent,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const result = await eventService.getEventById(req.params.id);
-      if (!result) return res.status(404).json({ message: 'Utilisateur introuvable' });
+      const result = await eventGroupService.getGroupById(req.event._id, req.params.id);
+      if (!result) return res.status(404).json({ message: 'Groupe introuvable dans l’évènement' });
 
-      res.json(toPublicEvent(result));
+      res.json(toPublicGroup(result));
     }),
   );
 
-  // Creates a new event from the request body. Fields date, place, type, name and
-  // description are required. A group is automatically created with the event name
-  // and the authenticated user as owner and first member.
-  // Returns 201 on success, 409 if an identical event already exists.
+  // Creates a new sub-group within the event. Field name is required.
+  // An optional members array of user ObjectIds can be provided; all must belong
+  // to the event's main group.
+  // Returns 201 on success, 403 if a member is not in the event, 409 if duplicate.
   router.post(
     '/',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.ADHERENT),
+    verifyEvent,
     wrapAsync(async (req, res) => {
-      const { date, place, type, name, description } = req.body;
+      const { name, members } = req.body;
 
       let errorMessage;
 
-      if (!date) errorMessage = 'Date invalide';
-
-      if (!place && !errorMessage) errorMessage = 'Emplacement invalide';
-
-      const types = Object.values(EVENT_TYPE);
-      if ((!type || !types.includes(type)) && !errorMessage)
-        errorMessage = `Type invalide, types possibles: ${types}`;
-
-      if (!name && !errorMessage) errorMessage = 'Nom invalide';
-
-      if (!description && !errorMessage) errorMessage = 'Description invalide';
+      if (!name) errorMessage = 'Nom invalide';
 
       if (errorMessage) return res.status(400).json({ message: errorMessage });
 
-      const userId = req.auth.sub;
+      if (members && members.length > 0)
+        for (const userId of members)
+          if (!isValidObjectId(userId))
+            return res.status(400).json({ message: `Identifiant de membre invalide : ${userId}` });
 
-      const result = await eventService.createEvent(
-        { date, place, type, name, description },
-        userId,
-      );
+      const result = await eventGroupService.createGroup(req.event._id, {
+        name,
+        owner: req.auth.sub,
+        members,
+      });
 
+      if (result.error === 'MEMBER_NOT_IN_EVENT')
+        return res
+          .status(403)
+          .json({ message: "Un ou plusieurs membres n'appartiennent pas à l'évènement" });
+      if (result.error === 'USER_NOT_FOUND')
+        return res.status(404).json({ message: 'Utilisateur introuvable' });
+      if (result.error === 'MEMBER_NOT_FOUND')
+        return res.status(404).json({ message: 'Un ou plusieurs membres introuvables' });
       if (result.error === 'DUPLICATE')
-        return res.status(409).json({ message: 'Cet évenement existe déjà' });
+        return res.status(409).json({ message: 'Ce groupe existe déjà' });
 
       res.status(201).end();
     }),
   );
 
-  // Partially updates an existing event. Only provided fields are applied.
-  // Note: `group` must be supplied even for partial updates (see handler implementation).
-  // Returns 204 on success, 404 if the event or group is not found.
-  router.patch(
+  router.patch('/:id', authenticate, authorize(USER_ROLE.ADHERENT), verifyEvent, patchGroupHandler);
+
+  // Deletes a sub-group from the event. Only the sub-group owner can delete it.
+  // Returns 204 on success, 400 for a malformed id, 403 if not owner, 404 if not found in event.
+  router.delete(
     '/:id',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.ADHERENT),
+    verifyEvent,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const { date, place, type, name, description, group } = req.body;
+      const result = await eventGroupService.deleteGroup(
+        req.event._id,
+        req.params.id,
+        req.auth.sub,
+      );
 
-      if (!group || !isValidObjectId(group)) {
-        return res.status(400).json({ message: 'Groupe invalide' });
-      }
-
-      const result = await eventService.updateEvent(req.params.id, {
-        date,
-        place,
-        type,
-        name,
-        description,
-        group,
-      });
-
+      if (result.error === 'USER_NOT_OWNER')
+        return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
+      if (result.error === 'GROUP_NOT_IN_EVENT')
+        return res.status(404).json({ message: "Ce groupe n'appartient pas à cet évènement" });
       if (result.error === 'GROUP_NOT_FOUND')
         return res.status(404).json({ message: 'Groupe introuvable' });
-      if (result.error === 'EVENT_NOT_FOUND')
-        return res.status(404).json({ message: 'Évènement introuvable' });
 
       res.status(204).end();
     }),
   );
 
-  // Deletes the event and its associated group. Only the group owner can delete.
-  // Returns 204 on success, 400 for a malformed id, 403 if not owner, 404 if not found.
-  router.delete(
-    '/:id',
+  // Returns the list of members of a sub-group identified by its MongoDB ObjectId.
+  // Response: array of user objects via toPublicGroupMember.
+  router.get('/:id/members', authenticate, verifyEvent, getMembersHandler);
+
+  // Adds a user to a sub-group. Only the sub-group owner can add members.
+  // The user must already belong to the event's main group.
+  // Returns 201 on success, 403 if not owner or user not in event,
+  // 404 if group/user not found, 409 if already a member.
+  router.post(
+    '/:id/members/:userId',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.ADHERENT),
+    verifyEvent,
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.id))
         return res.status(400).json({ message: 'Identifiant invalide' });
-      }
+      if (!isValidObjectId(req.params.userId))
+        return res.status(400).json({ message: "Identifiant d'utilisateur invalide" });
 
-      const result = await eventService.deleteEvent(req.params.id, req.auth.sub);
+      const result = await eventGroupService.addMemberToGroup(
+        req.event._id,
+        req.params.id,
+        req.params.userId,
+        req.auth.sub,
+      );
 
+      if (result.error === 'USER_NOT_IN_EVENT')
+        return res.status(403).json({ message: "L'utilisateur n'appartient pas à l'évènement" });
       if (result.error === 'USER_NOT_OWNER')
         return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
       if (result.error === 'GROUP_NOT_FOUND')
         return res.status(404).json({ message: 'Groupe introuvable' });
-      if (result.error === 'EVENT_NOT_FOUND')
-        return res.status(404).json({ message: 'Évenement introuvable' });
+      if (result.error === 'USER_NOT_FOUND')
+        return res.status(404).json({ message: 'Utilisateur introuvable' });
+      if (result.error === 'DUPLICATE')
+        return res.status(409).json({ message: 'Cet utilisateur est déjà dans ce groupe' });
 
-      res.status(204).end();
+      res.status(201).end();
     }),
   );
+
+  // Removes a user from a sub-group. The sub-group owner can remove anyone; a member can remove themselves.
+  // If the removed user was the owner, ownership is reassigned to the highest-ranked remaining member.
+  // Returns 204 on success, 403 if not owner and not self, 404 if group/user/membership not found.
+  router.delete('/:id/members/:userId', authenticate, verifyEvent, deleteMembersHandler);
 
   return router;
 }

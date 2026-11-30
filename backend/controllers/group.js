@@ -6,6 +6,95 @@ const { wrapAsync, toPublicGroup, toPublicGroupMember } = require('./services/sh
 const { authenticate, authorize } = require('./services/auth-middleware');
 const { USER_ROLE } = require('../db/enums');
 const groupService = require('./services/groupService');
+const eventService = require('./services/eventService');
+
+/**
+ * Shared handler for PATCH /:id — partially updates a group.
+ * Only the group owner can update it. Accepts optional `name` and `owner` fields.
+ * Returns 204 on success, 400 for invalid input, 403 if not owner, 404 if not found.
+ */
+const patchGroupHandler = wrapAsync(async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Identifiant invalide' });
+  }
+
+  const { name, owner } = req.body;
+
+  let errorMessage;
+
+  if (owner && (typeof owner !== 'string' || !isValidObjectId(owner)))
+    errorMessage = 'Propriétaire invalide';
+
+  if (errorMessage) return res.status(400).json({ message: errorMessage });
+
+  const result = await groupService.updateGroup(req.params.id, req.auth.sub, { name, owner });
+
+  if (result.error === 'USER_NOT_OWNER')
+    return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
+  if (result.error === 'USER_NOT_FOUND')
+    return res.status(404).json({ message: 'Utilisateur introuvable' });
+  if (result.error === 'GROUP_NOT_FOUND')
+    return res.status(404).json({ message: 'Groupe introuvable' });
+
+  res.status(204).end();
+});
+
+/**
+ * Shared handler for GET /:id/members — lists the members of a group.
+ * Returns 200 with an array of user objects, 400 for malformed id, 404 if not found.
+ */
+const getMembersHandler = wrapAsync(async (req, res) => {
+  if (!isValidObjectId(req.params.id))
+    return res.status(400).json({ message: 'Identifiant invalide' });
+
+  const result = await groupService.getGroupMembers(req.params.id);
+
+  if (result.error === 'GROUP_NOT_FOUND')
+    return res.status(404).json({ message: 'Groupe introuvable' });
+
+  res.json(result.data.map(toPublicGroupMember));
+});
+
+/**
+ * Shared handler for DELETE /:id/members/:userId — removes a user from a group.
+ * The owner can remove anyone; a member can remove themselves.
+ * Blocks removal from an event's main group (the user must unregister instead).
+ * Returns 204 on success, 400 for malformed ids, 403 if not allowed, 404 if not found.
+ */
+const deleteMembersHandler = wrapAsync(async (req, res) => {
+  if (!isValidObjectId(req.params.id))
+    return res.status(400).json({ message: 'Identifiant invalide' });
+  if (!isValidObjectId(req.params.userId))
+    return res.status(400).json({ message: "Identifiant d'utilisateur invalide" });
+
+  const event = await eventService.getEventByGroupId(req.params.id);
+  if (event)
+    return res
+      .status(403)
+      .json({
+        message:
+          "Vous ne pouvez pas retirer quelqu'un du groupe principale d'un évènement, il doit se désinscrire pour cela.",
+      });
+
+  const result = await groupService.removeMemberFromGroup(
+    req.params.id,
+    req.params.userId,
+    req.auth.sub,
+  );
+
+  if (result.error === 'USER_NOT_OWNER')
+    return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
+  if (result.error === 'GROUP_NOT_FOUND')
+    return res.status(404).json({ message: 'Groupe introuvable' });
+  if (result.error === 'USER_NOT_FOUND')
+    return res.status(404).json({ message: 'Utilisateur introuvable' });
+  if (result.error === 'MEMBERSHIP_NOT_FOUND')
+    return res
+      .status(404)
+      .json({ message: "L'utilisateur est introuvable dans le groupe introuvable" });
+
+  res.status(204).end();
+});
 
 /**
  * Creates and returns an Express router that handles group-related endpoints.
@@ -76,26 +165,20 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     authenticate,
     authorize(USER_ROLE.ADHERENT),
     wrapAsync(async (req, res) => {
-      const { name, owner, members } = req.body;
+      const { name, members } = req.body;
 
       let errorMessage;
 
       if (!name) errorMessage = 'Nom invalide';
 
-      if (typeof owner !== 'string' || !isValidObjectId(owner))
-        if (!errorMessage) errorMessage = 'Propriétaire invalide';
-
       if (errorMessage) return res.status(400).json({ message: errorMessage });
 
-      if (members && members.length > 0) {
-        for (const userId of members) {
-          if (!isValidObjectId(userId)) {
+      if (members && members.length > 0)
+        for (const userId of members)
+          if (!isValidObjectId(userId))
             return res.status(400).json({ message: `Identifiant de membre invalide : ${userId}` });
-          }
-        }
-      }
 
-      const result = await groupService.createGroup({ name, owner, members });
+      const result = await groupService.createGroup({ name, owner: req.auth.sub, members });
 
       if (result.error === 'USER_NOT_FOUND')
         return res.status(404).json({ message: 'Utilisateur introuvable' });
@@ -111,36 +194,7 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Partially updates an existing group. Only provided fields are applied.
   // Only the group owner can update it.
   // Returns 204 on success, 403 if not owner, 404 if the group or owner user is not found.
-  router.patch(
-    '/:id',
-    authenticate,
-    authorize(USER_ROLE.ADHERENT),
-    wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
-        return res.status(400).json({ message: 'Identifiant invalide' });
-      }
-
-      const { name, owner } = req.body;
-
-      let errorMessage;
-
-      if (owner && (typeof owner !== 'string' || !isValidObjectId(owner)))
-        errorMessage = 'Propriétaire invalide';
-
-      if (errorMessage) return res.status(400).json({ message: errorMessage });
-
-      const result = await groupService.updateGroup(req.params.id, req.auth.sub, { name, owner });
-
-      if (result.error === 'USER_NOT_OWNER')
-        return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
-      if (result.error === 'USER_NOT_FOUND')
-        return res.status(404).json({ message: 'Utilisateur introuvable' });
-      if (result.error === 'GROUP_NOT_FOUND')
-        return res.status(404).json({ message: 'Groupe introuvable' });
-
-      res.status(204).end();
-    }),
-  );
+  router.patch('/:id', authenticate, authorize(USER_ROLE.ADHERENT), patchGroupHandler);
 
   // Deletes the group with the given MongoDB ObjectId. Only the owner can delete it.
   // Returns 204 on success, 400 for a malformed id, 403 if not owner, 404 if not found.
@@ -158,12 +212,10 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       if (result.error === 'USER_NOT_OWNER')
         return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
       if (result.error === 'CANNOT_DELETE_AN_EVENT_GROUP')
-        return res
-          .status(403)
-          .json({
-            message:
-              "Vous ne pouvez pas supprimé un groupe lié à un évènement sans passer par la route de l'évènement",
-          });
+        return res.status(403).json({
+          message:
+            "Vous ne pouvez pas supprimé un groupe lié à un évènement sans passer par la route de l'évènement",
+        });
       if (result.error === 'GROUP_NOT_FOUND')
         return res.status(404).json({ message: 'Groupe introuvable' });
 
@@ -173,21 +225,7 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
   // Returns the list of members (users) of a group identified by its MongoDB ObjectId.
   // Response: array of user objects via toPublicGroupMember.
-  router.get(
-    '/:id/members',
-    authenticate,
-    wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id))
-        return res.status(400).json({ message: 'Identifiant invalide' });
-
-      const result = await groupService.getGroupMembers(req.params.id);
-
-      if (result.error === 'GROUP_NOT_FOUND')
-        return res.status(404).json({ message: 'Groupe introuvable' });
-
-      res.json(result.data.map(toPublicGroupMember));
-    }),
-  );
+  router.get('/:id/members', authenticate, getMembersHandler);
 
   // Adds a user to the group. Only the group owner can add members.
   // Returns 201 on success, 403 if not owner, 404 if group/user not found,
@@ -224,37 +262,14 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Removes a user from the group. The group owner can remove anyone; a member can remove themselves.
   // If the removed user was the owner, ownership is reassigned to the highest-ranked remaining member.
   // Returns 204 on success, 403 if not owner and not self, 404 if group/user/membership not found.
-  router.delete(
-    '/:id/members/:userId',
-    authenticate,
-    wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id))
-        return res.status(400).json({ message: 'Identifiant invalide' });
-      if (!isValidObjectId(req.params.userId))
-        return res.status(400).json({ message: "Identifiant d'utilisateur invalide" });
-
-      const result = await groupService.removeMemberFromGroup(
-        req.params.id,
-        req.params.userId,
-        req.auth.sub,
-      );
-
-      if (result.error === 'USER_NOT_OWNER')
-        return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
-      if (result.error === 'GROUP_NOT_FOUND')
-        return res.status(404).json({ message: 'Groupe introuvable' });
-      if (result.error === 'USER_NOT_FOUND')
-        return res.status(404).json({ message: 'Utilisateur introuvable' });
-      if (result.error === 'MEMBERSHIP_NOT_FOUND')
-        return res
-          .status(404)
-          .json({ message: "L'utilisateur est introuvable dans le groupe introuvable" });
-
-      res.status(204).end();
-    }),
-  );
+  router.delete('/:id/members/:userId', authenticate, deleteMembersHandler);
 
   return router;
 }
 
-module.exports = createGroupsRouter;
+module.exports = {
+  createGroupsRouter,
+  patchGroupHandler,
+  getMembersHandler,
+  deleteMembersHandler,
+};

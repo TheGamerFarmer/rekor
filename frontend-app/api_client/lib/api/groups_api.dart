@@ -67,7 +67,7 @@ class GroupsApi {
     }
   }
 
-  /// Creates a new group (requires Adhérent role or above)
+  /// Creates a new group (requires Adhérent role or above). The authenticated user becomes the owner.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -100,7 +100,7 @@ class GroupsApi {
     );
   }
 
-  /// Creates a new group (requires Adhérent role or above)
+  /// Creates a new group (requires Adhérent role or above). The authenticated user becomes the owner.
   ///
   /// Parameters:
   ///
