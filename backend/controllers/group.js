@@ -69,12 +69,10 @@ const deleteMembersHandler = wrapAsync(async (req, res) => {
 
   const event = await eventService.getEventByGroupId(req.params.id);
   if (event)
-    return res
-      .status(403)
-      .json({
-        message:
-          "Vous ne pouvez pas retirer quelqu'un du groupe principale d'un évènement, il doit se désinscrire pour cela.",
-      });
+    return res.status(403).json({
+      message:
+        "Vous ne pouvez pas retirer quelqu'un du groupe principale d'un évènement, il doit se désinscrire pour cela.",
+    });
 
   const result = await groupService.removeMemberFromGroup(
     req.params.id,
