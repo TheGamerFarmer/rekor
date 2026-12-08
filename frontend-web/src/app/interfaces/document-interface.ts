@@ -2,8 +2,7 @@ export interface DocumentInterface {
   id: number;
   titre: string;
   type: string;
-  descriptif: string;
-  association: string;
-  dateUpload: string;
-  cheminFichier: string;
+  association_name: string;
+  upload_date: string;
+  nom_fichier: string;
 }
