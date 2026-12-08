@@ -361,7 +361,9 @@ class _ParametresPageState extends State<ParametresPage> {
       setState(() => _suppressionCompte = false);
       await _afficherResultat(
         succes: false,
-        message: 'Impossible de supprimer le compte. Veuillez réessayer.',
+        message: error is generated.ApiException && error.code == 403
+            ? 'Le dernier administrateur ne peut pas supprimer son compte.'
+            : 'Impossible de supprimer le compte. Veuillez réessayer.',
       );
       return;
     }

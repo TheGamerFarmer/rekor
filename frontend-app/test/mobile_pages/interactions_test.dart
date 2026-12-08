@@ -250,9 +250,7 @@ void main() {
       expect(find.text('Supprimer mon compte'), findsNothing);
     });
 
-    testWidgets('affiche une erreur si la suppression du compte échoue', (
-      tester,
-    ) async {
+    testWidgets('affiche une erreur si la suppression du compte échoue', (tester,) async {
       apiClientProfil.echecSuppressionCompte = true;
       await afficher(tester, const ParametresPage());
 
@@ -271,6 +269,23 @@ void main() {
       await tester.tap(find.text('Fermer'));
       await tester.pumpAndSettle();
     });
+
+    testWidgets('Vérifie que le dernier administrateur de l\'association ne peut pas supprimer son compte', (tester) async {
+        apiClientProfil.echecSuppressionDernierAdmin = true;
+        await afficher(tester, const ParametresPage());
+
+        await tester.ensureVisible(find.text('Supprimer mon compte'));
+        await tester.tap(find.text('Supprimer mon compte'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Supprimer').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Le dernier administrateur ne peut pas supprimer son compte.',), findsOneWidget,);
+        expect(find.text('Supprimer mon compte'), findsWidgets);
+        await tester.tap(find.text('Fermer'));
+        await tester.pumpAndSettle();
+      },
+    );
   });
 
   group('FichePresencePage', () {
@@ -589,6 +604,7 @@ class _ApiClientProfilFictif extends ApiClient {
   final changementsMotDePasse = <({String ancien, String nouveau})>[];
   bool echecChangementMotDePasse = false;
   bool echecSuppressionCompte = false;
+  bool echecSuppressionDernierAdmin = false;
   int suppressionsCompte = 0;
 
   @override
@@ -626,6 +642,9 @@ class _ApiClientProfilFictif extends ApiClient {
 
   @override
   Future<void> deleteMyProfile() async {
+    if (echecSuppressionDernierAdmin) {
+      throw generated.ApiException(403, 'Interdiction de supprimer le dernier administrateur',);
+    }
     if (echecSuppressionCompte) {
       throw StateError('Échec simulé de la suppression du compte.');
     }
