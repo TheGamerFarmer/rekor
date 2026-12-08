@@ -20,10 +20,10 @@ class GroupeDetailsPage extends StatefulWidget {
   final List<Utilisateur> utilisateurs;
 
   // ids des personnes qui sont déjà dans le groupe
-  final Set<int> participantIds;
+  final Set<String> participantIds;
 
   // Appelée quand on ajoute des personnes, pour que les autres pages le gardent
-  final void Function(Set<int> ids) onAjouter;
+  final void Function(Set<String> ids) onAjouter;
 
   @override
   State<GroupeDetailsPage> createState() => _GroupeDetailsPageState();
@@ -35,7 +35,7 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
   Groupe get _groupe => widget.groupe;
 
   // Copie modifiable des participants (on y ajoute les nouveaux)
-  late final Set<int> _ids = {...widget.participantIds};
+  late final Set<String> _ids = {...widget.participantIds};
 
   // Les personnes dont l'id fait partie du groupe
   List<Utilisateur> get _participants =>
@@ -64,7 +64,7 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
         .where((u) => !_ids.contains(u.id))
         .toList();
 
-    final choisis = await showDialog<Set<int>>(
+    final choisis = await showDialog<Set<String>>(
       context: context,
       builder: (context) => AjouterPersonnesDialog(candidats: candidats),
     );

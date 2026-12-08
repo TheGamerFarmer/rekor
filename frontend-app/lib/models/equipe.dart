@@ -20,8 +20,9 @@ extension UtilisateurNom on Utilisateur {
 class Equipe {
   final int id;
   final String nom;
-  final int capitaineId; // association "est-capitaine" (1,1)
-  final Map<int, Poste> membres; // association "appartient" : userId -> poste
+  final String capitaineId; // association "est-capitaine" (1,1)
+  final Map<String, Poste>
+  membres; // association "appartient" : userId -> poste
 
   const Equipe({
     required this.id,
@@ -30,7 +31,11 @@ class Equipe {
     required this.membres,
   });
 
-  Equipe copyWith({String? nom, int? capitaineId, Map<int, Poste>? membres}) {
+  Equipe copyWith({
+    String? nom,
+    String? capitaineId,
+    Map<String, Poste>? membres,
+  }) {
     return Equipe(
       id: id,
       nom: nom ?? this.nom,

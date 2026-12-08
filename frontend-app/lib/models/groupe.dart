@@ -6,7 +6,7 @@ class Groupe {
   const Groupe({
     required this.id,
     required this.nom,
-    required this.dateCreation,
+    required this.proprietaireId,
     this.dernierMessage,
     this.messages = const [],
     this.image,
@@ -15,17 +15,26 @@ class Groupe {
     this.derniereLecture,
   });
 
-  final int id;
+  final String id;
   final String nom;
-  final DateTime dateCreation;
+  final String proprietaireId;
   final Message? dernierMessage;
   final String? image;
   final List<Message>? messages;
   final Uint8List? imageLocale;
-  final Set<int> participantIds;
-
-  // Date où l'utilisateur connecté a lu ce groupe pour la dernière fois
+  final Set<String> participantIds;
   final DateTime? derniereLecture;
+
+  factory Groupe.fromJson(Map<String, dynamic> json) => Groupe(
+    id: json['id'] as String,
+    nom: json['name'] as String,
+    proprietaireId: json['owner'] as String,
+  );
+
+  // Les 4 premiers octets d'un ObjectId = timestamp de création (en secondes)
+  DateTime get dateCreation => DateTime.fromMillisecondsSinceEpoch(
+    int.parse(id.substring(0, 8), radix: 16) * 1000,
+  );
 
   // Tous les messages du groupe, y compris le dernier s'il n'est pas dans la liste
   List<Message> get tousLesMessages {
@@ -40,29 +49,26 @@ class Groupe {
   // Date du dernier message (ou de création s'il n'y en a pas encore)
   DateTime get derniereActivite => dernierMessage?.date ?? dateCreation;
 
-  // Calculé (plus de champ) : le dernier message est-il arrivé après la dernière lecture ?
+  // Le dernier message est-il arrivé après la dernière lecture ?
   bool get nonLu {
     final dernier = dernierMessage;
     if (dernier == null) return false;
-    if (dernier.auteur == 'Moi') {
-      return false; // TODO : comparer avec l'id de l'utilisateur connecté
-    }
+    if (dernier.auteur == 'Moi') return false;
     final lecture = derniereLecture;
     return lecture == null || dernier.date.isAfter(lecture);
   }
 
-  // Copie du groupe avec quelques valeurs changées
   Groupe copyWith({
     String? nom,
     Message? dernierMessage,
     List<Message>? messages,
-    Set<int>? participantIds,
+    Set<String>? participantIds,
     DateTime? derniereLecture,
   }) {
     return Groupe(
       id: id,
       nom: nom ?? this.nom,
-      dateCreation: dateCreation,
+      proprietaireId: proprietaireId,
       dernierMessage: dernierMessage ?? this.dernierMessage,
       image: image,
       imageLocale: imageLocale,

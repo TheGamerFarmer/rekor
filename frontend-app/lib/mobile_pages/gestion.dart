@@ -20,13 +20,13 @@ class _GestionPageState extends State<GestionPage> {
 
   // Plus tard : table User (idéalement à partager avec GroupesPage)
   final List<Utilisateur> _utilisateurs = const [
-    Utilisateur(id: 1, prenom: 'Lucie', nom: 'Loury'),
-    Utilisateur(id: 2, prenom: 'Guillaume', nom: 'Morel'),
-    Utilisateur(id: 3, prenom: 'Camille', nom: 'Chapuis'),
-    Utilisateur(id: 4, prenom: 'Thibault', nom: 'Verron'),
-    Utilisateur(id: 5, prenom: 'Sarah', nom: 'Bernard'),
-    Utilisateur(id: 6, prenom: 'Hugo', nom: 'Martin'),
-    Utilisateur(id: 7, prenom: 'Emma', nom: 'Petit'),
+    Utilisateur(id: '1', prenom: 'Lucie', nom: 'Loury'),
+    Utilisateur(id: '2', prenom: 'Guillaume', nom: 'Morel'),
+    Utilisateur(id: '3', prenom: 'Camille', nom: 'Chapuis'),
+    Utilisateur(id: '4', prenom: 'Thibault', nom: 'Verron'),
+    Utilisateur(id: '5', prenom: 'Sarah', nom: 'Bernard'),
+    Utilisateur(id: '6', prenom: 'Hugo', nom: 'Martin'),
+    Utilisateur(id: '7', prenom: 'Emma', nom: 'Petit'),
   ];
 
   // Plus tard : chargé depuis l'API
@@ -34,12 +34,12 @@ class _GestionPageState extends State<GestionPage> {
     const Equipe(
       id: 1,
       nom: 'Equipe 1',
-      capitaineId: 1,
+      capitaineId: '1',
       membres: {
-        1: Poste.pointu,
-        2: Poste.passeur,
-        3: Poste.central,
-        4: Poste.libero,
+        '1': Poste.pointu,
+        '2': Poste.passeur,
+        '3': Poste.central,
+        '4': Poste.libero,
       },
     ),
   ];
@@ -49,11 +49,11 @@ class _GestionPageState extends State<GestionPage> {
       id: 1,
       equipeId: 1,
       date: DateTime(2026, 11, 19),
-      presences: const {1: true, 2: true, 3: false, 4: true},
+      presences: const {'1': true, '2': true, '3': false, '4': true},
     ),
   ];
 
-  Utilisateur? _utilisateur(int id) {
+  Utilisateur? _utilisateur(String id) {
     for (final u in _utilisateurs) {
       if (u.id == id) return u;
     }
