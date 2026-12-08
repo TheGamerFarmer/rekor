@@ -95,6 +95,20 @@ void main() {
       expect(find.text('Adhérent'), findsOneWidget);
     });
 
+    testWidgets('ouvre le calendrier même si la date actuelle précède 1900', (
+      tester,
+    ) async {
+      apiClientProfil.birthday = DateTime(1815, 12, 10);
+      await afficher(tester, const ParametresPage());
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Date de naissance'));
+      await tester.tap(find.text('Date de naissance'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+    });
+
     testWidgets('modifie les interrupteurs de notification', (tester) async {
       await afficher(tester, const ParametresPage());
 
@@ -615,6 +629,7 @@ class _ApiClientProfilFictif extends ApiClient {
   bool echecSuppressionCompte = false;
   bool echecSuppressionDernierAdmin = false;
   int suppressionsCompte = 0;
+  DateTime? birthday;
 
   @override
   Future<List<generated.Association>> getAssociations() async => [];
@@ -630,6 +645,7 @@ class _ApiClientProfilFictif extends ApiClient {
       pronoun: generated.UserDetailsPronounEnum.elle,
       medicalCertificate: false,
       rightOfPublicity: false,
+      birthday: birthday,
     );
   }
 
