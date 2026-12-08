@@ -4,6 +4,7 @@ const { EVENT_TYPE } = require('../enums');
 const eventSchema = new Schema(
   {
     date: { type: Date, required: true },
+    duration: { type: Number, required: true },
     place: { type: String, required: true },
     type: {
       type: String,
@@ -18,7 +19,7 @@ const eventSchema = new Schema(
 );
 
 eventSchema.index(
-  { date: 1, place: 1, type: 1, name: 1, description: 1, group: 1 },
+  { date: 1, duration: 1, place: 1, type: 1, name: 1, description: 1, group: 1 },
   { unique: true },
 );
 
