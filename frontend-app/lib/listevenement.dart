@@ -54,12 +54,39 @@ class Evenement {
 // (accueil, page évènements, création de covoiturage, covoiturages...).
 // Remplace ces exemples par tes vrais évènements.
 // NB : le premier évènement sert de lien pour les covoiturages de démo.
+final DateTime _aujourdhui = DateTime.now();
+
+DateTime _dateRelative(int jours, int heure) => DateTime(
+  _aujourdhui.year,
+  _aujourdhui.month,
+  _aujourdhui.day + jours,
+  heure,
+);
+
+String _dateAffichee(DateTime dateTime) {
+  const mois = [
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.',
+  ];
+  return '${dateTime.day} ${mois[dateTime.month - 1]}';
+}
+
 final List<Evenement> evenements = [
   Evenement(
     nom: 'Match amical',
     type: 'Match amical',
-    dateTime: DateTime(2026, 12, 15, 20, 0), // futur → À venir
-    date: '15 déc.',
+    dateTime: _dateRelative(7, 20), // futur → À venir
+    date: _dateAffichee(_dateRelative(7, 20)),
     heureDebut: '18:00',
     heureFin: '20:00',
     lieu: 'Gymnase Jean Moulin',
@@ -73,8 +100,8 @@ final List<Evenement> evenements = [
   Evenement(
     nom: 'Cours du Mardi',
     type: 'Entraînement',
-    dateTime: DateTime(2026, 12, 2, 20, 0), // futur → À venir
-    date: '2 déc.',
+    dateTime: _dateRelative(1, 20), // futur → À venir
+    date: _dateAffichee(_dateRelative(1, 20)),
     heureDebut: '19:00',
     heureFin: '20:00',
     lieu: 'Gymnase court sur foin',
@@ -88,8 +115,8 @@ final List<Evenement> evenements = [
   Evenement(
     nom: 'Match amical',
     type: 'Match amical',
-    dateTime: DateTime(2026, 12, 6, 20, 0), // futur → À venir
-    date: '6 déc.',
+    dateTime: _dateRelative(2, 20), // futur → À venir
+    date: _dateAffichee(_dateRelative(2, 20)),
     heureDebut: '18:00',
     heureFin: '20:00',
     lieu: 'Gymnase court sur foin',
@@ -103,8 +130,8 @@ final List<Evenement> evenements = [
   Evenement(
     nom: 'Match amical',
     type: 'Match amical',
-    dateTime: DateTime(2026, 10, 20, 20, 0), // passé → Terminés
-    date: '20 oct.',
+    dateTime: _dateRelative(-30, 20), // passé → Terminés
+    date: _dateAffichee(_dateRelative(-30, 20)),
     heureDebut: '18:00',
     heureFin: '20:00',
     lieu: 'Gymnase Jean Moulin',
@@ -119,8 +146,8 @@ final List<Evenement> evenements = [
     nom: 'Réunion',
     type: 'Réunion',
     description: 'Bilan de la saison et préparation du prochain tournoi.',
-    dateTime: DateTime(2026, 11, 5, 19, 0), // passé → Terminés
-    date: '5 nov.',
+    dateTime: _dateRelative(-14, 19), // passé → Terminés
+    date: _dateAffichee(_dateRelative(-14, 19)),
     heureDebut: '18:00',
     heureFin: '19:00',
     lieu: 'Salle des fêtes',
