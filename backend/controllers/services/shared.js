@@ -129,6 +129,14 @@ const toPublicMessage = (message) => ({
   date: message.created_at.toString(),
 });
 
+const toPublicPublication = (publication) => ({
+  id: publication._id.toString(),
+  title: publication.title,
+  summary: publication.summary,
+  body: publication.body,
+  date: publication.created_at.toString(),
+});
+
 module.exports = {
   wrapAsync,
   isValidId,
@@ -138,5 +146,6 @@ module.exports = {
   toPublicParticipant,
   toPublicGroup,
   toPublicGroupMember,
-  toPublicMessage,
+  toPublicMessage: toPublicMessage,
+  toPublicPublication,
 };
