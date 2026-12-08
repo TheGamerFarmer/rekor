@@ -2,23 +2,36 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../api/api_client.dart';
 import '../models/groupe.dart';
-import '../models/utilisateur.dart';
 import '../models/message.dart';
+import '../models/utilisateur.dart';
 
 class GroupeService {
-  GroupeService({required this.token});
+  // Envoie la requête ; si le token a expiré (401), le renouvelle et réessaie
+  Future<http.Response> _appeler(
+    String methode,
+    String chemin, {
+    Object? corps,
+    int attendu = 200,
+  }) async {
+    final api = ApiClient.instance;
 
-  // 10.0.2.2 = localhost vu depuis l'émulateur Android
-  static const _baseUrl = 'http://10.0.2.2:3000';
-  final String token;
+    Future<http.Response> tenter() async {
+      final requete = http.Request(methode, Uri.parse('${api.baseUrl}$chemin'))
+        ..headers.addAll({
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${api.accessToken}',
+        });
+      if (corps != null) requete.body = jsonEncode(corps);
+      return http.Response.fromStream(await requete.send());
+    }
 
-  Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
-    'Authorization': 'Bearer $token',
-  };
+    var r = await tenter();
+    if (r.statusCode == 401 && await api.refreshAccessToken()) {
+      r = await tenter();
+    }
 
-  void _verifier(http.Response r, int attendu) {
     if (r.statusCode != attendu) {
       String message = 'Erreur ${r.statusCode}';
       try {
@@ -26,11 +39,23 @@ class GroupeService {
       } catch (_) {}
       throw Exception(message);
     }
+    return r;
+  }
+
+  Future<List<Groupe>> lister() async {
+    final r = await _appeler('GET', '/group');
+    return (jsonDecode(r.body) as List)
+        .map((j) => Groupe.fromJson(j as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Set<String>> membres(String groupeId) async {
+    final r = await _appeler('GET', '/group/$groupeId/members');
+    return (jsonDecode(r.body) as List).map((u) => u['id'] as String).toSet();
   }
 
   Future<List<Utilisateur>> utilisateurs() async {
-    final r = await http.get(Uri.parse('$_baseUrl/users'), headers: _headers);
-    _verifier(r, 200);
+    final r = await _appeler('GET', '/users');
     return (jsonDecode(r.body) as List)
         .map(
           (u) => Utilisateur(
@@ -42,54 +67,29 @@ class GroupeService {
         .toList();
   }
 
-  Future<List<Groupe>> lister() async {
-    final r = await http.get(Uri.parse('$_baseUrl/group'), headers: _headers);
-    _verifier(r, 200);
-    return (jsonDecode(r.body) as List)
-        .map((j) => Groupe.fromJson(j as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<Set<String>> membres(String groupeId) async {
-    final r = await http.get(
-      Uri.parse('$_baseUrl/group/$groupeId/members'),
-      headers: _headers,
-    );
-    _verifier(r, 200);
-    return (jsonDecode(r.body) as List).map((u) => u['id'] as String).toSet();
-  }
-
   Future<void> creer({
     required String nom,
     required String proprietaireId,
     required Iterable<String> membreIds,
   }) async {
-    final r = await http.post(
-      Uri.parse('$_baseUrl/group'),
-      headers: _headers,
-      body: jsonEncode({
+    await _appeler(
+      'POST',
+      '/group',
+      corps: {
         'name': nom,
         'owner': proprietaireId,
         'members': membreIds.toList(),
-      }),
+      },
+      attendu: 201,
     );
-    _verifier(r, 201);
   }
 
   Future<void> ajouterMembre(String groupeId, String userId) async {
-    final r = await http.post(
-      Uri.parse('$_baseUrl/group/$groupeId/members/$userId'),
-      headers: _headers,
-    );
-    _verifier(r, 201);
+    await _appeler('POST', '/group/$groupeId/members/$userId', attendu: 201);
   }
 
   Future<void> retirerMembre(String groupeId, String userId) async {
-    final r = await http.delete(
-      Uri.parse('$_baseUrl/group/$groupeId/members/$userId'),
-      headers: _headers,
-    );
-    _verifier(r, 204);
+    await _appeler('DELETE', '/group/$groupeId/members/$userId', attendu: 204);
   }
 
   Future<List<Message>> messages(
@@ -97,11 +97,7 @@ class GroupeService {
     required String moiId,
     required Map<String, String> noms,
   }) async {
-    final r = await http.get(
-      Uri.parse('$_baseUrl/group/$groupeId/messages'),
-      headers: _headers,
-    );
-    _verifier(r, 200);
+    final r = await _appeler('GET', '/group/$groupeId/messages');
     return (jsonDecode(r.body) as List)
         .map((j) => Message.fromJson(j, moiId: moiId, noms: noms))
         .toList()
@@ -109,11 +105,20 @@ class GroupeService {
   }
 
   Future<void> envoyerMessage(String groupeId, String texte) async {
-    final r = await http.post(
-      Uri.parse('$_baseUrl/group/$groupeId/messages'),
-      headers: _headers,
-      body: jsonEncode({'body': texte}),
+    await _appeler(
+      'POST',
+      '/group/$groupeId/messages',
+      corps: {'body': texte},
+      attendu: 201,
     );
-    _verifier(r, 201);
+  }
+
+  Future<void> renommer(String groupeId, String nom) async {
+    await _appeler(
+      'PATCH',
+      '/group/$groupeId',
+      corps: {'name': nom},
+      attendu: 204,
+    );
   }
 }

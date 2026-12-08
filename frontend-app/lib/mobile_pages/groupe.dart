@@ -9,6 +9,7 @@ import '../models/message.dart';
 import '../models/nouveau_groupe.dart';
 import '../models/utilisateur.dart';
 import '../services/groupe_service.dart';
+import '../api/api_client.dart';
 import '../widgets/creer_groupe_dialog.dart';
 import '../widgets/groupe_tile.dart';
 
@@ -23,11 +24,8 @@ class GroupesPage extends StatefulWidget {
 class _GroupesPageState extends State<GroupesPage> {
   static const _jaune = Color(0xFFFFD60A);
 
-  // TEMPORAIRE tant que le login / la partie users ne sont pas branchés
-  static const _token =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YjA2YTM3NWNkYzQ2M2FhM2MzOTk4ZjIiLCJyb2xlIjoiQWRtaW5pc3RyYXRldXIiLCJhc3NvY2lhdGlvbiI6Ikdpw6hyZXMgVm9sbGV5LUJhbGwiLCJzaWQiOiI4NDRhNTdhMC0yMWU1LTQzZWEtYTY0MS00OTcyNDEyYTczZGQiLCJpYXQiOjE3OTY3NDIyMzAsImV4cCI6MTc5Njc0MzEzMH0.B9lTGGZz8wnmJon_VK7AQX__BSdspPNkw9MxHoF-OB0';
-  static const _moiId = '6b06a375cdc463aa3c3998f2';
-  final _service = GroupeService(token: _token);
+  final _service = GroupeService();
+  final _moiId = ApiClient.instance.moiId;
 
   // Personnes que l'on peut ajouter à un groupe (plus tard : GET /users)
   // Les id doivent correspondre à de vrais utilisateurs en BDD
@@ -183,18 +181,34 @@ class _GroupesPageState extends State<GroupesPage> {
     if (resultat == null || !mounted) return;
 
     try {
+      // les groupes qu'on avait déjà, pour reconnaître le nouveau
+      final anciensIds = _groupes.map((g) => g.id).toSet();
+
       await _service.creer(
         nom: resultat.nom,
         proprietaireId: _moiId,
-        // on s'ajoute aux membres ; le Set évite les doublons
         membreIds: {_moiId, ...resultat.participants.map((u) => u.id)},
       );
-      // Le POST ne renvoie pas l'id du groupe : on recharge la liste
-      // TODO : l'image et le premier message ne sont pas gérés par l'API
       await _charger();
+
+      final message = resultat.premierMessage;
+      if (message == null) return;
+
+      final nouveau = _groupes
+          .where((g) => !anciensIds.contains(g.id) && g.nom == resultat.nom)
+          .firstOrNull;
+      if (nouveau == null) {
+        throw Exception('Groupe créé, mais le message n\'a pas été envoyé');
+      }
+      await _envoyerMessage(nouveau, message);
     } catch (e) {
       _afficherErreur(e);
     }
+  }
+
+  Future<void> _renommerGroupe(Groupe groupe, String nom) async {
+    await _service.renommer(groupe.id, nom);
+    _remplacerGroupe(groupe, (ancien) => ancien.copyWith(nom: nom));
   }
 
   // Ouvre la discussion d'un groupe
@@ -210,6 +224,7 @@ class _GroupesPageState extends State<GroupesPage> {
           utilisateurs: _utilisateurs,
           onEnvoyer: (texte) => _envoyerMessage(groupe, texte),
           onQuitter: () => _quitterGroupe(groupe),
+          onRenommer: (nom) => _renommerGroupe(groupe, nom),
           onParticipantsAjoutes: (ids) => _ajouterParticipants(groupe, ids),
         ),
       ),

@@ -14,11 +14,13 @@ class DiscussionPage extends StatefulWidget {
     required this.onEnvoyer,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
+    required this.onRenommer,
   });
 
   // Le groupe sur lequel on a cliqué dans la liste
   final Groupe groupe;
 
+  final Future<void> Function(String nom) onRenommer;
   // Toutes les personnes connues (pour retrouver les participants du groupe)
   final List<Utilisateur> utilisateurs;
 
@@ -38,8 +40,7 @@ class _DiscussionPageState extends State<DiscussionPage> {
   static const _jaune = Color(0xFFFFD60A);
 
   // Raccourci : dans le State, le groupe reçu s'écrit "widget.groupe".
-  Groupe get _groupe => widget.groupe;
-
+  late Groupe _groupe = widget.groupe;
   // Copie modifiable des messages (on y ajoute ceux qu'on envoie)
   late final List<Message> _messages = List<Message>.from(
     _groupe.tousLesMessages,
@@ -124,6 +125,10 @@ class _DiscussionPageState extends State<DiscussionPage> {
             // On retient les nouveaux participants ici aussi
             _participantIds.addAll(ids);
             widget.onParticipantsAjoutes(ids);
+          },
+          onRenommer: (nom) async {
+            await widget.onRenommer(nom);
+            if (mounted) setState(() => _groupe = _groupe.copyWith(nom: nom));
           },
         ),
       ),
