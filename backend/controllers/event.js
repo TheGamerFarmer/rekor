@@ -14,13 +14,13 @@ const eventService = require('./services/eventService');
  *
  * Routes:
  * - `GET  /`                — List all events (requires authentication)
- * - `GET  /:id`             — Get a single event by its ObjectId (requires authentication)
+ * - `GET  /:event_id`             — Get a single event by its ObjectId (requires authentication)
  * - `POST /`                — Create a new event with auto-created group (requires Entraineur or above)
- * - `PATCH /:id`            — Partially update an event (requires Entraineur or above)
- * - `DELETE /:id`           — Delete an event and its group (requires Entraineur or above, must be group owner)
- * - `POST /:id/register`   — Register participation (requires authentication, Visiteurs excluded from match compétitif)
- * - `PUT  /:id/register`   — Update participation (requires authentication)
- * - `GET  /:id/participants`— List participants of an event (requires authentication)
+ * - `PATCH /:event_id`            — Partially update an event (requires Entraineur or above)
+ * - `DELETE /:event_id`           — Delete an event and its group (requires Entraineur or above, must be group owner)
+ * - `POST /:event_id/register`   — Register participation (requires authentication, Visiteurs excluded from match compétitif)
+ * - `PUT  /:event_id/register`   — Update participation (requires authentication)
+ * - `GET  /:event_id/participants`— List participants of an event (requires authentication)
  *
  * @param {{ limit?: number, windowMs?: number }} [options]
  * @param {number} [options.limit=100]   Max requests per window per IP.
@@ -55,7 +55,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Returns 400 for a malformed id, 404 if not found.
   // Response: { id, date, place, type, name, description, group }.
   router.get(
-    '/:id',
+    '/:event_id',
     authenticate,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
@@ -114,7 +114,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Note: `group` must be supplied even for partial updates (see handler implementation).
   // Returns 204 on success, 404 if the event or group is not found.
   router.patch(
-    '/:id',
+    '/:event_id',
     authenticate,
     authorize(USER_ROLE.ENTRAINEUR),
     wrapAsync(async (req, res) => {
@@ -149,7 +149,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Deletes the event and its associated group. Only the group owner can delete.
   // Returns 204 on success, 400 for a malformed id, 403 if not owner, 404 if not found.
   router.delete(
-    '/:id',
+    '/:event_id',
     authenticate,
     authorize(USER_ROLE.ENTRAINEUR),
     wrapAsync(async (req, res) => {
@@ -176,7 +176,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Returns 201 on success, 400 for invalid input, 403 if not allowed,
   // 404 if the event is not found, 409 if the user has already registered.
   router.post(
-    '/:id/register',
+    '/:event_id/register',
     authenticate,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
@@ -215,7 +215,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // ('true' or 'false'). Only the participation of the authenticated user is updated.
   // Returns 204 on success, 400 for invalid input, 404 if the event or participation is not found.
   router.put(
-    '/:id/register',
+    '/:event_id/register',
     authenticate,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id))
@@ -249,7 +249,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // Returns 400 for a malformed id, 404 if the event is not found.
   // Response: array of { id, event, participe, user }.
   router.get(
-    '/:id/participants',
+    '/:event_id/participants',
     authenticate,
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
