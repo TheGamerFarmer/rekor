@@ -93,7 +93,7 @@ class EventPatchInput {
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     if (this.date != null) {
-      json[r'date'] = _dateFormatter.format(this.date!);
+      json[r'date'] = this.date!.toUtc().toIso8601String();
     } else {
       json[r'date'] = null;
     }

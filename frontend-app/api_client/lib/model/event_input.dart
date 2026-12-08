@@ -57,7 +57,7 @@ class EventInput {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'date'] = _dateFormatter.format(this.date);
+      json[r'date'] = this.date.toUtc().toIso8601String();
       json[r'duration'] = this.duration;
       json[r'place'] = this.place;
       json[r'type'] = this.type;
