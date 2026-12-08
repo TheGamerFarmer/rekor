@@ -10,13 +10,15 @@ export interface Participant {
 }
 
 export interface Evenement {
-  id: number;
+  id: string | number;
   name: string;
   type: EvenementType;
   date: string;
+  duration: number;
   place: string;
   description: string;
   group: string;
+  groupId?: string;
   participants?: Participant[];
 }
 
@@ -45,6 +47,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Match amical - Gières vs Lyon',
     type: 'Match amical',
     date: '2026-10-10T18:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: "L'équipe A reçoit Lyon pour un match amical.",
     group: 'Equipe A',
@@ -54,6 +57,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Tournoi jeunes',
     type: 'Match compétitif',
     date: '2026-10-18T09:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Une matinée de compétition et de partage pour les équipes jeunes du club.',
     group: 'Jeunes',
@@ -63,6 +67,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement',
     type: 'Entraînement',
     date: '2026-10-20T20:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Séance collective hebdomadaire.',
     group: 'Tous',
@@ -72,6 +77,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement',
     type: 'Entraînement',
     date: '2026-11-17T20:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Séance collective hebdomadaire.',
     group: 'Tous',
@@ -81,6 +87,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement jeunes',
     type: 'Entraînement',
     date: '2026-11-21T10:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Une séance ludique pour progresser ensemble et préparer les tournois.',
     group: 'Jeunes',
@@ -90,6 +97,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Match - Gières vs Grenoble',
     type: 'Match compétitif',
     date: '2026-11-28T20:00:00',
+    duration: 90,
     place: 'Gymnase de Grenoble, 12 Avenue des Alpes, 38000 Grenoble',
     description: "L'équipe B rencontre Grenoble pour un match.",
     group: 'Equipe B',
@@ -99,6 +107,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Goûter du club',
     type: 'Autre',
     date: '2026-12-05T17:00:00',
+    duration: 90,
     place: 'Salle polyvalente de Gières, 2 Place de la Mairie, 38610 Gières',
     description: 'Un moment convivial pour les licenciés, les familles et les bénévoles du club.',
     group: 'Tous',

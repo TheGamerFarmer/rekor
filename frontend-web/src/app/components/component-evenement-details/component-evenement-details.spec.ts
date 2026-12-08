@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ComponentEvenementDetails } from './component-evenement-details';
 import { EvenementService } from '../../services/evenement.service';
 import { defaultEvenements } from '../component-evenement/evenements.data';
@@ -21,7 +21,12 @@ describe('ComponentEvenementDetails', () => {
         {
           provide: EvenementService,
           useValue: {
-            findById: (id: number) => defaultEvenements.find((event) => event.id === id),
+            loadEvent: (id: string) => {
+              const event = defaultEvenements.find((candidate) => String(candidate.id) === id);
+              return event
+                ? of(event)
+                : throwError(() => new Error('Cet événement est introuvable.'));
+            },
           },
         },
       ],

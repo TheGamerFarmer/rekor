@@ -198,9 +198,6 @@
         @if (profileRole() && profileRole() !== 'Visiteur') {
           <section class="surface-card account-card" aria-labelledby="certificate-title">
             <h2 id="certificate-title">Certificat médical</h2>
-            <p class="certificate-information">
-              Le dépôt du certificat depuis votre compte n’est pas encore disponible.
-            </p>
             <div class="field">
               <label for="medical-certificate">Déposer un certificat médical</label>
               <input id="medical-certificate" type="file" accept=".pdf,image/jpeg,image/png" />
@@ -237,10 +234,7 @@
               </p>
             }
             @if (certificateUnavailable()) {
-              <p class="error" role="alert">
-                Le certificat n’a pas été transmis : le dépôt depuis votre compte n’est pas encore
-                disponible.
-              </p>
+              <p class="error" role="alert">Le certificat n’a pas été transmis.</p>
             }
           </section>
         }

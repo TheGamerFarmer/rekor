@@ -1,124 +1,191 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { EventsService } from '../api/api/events.service';
+import { GroupsService } from '../api/api/groups.service';
+import { EventInput } from '../api/model/eventInput';
 import { EvenementService } from './evenement.service';
-import {
-  defaultEvenements,
-  type Evenement,
-} from '../components/component-evenement/evenements.data';
+import type { Evenement } from '../components/component-evenement/evenements.data';
 
-const eventValues: Omit<Evenement, 'id'> = {
+const apiEvent = {
+  id: 'event-1',
   name: 'Événement spécial',
-  type: 'Autre',
-  date: '2026-12-20T14:00',
+  type: 'Match-amical' as const,
+  date: '2026-12-20T14:00:00.000Z',
+  duration: 90,
   place: 'Gymnase test, 1 Rue Test, Gières',
   description: 'Description test',
-  group: 'Tous',
+  group: 'group-1',
+};
+
+const apiGroup = { id: 'group-1', name: 'Seniors', owner: 'user-1' };
+
+const eventValues: Omit<Evenement, 'id' | 'groupId' | 'participants'> = {
+  name: 'Événement spécial',
+  type: 'Match amical',
+  date: '2026-12-20T14:00',
+  duration: 90,
+  place: 'Gymnase test, 1 Rue Test, Gières',
+  description: 'Description test',
+  group: 'Seniors',
 };
 
 describe('EvenementService', () => {
+  let eventsApi: {
+    createEvent: ReturnType<typeof vi.fn>;
+    deleteEvent: ReturnType<typeof vi.fn>;
+    getEvent: ReturnType<typeof vi.fn>;
+    listEventParticipants: ReturnType<typeof vi.fn>;
+    listEvents: ReturnType<typeof vi.fn>;
+    updateEvent: ReturnType<typeof vi.fn>;
+  };
+  let groupsApi: {
+    getGroup: ReturnType<typeof vi.fn>;
+    listGroups: ReturnType<typeof vi.fn>;
+  };
+
   beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it('can be injected via Angular DI', () => {
-    const service = TestBed.inject(EvenementService);
-    expect(service.evenements()).toEqual(defaultEvenements);
-  });
-
-  it('loads the default events when storage is empty', () => {
-    const service = new EvenementService();
-
-    expect(service.evenements()).toEqual(defaultEvenements);
-  });
-
-  it('loads valid events and rejects malformed stored data', () => {
-    const storedEvent = { ...defaultEvenements[0] };
-    localStorage.setItem('rekor-evenements', JSON.stringify([storedEvent]));
-    expect(new EvenementService().evenements()).toEqual([storedEvent]);
-
-    localStorage.setItem('rekor-evenements', JSON.stringify([null]));
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-
-    localStorage.setItem('rekor-evenements', JSON.stringify(['invalid']));
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-
-    localStorage.setItem(
-      'rekor-evenements',
-      JSON.stringify([
-        { ...storedEvent, participants: [{ id: 1, name: 'Joueur', status: 'unknown' }] },
-      ]),
-    );
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-
-    localStorage.setItem('rekor-evenements', JSON.stringify({ invalid: true }));
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-
-    localStorage.setItem('rekor-evenements', '{invalid');
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-  });
-
-  it('migrates legacy event times into the date field', () => {
-    const legacyEvent = {
-      ...defaultEvenements[0],
-      date: '2026-10-10',
-      time: '18:00',
+    eventsApi = {
+      createEvent: vi.fn(() => of(undefined)),
+      deleteEvent: vi.fn(() => of(undefined)),
+      getEvent: vi.fn(() => of(apiEvent)),
+      listEventParticipants: vi.fn(() => of([])),
+      listEvents: vi.fn(() => of([apiEvent])),
+      updateEvent: vi.fn(() => of(undefined)),
     };
-    localStorage.setItem('rekor-evenements', JSON.stringify([legacyEvent]));
-
-    const event = new EvenementService().evenements()[0];
-
-    expect(event.date).toBe('2026-10-10T18:00');
-    expect(event).not.toHaveProperty('time');
+    groupsApi = {
+      getGroup: vi.fn(() => of(apiGroup)),
+      listGroups: vi.fn(() => of([apiGroup])),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EventsService, useValue: eventsApi },
+        { provide: GroupsService, useValue: groupsApi },
+      ],
+    });
   });
 
-  it('adds events with unique IDs and persists them', () => {
-    const service = new EvenementService();
+  it('loads events from the API and resolves their display group names', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
 
-    service.add(eventValues);
-    service.add(eventValues);
+    expect(service.evenements()).toEqual([
+      {
+        ...apiEvent,
+        type: 'Match amical',
+        group: 'Seniors',
+        groupId: 'group-1',
+      },
+    ]);
+  });
 
-    expect(service.evenements().at(-2)).toMatchObject({
-      id: 8,
+  it('creates events using the backend event type and required duration', () => {
+    const service = TestBed.inject(EvenementService);
+    let completed = false;
+
+    service.add(eventValues).subscribe(() => (completed = true));
+
+    expect(completed).toBe(true);
+    expect(eventsApi.createEvent).toHaveBeenCalledWith({
+      date: eventValues.date,
+      duration: 90,
+      place: eventValues.place,
+      type: EventInput.TypeEnum.MatchAmical,
+      name: eventValues.name,
+      description: eventValues.description,
     });
-    expect(service.evenements().at(-1)).toMatchObject({
-      id: 9,
+  });
+
+  it('sends the updated date and time together with the associated group ID', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
+
+    service.update('event-1', { ...eventValues, date: '2026-12-21T15:30' }).subscribe();
+
+    expect(eventsApi.updateEvent).toHaveBeenCalledWith('event-1', {
+      date: '2026-12-21T15:30',
+      duration: 90,
+      place: eventValues.place,
+      type: EventInput.TypeEnum.MatchAmical,
+      name: eventValues.name,
+      description: eventValues.description,
+      group: 'group-1',
     });
-    expect(JSON.parse(localStorage.getItem('rekor-evenements') ?? '')).toEqual(
-      service.evenements(),
+  });
+
+  it('sends a changed time even if the date is unchanged', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
+
+    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30' }).subscribe();
+
+    expect(eventsApi.updateEvent.mock.calls[0][1]).toHaveProperty('date', '2026-12-20T15:30');
+  });
+
+  it('propagates backend errors when a changed date and time are rejected', () => {
+    eventsApi.updateEvent.mockImplementation(() =>
+      throwError(() => new HttpErrorResponse({ status: 400, error: { message: 'Date invalide' } })),
     );
-  });
+    const service = TestBed.inject(EvenementService);
+    service.load();
+    let receivedError: unknown;
 
-  it('falls back to defaults and skips persistence when localStorage is unavailable (SSR)', () => {
-    vi.stubGlobal('localStorage', undefined);
-
-    const service = new EvenementService();
-    expect(service.evenements()).toEqual(defaultEvenements);
-
-    service.add(eventValues);
-    expect(service.evenements()).toHaveLength(defaultEvenements.length + 1);
-
-    vi.unstubAllGlobals();
-  });
-
-  it('rejects stored events whose participants contain a null entry', () => {
-    const storedEvent = { ...defaultEvenements[0], participants: [null] };
-    localStorage.setItem('rekor-evenements', JSON.stringify([storedEvent]));
-
-    expect(new EvenementService().evenements()).toEqual(defaultEvenements);
-  });
-
-  it('updates, finds, and removes events', () => {
-    const service = new EvenementService();
-
-    service.update(4, {
-      ...eventValues,
-      name: 'Entraînement modifié',
+    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30' }).subscribe({
+      error: (error: unknown) => (receivedError = error),
     });
-    expect(service.findById(4)?.name).toBe('Entraînement modifié');
 
-    service.update(999, eventValues);
-    service.remove(4);
+    expect(receivedError).toBeInstanceOf(HttpErrorResponse);
+    expect(eventsApi.listEvents).toHaveBeenCalledTimes(1);
+  });
 
-    expect(service.findById(4)).toBeUndefined();
-    expect(service.evenements()).toHaveLength(defaultEvenements.length - 1);
+  it('omits an unchanged date to preserve the event time', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
+
+    service.update('event-1', eventValues).subscribe();
+
+    expect(eventsApi.updateEvent.mock.calls[0][1]).not.toHaveProperty('date');
+  });
+
+  it('deletes an event through the API and reloads the list', () => {
+    const service = TestBed.inject(EvenementService);
+
+    service.remove('event-1').subscribe();
+
+    expect(eventsApi.deleteEvent).toHaveBeenCalledWith('event-1');
+    expect(eventsApi.listEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads event details and resolves their group', () => {
+    const service = TestBed.inject(EvenementService);
+
+    service.loadEvent('event-1').subscribe((event) => {
+      expect(event).toMatchObject({
+        id: 'event-1',
+        name: 'Événement spécial',
+        group: 'Seniors',
+        groupId: 'group-1',
+      });
+    });
+    expect(eventsApi.getEvent).toHaveBeenCalledWith('event-1');
+    expect(groupsApi.getGroup).toHaveBeenCalledWith('group-1');
+  });
+
+  it('surfaces event list failures instead of substituting local defaults', () => {
+    eventsApi.listEvents.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { message: 'Connexion requise' },
+          }),
+      ),
+    );
+
+    const service = TestBed.inject(EvenementService);
+    service.load();
+
+    expect(service.evenements()).toEqual([]);
+    expect(service.error()).toBe('Connexion requise');
   });
 });

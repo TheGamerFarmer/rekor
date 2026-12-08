@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { of } from 'rxjs';
 import { ComponentEvenementsAdmin } from './component-evenements-admin';
 import { EvenementService } from '../../services/evenement.service';
 import { type Evenement } from '../component-evenement/evenements.data';
@@ -15,13 +16,24 @@ describe('ComponentEvenementsAdmin', () => {
 
   beforeEach(async () => {
     events = signal(createTestEvenements());
-    remove = vi.fn();
+    remove = vi.fn(() => of(undefined));
     await TestBed.configureTestingModule({
       imports: [ComponentEvenementsAdmin],
       providers: [
         {
           provide: EvenementService,
-          useValue: { evenements: events, remove },
+          useValue: {
+            evenements: events,
+            loading: signal(false),
+            error: signal(null),
+            load: vi.fn(),
+            getParticipants: () =>
+              of([
+                { id: 'p1', event: 'event', participe: true, user: 'user1' },
+                { id: 'p2', event: 'event', participe: false, user: 'user2' },
+              ]),
+            remove,
+          },
         },
       ],
     }).compileComponents();
@@ -46,29 +58,20 @@ describe('ComponentEvenementsAdmin', () => {
     const deleteButton = fixture.nativeElement.querySelector('.delete-action') as HTMLButtonElement;
     deleteButton.click();
 
-    expect(remove).toHaveBeenCalledWith(expect.any(Number));
+    expect(remove).toHaveBeenCalledWith(expect.any(String));
   });
 
-  it('displays participants grouped by attendance status', () => {
+  it('displays participation counts returned by the API', () => {
     const eventWithParticipants: Evenement = {
       ...createTestEvenements()[0],
       date: `${dateRelativeToToday(1)}T20:00:00`,
-      participants: [
-        { id: 1, name: 'Alice Martin', status: 'present' },
-        { id: 2, name: 'Bob Durand', status: 'absent' },
-        { id: 3, name: 'Chloé Bernard', status: 'pending' },
-      ],
     };
     events.set([eventWithParticipants]);
     fixture.detectChanges();
 
     const participants = fixture.nativeElement.querySelector('.event-participants');
-    expect(participants.textContent).toContain('Présents (1)');
-    expect(participants.textContent).toContain('Alice Martin');
-    expect(participants.textContent).toContain('Absents (1)');
-    expect(participants.textContent).toContain('Bob Durand');
-    expect(participants.textContent).toContain('En attente (1)');
-    expect(participants.textContent).toContain('Chloé Bernard');
+    expect(participants.textContent).toContain('Présents : 1');
+    expect(participants.textContent).toContain('Absents : 1');
   });
 
   it('filters the administration list by event status', () => {

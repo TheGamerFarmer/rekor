@@ -20,7 +20,12 @@ describe('ComponentEvenement', () => {
       providers: [
         {
           provide: EvenementService,
-          useValue: { evenements: events },
+          useValue: {
+            evenements: events,
+            loading: signal(false),
+            error: signal(null),
+            load: vi.fn(),
+          },
         },
         { provide: AuthService, useValue: { role } },
       ],

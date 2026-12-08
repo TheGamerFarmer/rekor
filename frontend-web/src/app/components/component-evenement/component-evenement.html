@@ -29,53 +29,59 @@
     }
   </div>
 
-  <section class="event-list" aria-label="Liste des événements">
-    @for (evenement of visibleEvenements(); track evenement.id) {
-      <article class="event-card">
-        <div class="event-date" aria-label="Date de l'événement">
-          <strong>{{ evenement.date | date: 'dd' }}</strong>
-          <span>{{ evenement.date | date: 'MMM' }}</span>
-        </div>
-        <div class="event-content">
-          <span class="event-type">{{ evenement.type }}</span>
-          <h2>{{ evenement.name }}</h2>
-          <p>{{ evenement.description }}</p>
-          <div class="event-meta">
-            <span>
-              <img src="/icons/calendrier.png" alt="" />
-              {{ getHeureEvenement(evenement.date) }}
-            </span>
-            <span><img src="/icons/map.png" alt="" />{{ getNomGymnase(evenement.place) }}</span>
+  @if (loading()) {
+    <p class="empty-state" role="status">Chargement des événements…</p>
+  } @else if (loadError(); as message) {
+    <p class="empty-state" role="alert">{{ message }}</p>
+  } @else {
+    <section class="event-list" aria-label="Liste des événements">
+      @for (evenement of visibleEvenements(); track evenement.id) {
+        <article class="event-card">
+          <div class="event-date" aria-label="Date de l'événement">
+            <strong>{{ evenement.date | date: 'dd' }}</strong>
+            <span>{{ evenement.date | date: 'MMM' }}</span>
           </div>
-        </div>
-        <app-button
-          variant="outline"
-          [href]="'/evenements/' + evenement.id"
-          text="Voir les détails"
-        ></app-button>
-      </article>
-    } @empty {
-      <p class="empty-state">Aucun événement n'est prévu pour le moment.</p>
-    }
-  </section>
+          <div class="event-content">
+            <span class="event-type">{{ evenement.type }}</span>
+            <h2>{{ evenement.name }}</h2>
+            <p>{{ evenement.description }}</p>
+            <div class="event-meta">
+              <span>
+                <img src="/icons/calendrier.png" alt="" />
+                {{ getHeureEvenement(evenement.date) }}
+              </span>
+              <span><img src="/icons/map.png" alt="" />{{ getNomGymnase(evenement.place) }}</span>
+            </div>
+          </div>
+          <app-button
+            variant="outline"
+            [href]="'/evenements/' + evenement.id"
+            text="Voir les détails"
+          ></app-button>
+        </article>
+      } @empty {
+        <p class="empty-state">Aucun événement n'est prévu pour le moment.</p>
+      }
+    </section>
 
-  @if (pageCount() > 1) {
-    <nav class="pagination" aria-label="Navigation des pages d'événements">
-      <app-button
-        variant="secondary"
-        size="small"
-        text="Précédent"
-        [disabled]="currentPage() === 1"
-        (click)="goToPage(currentPage() - 1)"
-      ></app-button>
-      <span>Page {{ currentPage() }} sur {{ pageCount() }}</span>
-      <app-button
-        variant="secondary"
-        size="small"
-        text="Suivant"
-        [disabled]="currentPage() === pageCount()"
-        (click)="goToPage(currentPage() + 1)"
-      ></app-button>
-    </nav>
+    @if (pageCount() > 1) {
+      <nav class="pagination" aria-label="Navigation des pages d'événements">
+        <app-button
+          variant="secondary"
+          size="small"
+          text="Précédent"
+          [disabled]="currentPage() === 1"
+          (click)="goToPage(currentPage() - 1)"
+        ></app-button>
+        <span>Page {{ currentPage() }} sur {{ pageCount() }}</span>
+        <app-button
+          variant="secondary"
+          size="small"
+          text="Suivant"
+          [disabled]="currentPage() === pageCount()"
+          (click)="goToPage(currentPage() + 1)"
+        ></app-button>
+      </nav>
+    }
   }
 </main>

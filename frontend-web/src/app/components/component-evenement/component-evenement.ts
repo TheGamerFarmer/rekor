@@ -29,6 +29,8 @@ export class ComponentEvenement {
     );
   });
   protected readonly evenements = this.evenementService.evenements;
+  protected readonly loading = this.evenementService.loading;
+  protected readonly loadError = this.evenementService.error;
   protected readonly eventFilter = signal<'past' | 'upcoming'>('upcoming');
   protected readonly currentPage = signal(1);
   private readonly clockTick = toSignal(interval(60_000), { initialValue: 0 });
@@ -47,6 +49,10 @@ export class ComponentEvenement {
     const start = (Math.min(this.currentPage(), this.pageCount()) - 1) * PAGE_SIZE;
     return this.filteredEvenements().slice(start, start + PAGE_SIZE);
   });
+
+  constructor() {
+    this.evenementService.load();
+  }
 
   /** Changes the active event status filter and resets pagination. */
   protected setFilter(filter: 'past' | 'upcoming'): void {
