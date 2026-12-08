@@ -16,6 +16,7 @@ const {
   getUserCertificates,
   getMedicalCertificate,
   deleteUserCertificate,
+  deleteUserDocuments,
 } = require('./services/documentService');
 const { getAssociationByName } = require('./services/associationService');
 const { upload, STORAGE_TYPE } = require('../middlewares/storageMiddleware');
@@ -133,7 +134,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       await User.deleteOne({ _id: user._id });
       await RefreshToken.deleteMany({ userId: user._id });
-      // TODO: supprimer fichiers lors de la suppression d'un user
+      await deleteUserDocuments(user._id);
 
       await GroupMember.deleteMany({ user: user });
       const groups = await Group.find({ owner: user });
