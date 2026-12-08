@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:frontend_app/mobile_pages/discussion.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../layouts/main_layout.dart';
 import '../models/groupe.dart';
@@ -26,6 +27,11 @@ class _GroupesPageState extends State<GroupesPage> {
 
   final _service = GroupeService();
   final _moiId = ApiClient.instance.moiId;
+
+  static const _stockage = FlutterSecureStorage();
+
+  // une date de lecture par utilisateur et par groupe
+  String _cleLecture(String groupeId) => 'lecture_${_moiId}_$groupeId';
 
   // Personnes que l'on peut ajouter à un groupe (plus tard : GET /users)
   // Les id doivent correspondre à de vrais utilisateurs en BDD
@@ -69,12 +75,12 @@ class _GroupesPageState extends State<GroupesPage> {
           if (!membres.contains(_moiId)) return null;
 
           final messages = await _chargerMessages(g.id);
-          final ancien = _groupes.where((a) => a.id == g.id).firstOrNull;
+          final lecture = await _stockage.read(key: _cleLecture(g.id));
           return g.copyWith(
             participantIds: membres,
             messages: messages,
             dernierMessage: messages.lastOrNull,
-            derniereLecture: ancien?.derniereLecture,
+            derniereLecture: DateTime.tryParse(lecture ?? ''),
           );
         }),
       );
@@ -148,11 +154,13 @@ class _GroupesPageState extends State<GroupesPage> {
   }
 
   // Enlève la pastille bleue d'un groupe (local pour l'instant)
+  // Retient jusqu'à quel message on a lu
   void _marquerCommeLu(Groupe groupe) {
-    // TODO : prévenir l'API (dernière lecture de l'utilisateur connecté)
+    final date = groupe.dernierMessage?.date ?? DateTime.now();
+    _stockage.write(key: _cleLecture(groupe.id), value: date.toIso8601String());
     _remplacerGroupe(
       groupe,
-      (ancien) => ancien.copyWith(derniereLecture: DateTime.now()),
+      (ancien) => ancien.copyWith(derniereLecture: date),
     );
   }
 
