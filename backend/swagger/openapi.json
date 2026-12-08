@@ -402,6 +402,10 @@
             "format": "date-time",
             "example": "2025-03-15T00:00:00.000Z"
           },
+          "duration": {
+            "type": "number",
+            "example": 90
+          },
           "place": {
             "type": "string",
             "example": "Gymnase municipal"
@@ -431,6 +435,7 @@
           "id",
           "name",
           "date",
+          "duration",
           "place",
           "type",
           "description",
@@ -454,6 +459,10 @@
             "format": "date-time",
             "example": "2025-03-15T00:00:00.000Z"
           },
+          "duration": {
+            "type": "number",
+            "example": 90
+          },
           "place": {
             "type": "string",
             "example": "Gymnase municipal"
@@ -483,6 +492,7 @@
           "id",
           "name",
           "date",
+          "duration",
           "place",
           "type",
           "description",
@@ -496,6 +506,10 @@
             "type": "string",
             "format": "date",
             "example": "2025-03-15"
+          },
+          "duration": {
+            "type": "number",
+            "example": 90
           },
           "place": {
             "type": "string",
@@ -526,6 +540,7 @@
         },
         "required": [
           "date",
+          "duration",
           "place",
           "type",
           "name",
@@ -539,6 +554,10 @@
             "type": "string",
             "format": "date",
             "example": "2025-03-15"
+          },
+          "duration": {
+            "type": "number",
+            "example": 90
           },
           "place": {
             "type": "string",

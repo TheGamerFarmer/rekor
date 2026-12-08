@@ -78,11 +78,13 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     authenticate,
     authorize(USER_ROLE.ENTRAINEUR),
     wrapAsync(async (req, res) => {
-      const { date, place, type, name, description } = req.body;
+      const { date, duration, place, type, name, description } = req.body;
 
       let errorMessage;
 
       if (!date) errorMessage = 'Date invalide';
+
+      if (!duration) errorMessage = 'Durée invalide';
 
       if (!place && !errorMessage) errorMessage = 'Emplacement invalide';
 
@@ -99,7 +101,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       const userId = req.auth.sub;
 
       const result = await eventService.createEvent(
-        { date, place, type, name, description },
+        { date, duration, place, type, name, description },
         userId,
       );
 
@@ -122,7 +124,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const { date, place, type, name, description, group } = req.body;
+      const { date, duration, place, type, name, description, group } = req.body;
 
       if (!group || !isValidObjectId(group)) {
         return res.status(400).json({ message: 'Groupe invalide' });
@@ -130,6 +132,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       const result = await eventService.updateEvent(req.params.id, {
         date,
+        duration,
         place,
         type,
         name,

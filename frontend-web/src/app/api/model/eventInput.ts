@@ -11,6 +11,7 @@
 
 export interface EventInput { 
     date: string;
+    duration: number;
     place: string;
     type: EventInput.TypeEnum;
     name: string;

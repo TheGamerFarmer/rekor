@@ -28,6 +28,7 @@ describe('collections sport', () => {
 
     const valid = () => ({
       date: new Date('2024-06-01'),
+      duration: 90,
       place: 'Gymnase A',
       type: EVENT_TYPE.ENTRAINEMENT,
       name: 'Entraînement du mardi',
