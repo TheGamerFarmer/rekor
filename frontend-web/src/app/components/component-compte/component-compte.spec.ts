@@ -7,22 +7,53 @@ import { ComponentCompte } from './component-compte';
 import { AuthService } from '../../services/auth.service';
 import { UserDetails } from '../../api/model/userDetails';
 import { UsersService } from '../../api/api/users.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 describe('ComponentCompte', () => {
   let component: ComponentCompte;
   let fixture: ComponentFixture<ComponentCompte>;
   let getMyProfile: ReturnType<typeof vi.fn>;
+  let updateMyProfile: ReturnType<typeof vi.fn>;
+  let changeMyPassword: ReturnType<typeof vi.fn>;
+  let deleteMyProfile: ReturnType<typeof vi.fn>;
+  let logout: ReturnType<typeof vi.fn>;
+  const userProfile: UserDetails = {
+    id: '1',
+    name: 'Dupont',
+    firstName: 'Camille',
+    email: 'camille@example.com',
+    pronoun: UserDetails.PronounEnum.Elle,
+    role: UserDetails.RoleEnum.Visiteur,
+    phoneNumber: '0612345678',
+    birthday: '1995-03-20',
+    medicalCertificate: false,
+    rightOfPublicity: true,
+  };
 
   beforeEach(async () => {
-    getMyProfile = vi
-      .fn()
-      .mockReturnValue(of({ role: UserDetails.RoleEnum.Visiteur, medicalCertificate: false }));
+    getMyProfile = vi.fn().mockReturnValue(of(userProfile));
+    updateMyProfile = vi.fn().mockReturnValue(of(null));
+    changeMyPassword = vi.fn().mockReturnValue(of(null));
+    deleteMyProfile = vi.fn().mockReturnValue(of(null));
+    logout = vi.fn();
     await TestBed.configureTestingModule({
       imports: [ComponentCompte],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { logout: vi.fn(), isAuthenticated: signal(true) } },
-        { provide: UsersService, useValue: { getMyProfile } },
+        {
+          provide: AuthService,
+          useValue: {
+            logout,
+            logoutFromServer: vi.fn(() => of(undefined)),
+            logoutInProgress: signal(false),
+            isAuthenticated: signal(true),
+            sessionId: 1,
+          },
+        },
+        {
+          provide: UsersService,
+          useValue: { getMyProfile, updateMyProfile, changeMyPassword, deleteMyProfile },
+        },
       ],
     }).compileComponents();
 
@@ -34,6 +65,41 @@ describe('ComponentCompte', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('displays the authenticated profile in all account fields', () => {
+    expect(getMyProfile).toHaveBeenCalled();
+    expect(component['accountForm'].getRawValue()).toEqual({
+      firstName: 'Camille',
+      lastName: 'Dupont',
+      pronoun: 'Elle',
+      email: 'camille@example.com',
+      phone: '0612345678',
+      birthday: '1995-03-20',
+      healthData: false,
+      imageRights: true,
+    });
+    expect((fixture.nativeElement.querySelector('#firstName') as HTMLInputElement).value).toBe(
+      'Camille',
+    );
+    expect((fixture.nativeElement.querySelector('#lastName') as HTMLInputElement).value).toBe(
+      'Dupont',
+    );
+  });
+
+  it('leaves optional profile fields empty when absent', () => {
+    const { firstName, phoneNumber, birthday, ...profile } = userProfile;
+    expect(firstName && phoneNumber && birthday).toBeTruthy();
+    getMyProfile.mockReturnValue(of(profile));
+    const optional = TestBed.createComponent(ComponentCompte);
+    optional.detectChanges();
+
+    expect(optional.componentInstance['accountForm'].getRawValue()).toMatchObject({
+      firstName: '',
+      phone: '',
+      birthday: '',
+    });
+    optional.destroy();
   });
 
   it('groups the account topics into four separate cards', () => {
@@ -243,7 +309,7 @@ describe('ComponentCompte', () => {
 
   it('loads the saved certificate consent from the profile', () => {
     getMyProfile.mockReturnValue(
-      of({ role: UserDetails.RoleEnum.Adhrent, medicalCertificate: true }),
+      of({ ...userProfile, role: UserDetails.RoleEnum.Adhrent, medicalCertificate: true }),
     );
     const saved = TestBed.createComponent(ComponentCompte);
     saved.detectChanges();
@@ -279,6 +345,52 @@ describe('ComponentCompte', () => {
     pending.destroy();
   });
 
+  it('preserves edited fields when a profile arrives', () => {
+    const profile = new Subject<UserDetails>();
+    getMyProfile.mockReturnValue(profile);
+    const pending = TestBed.createComponent(ComponentCompte);
+    pending.detectChanges();
+    const firstName = pending.nativeElement.querySelector('#firstName') as HTMLInputElement;
+    firstName.value = 'Noémie';
+    firstName.dispatchEvent(new Event('input', { bubbles: true }));
+
+    profile.next(userProfile);
+    pending.detectChanges();
+    expect(firstName.value).toBe('Noémie');
+    expect((pending.nativeElement.querySelector('#lastName') as HTMLInputElement).value).toBe(
+      'Dupont',
+    );
+    pending.destroy();
+  });
+
+  it('does not display a response from a previous session', () => {
+    const auth = TestBed.inject(AuthService);
+    const profile = new Subject<UserDetails>();
+    getMyProfile.mockReturnValue(profile);
+    const pending = TestBed.createComponent(ComponentCompte);
+    pending.detectChanges();
+    auth.isAuthenticated.set(false);
+
+    profile.next(userProfile);
+    pending.detectChanges();
+    expect((pending.nativeElement.querySelector('#firstName') as HTMLInputElement).value).toBe('');
+    expect(pending.componentInstance['profileRole']()).toBeNull();
+    pending.destroy();
+  });
+
+  it('reports when no user is signed in', () => {
+    TestBed.inject(AuthService).isAuthenticated.set(false);
+    getMyProfile.mockClear();
+    const anonymous = TestBed.createComponent(ComponentCompte);
+    anonymous.detectChanges();
+
+    expect(getMyProfile).not.toHaveBeenCalled();
+    expect(anonymous.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'Connectez-vous pour consulter votre profil',
+    );
+    anonymous.destroy();
+  });
+
   it('reports a profile loading error without showing the certificate', () => {
     getMyProfile.mockReturnValue(throwError(() => new Error('Profil indisponible')));
     const failed = TestBed.createComponent(ComponentCompte);
@@ -296,6 +408,82 @@ describe('ComponentCompte', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Vos informations ont été enregistrées.');
+    expect(updateMyProfile).toHaveBeenCalledWith({
+      firstName: 'Camille',
+      name: 'Dupont',
+      email: 'camille@example.com',
+      pronoun: 'Elle',
+      phoneNumber: '0612345678',
+      birthday: '1995-03-20',
+      medicalCertificate: false,
+      rightOfPublicity: true,
+    });
+  });
+
+  it('handles ISO birthdays and optional values when saving', () => {
+    getMyProfile.mockReturnValue(of({ ...userProfile, birthday: '1995-03-20T00:00:00.000Z' }));
+    const iso = TestBed.createComponent(ComponentCompte);
+    iso.detectChanges();
+    expect((iso.nativeElement.querySelector('#birthday') as HTMLInputElement).value).toBe(
+      '1995-03-20',
+    );
+    iso.componentInstance['accountForm'].controls.phone.setValue('');
+    iso.componentInstance['save']();
+    expect(updateMyProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ birthday: '1995-03-20', phoneNumber: '' }),
+    );
+    iso.destroy();
+  });
+
+  it('does not falsely report removing a saved birthday', () => {
+    component['accountForm'].controls.birthday.setValue('');
+    component['save']();
+    fixture.detectChanges();
+    expect(updateMyProfile).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('La suppression de la date de naissance');
+  });
+
+  it('omits an absent birthday when saving', () => {
+    getMyProfile.mockReturnValue(of({ ...userProfile, birthday: undefined }));
+    const optional = TestBed.createComponent(ComponentCompte);
+    optional.detectChanges();
+    optional.componentInstance['save']();
+    expect(updateMyProfile).toHaveBeenCalledWith(
+      expect.not.objectContaining({ birthday: expect.anything() }),
+    );
+    optional.destroy();
+  });
+
+  it('waits for profile saving, prevents duplicates and reports failure', () => {
+    const request = new Subject<null>();
+    updateMyProfile.mockReturnValue(request);
+    component['save']();
+    component['save']();
+    fixture.detectChanges();
+    expect(updateMyProfile).toHaveBeenCalledTimes(1);
+    expect(
+      (fixture.nativeElement.querySelector('.account-fields') as HTMLFieldSetElement).disabled,
+    ).toBe(true);
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Vos informations ont été enregistrées.',
+    );
+    request.error(new Error('Unavailable'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Impossible d’enregistrer vos informations',
+    );
+    expect(
+      (fixture.nativeElement.querySelector('.account-fields') as HTMLFieldSetElement).disabled,
+    ).toBe(false);
+  });
+
+  it('hides the saved message after a later edit', () => {
+    component['save']();
+    component['accountForm'].controls.firstName.setValue('Nouveau prénom');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Vos informations ont été enregistrées.',
+    );
   });
 
   it('shows account validation errors when submitted with invalid information', async () => {
@@ -319,12 +507,14 @@ describe('ComponentCompte', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.field .error').length).toBe(3);
+    expect(updateMyProfile).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).not.toContain(
       'Vos informations ont été enregistrées.',
     );
   });
 
   it('validates and changes the password', async () => {
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const passwordFields: Record<string, string> = {
       currentPassword: 'ancien-mot-de-passe',
       newPassword: 'nouveau-mot-de-passe',
@@ -343,7 +533,46 @@ describe('ComponentCompte', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Votre mot de passe a été modifié.');
+    expect(changeMyPassword).toHaveBeenCalledWith({
+      old_password: 'ancien-mot-de-passe',
+      new_password: 'nouveau-mot-de-passe',
+    });
+    expect(logout).toHaveBeenCalledOnce();
+    expect(navigateSpy).toHaveBeenCalledWith(['/connexion'], { state: { passwordChanged: true } });
+    expect(component['passwordForm'].getRawValue().currentPassword).toBe('');
+  });
+
+  it('reports an incorrect current password without logging out', () => {
+    changeMyPassword.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+    component['passwordForm'].setValue({
+      currentPassword: 'incorrect',
+      newPassword: 'nouveau-mot-de-passe',
+      confirmPassword: 'nouveau-mot-de-passe',
+    });
+    component['changePassword']();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Mot de passe actuel incorrect');
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('does not repeat a password change while it is in flight', () => {
+    const request = new Subject<null>();
+    changeMyPassword.mockReturnValue(request);
+    component['passwordForm'].setValue({
+      currentPassword: 'ancien-mot-de-passe',
+      newPassword: 'nouveau-mot-de-passe',
+      confirmPassword: 'nouveau-mot-de-passe',
+    });
+    component['changePassword']();
+    component['changePassword']();
+    expect(changeMyPassword).toHaveBeenCalledOnce();
+    expect(logout).not.toHaveBeenCalled();
+    request.error(new Error('Unavailable'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Impossible de modifier votre mot de passe',
+    );
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it('shows password errors when the new passwords do not match', async () => {
@@ -366,10 +595,14 @@ describe('ComponentCompte', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Les mots de passe ne correspondent pas.');
+    expect(changeMyPassword).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).not.toContain('Votre mot de passe a été modifié.');
   });
 
   it('deletes the account only after confirmation', () => {
+    const request = new Subject<null>();
+    deleteMyProfile.mockReturnValue(request);
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const deleteButton = fixture.nativeElement.querySelector(
       '.delete-button button',
     ) as HTMLButtonElement;
@@ -386,8 +619,33 @@ describe('ComponentCompte', () => {
     fixture.detectChanges();
 
     expect(deleteButton.disabled).toBe(true);
-    expect(deleteButton.textContent).toContain('Compte supprimé');
-    expect(confirmation.checked).toBe(false);
+    expect(deleteMyProfile).toHaveBeenCalledOnce();
+    expect(logout).not.toHaveBeenCalled();
+    request.next(null);
+    request.complete();
+    expect(logout).toHaveBeenCalledOnce();
+    expect(navigateSpy).toHaveBeenCalledWith(['/connexion'], { state: { accountDeleted: true } });
+  });
+
+  it('reports an unsuccessful deletion and keeps the session', () => {
+    deleteMyProfile.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    component['deleteConfirmed'].set(true);
+    component['deleteAccount']();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Le dernier administrateur');
+    expect(logout).not.toHaveBeenCalled();
+    expect(component['deleteConfirmed']()).toBe(true);
+  });
+
+  it('does not log out a new session when an old deletion completes', () => {
+    const request = new Subject<null>();
+    deleteMyProfile.mockReturnValue(request);
+    component['deleteConfirmed'].set(true);
+    component['deleteAccount']();
+    Object.defineProperty(TestBed.inject(AuthService), 'sessionId', { value: 2 });
+    request.next(null);
+    request.complete();
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it('shows pronoun validation error when touched and empty', () => {
@@ -412,7 +670,7 @@ describe('ComponentCompte', () => {
   it('does not delete account when called without confirmation', () => {
     component['deleteAccount']();
 
-    expect(component['accountDeleted']()).toBe(false);
+    expect(deleteMyProfile).not.toHaveBeenCalled();
   });
 
   it('navigates to the home page when logging out', async () => {
@@ -423,5 +681,17 @@ describe('ComponentCompte', () => {
     await fixture.whenStable();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/accueil']);
+  });
+
+  it('displays a server logout error without navigating', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'logoutFromServer').mockReturnValue(
+      throwError(() => new Error('Unavailable')),
+    );
+    (fixture.nativeElement.querySelector('.logout-button button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Impossible de révoquer votre session');
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

@@ -14,7 +14,7 @@ function rolesGuard(allowedRoles: readonly UserDetails.RoleEnum[]): CanActivateF
       return router.createUrlTree(['/connexion']);
     }
 
-    return authService.loadRole().pipe(
+    return authService.loadRole(true).pipe(
       map((role) => (allowedRoles.includes(role) ? true : router.createUrlTree(['/evenements']))),
       catchError(() => of(router.createUrlTree(['/']))),
     );

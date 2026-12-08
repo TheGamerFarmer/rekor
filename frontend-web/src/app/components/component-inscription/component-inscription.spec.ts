@@ -3,6 +3,7 @@ import { ComponentInscription } from './component-inscription';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthenticationService } from '../../api';
+import { AssociationsService } from '../../api/api/associations.service';
 
 class MockBroadcastChannel {
   static channels: MockBroadcastChannel[] = [];
@@ -19,11 +20,15 @@ describe('ComponentInscription', () => {
   let fixture: ComponentFixture<ComponentInscription>;
   let register: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
+  let listAssociations: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     MockBroadcastChannel.channels = [];
     vi.stubGlobal('BroadcastChannel', MockBroadcastChannel);
     register = vi.fn().mockReturnValue(of(undefined));
+    listAssociations = vi
+      .fn()
+      .mockReturnValue(of([{ _id: '1', name: 'Gières Volley-Ball', address: 'Gières' }]));
     navigate = vi.fn();
     await TestBed.configureTestingModule({
       imports: [ComponentInscription],
@@ -33,6 +38,7 @@ describe('ComponentInscription', () => {
           provide: AuthenticationService,
           useValue: { register },
         },
+        { provide: AssociationsService, useValue: { listAssociations } },
       ],
     }).compileComponents();
 
@@ -64,7 +70,7 @@ describe('ComponentInscription', () => {
     ).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Inscrivez-vous à l’association');
     expect(fixture.nativeElement.textContent).toContain('Gières Volley-Ball');
-    expect(fixture.nativeElement.querySelector('[formControlName="associationName"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#associationName')).not.toBeNull();
   });
 
   it('shows validation errors when required fields are invalid', async () => {
@@ -268,6 +274,37 @@ describe('ComponentInscription', () => {
         password: 'Motdepasse1!',
       }),
     );
+    expect(register.mock.calls[0][0]).not.toHaveProperty('birthday');
+  });
+
+  it('submits the selected association when several are available', () => {
+    listAssociations.mockReturnValue(
+      of([
+        { _id: '1', name: 'Club A', address: 'A' },
+        { _id: '2', name: 'Club B', address: 'B' },
+      ]),
+    );
+    fixture.destroy();
+    fixture = TestBed.createComponent(ComponentInscription);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('#associationName') as HTMLSelectElement;
+    expect(select.value).toBe('');
+    select.value = 'Club B';
+    select.dispatchEvent(new Event('change'));
+    component['registrationForm'].patchValue({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      pronoun: 'Elle',
+      email: 'ada@example.com',
+      phone: '0600000000',
+      password: 'Motdepasse1!',
+      confirmPassword: 'Motdepasse1!',
+      internalRules: true,
+      privacyPolicy: true,
+    });
+    component['submit']();
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ associationName: 'Club B' }));
   });
 
   it('navigates to /connexion with a success confirmation after registration', async () => {

@@ -13,6 +13,8 @@ describe('App', () => {
   const roleLoadError = signal(false);
   const loadRole = vi.fn(() => of(role()));
   const logout = vi.fn();
+  const logoutFromServer = vi.fn(() => of(undefined));
+  const logoutInProgress = signal(false);
 
   beforeEach(async () => {
     isAuthenticated.set(false);
@@ -21,13 +23,24 @@ describe('App', () => {
     loadRole.mockReset();
     loadRole.mockImplementation(() => of(role()));
     logout.mockReset();
+    logoutFromServer.mockReset();
+    logoutFromServer.mockReturnValue(of(undefined));
+    logoutInProgress.set(false);
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter([{ path: 'accueil', redirectTo: '' }]),
         {
           provide: AuthService,
-          useValue: { isAuthenticated, role, roleLoadError, loadRole, logout },
+          useValue: {
+            isAuthenticated,
+            role,
+            roleLoadError,
+            loadRole,
+            logout,
+            logoutFromServer,
+            logoutInProgress,
+          },
         },
       ],
     }).compileComponents();
@@ -110,7 +123,7 @@ describe('App', () => {
     expect(logoutButton.textContent).toContain('Déconnexion');
     logoutButton.click();
 
-    expect(logout).toHaveBeenCalled();
+    expect(logoutFromServer).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/accueil']);
 
     isAuthenticated.set(false);
@@ -134,8 +147,20 @@ describe('App', () => {
     expect(logoutButton.classList.contains('button-uppercase')).toBe(true);
     logoutButton.click();
 
-    expect(logout).toHaveBeenCalled();
+    expect(logoutFromServer).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/accueil']);
+  });
+
+  it('reports server logout errors without navigating', () => {
+    isAuthenticated.set(true);
+    logoutFromServer.mockReturnValueOnce(throwError(() => new Error('Unavailable')));
+    const { fixture } = createApp();
+    fixture.detectChanges();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    (fixture.nativeElement.querySelector('.login-link button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Impossible de révoquer votre session');
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('shows administration links according to the signed-in role', () => {

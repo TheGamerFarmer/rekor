@@ -11,6 +11,14 @@ test('la connexion affiche une erreur lorsque le backend répond en erreur', asy
     password: 'motdepasse-invalide',
   };
 
+  // La connexion utilise le vrai backend en mode real ; la liste ne dépend pas de sa base.
+  await page.route('**/api/association', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ _id: '1', name: credentials.associationName, address: 'Gières' }],
+    }),
+  );
+
   await arrange({
     mock: (p) =>
       p.route('**/api/auth/login', (route) =>
@@ -19,6 +27,10 @@ test('la connexion affiche une erreur lorsque le backend répond en erreur', asy
   });
 
   await page.goto('/connexion');
+  await expect(
+    page.locator('#associationName option', { hasText: credentials.associationName }),
+  ).toHaveCount(1);
+  await page.locator('#associationName').selectOption({ label: credentials.associationName });
   await page.locator('#email').fill(credentials.email);
   await page.locator('#password').fill(credentials.password);
 

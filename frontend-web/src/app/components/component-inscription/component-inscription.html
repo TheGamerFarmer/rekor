@@ -9,14 +9,18 @@
     <header class="registration-header">
       <h2 id="registration-title">Inscription</h2>
       <p class="subtitle">
-        Inscrivez-vous à l’association
-        {{ registrationForm.controls.associationName.value }}
-        en remplissant ce formulaire. Votre candidature sera ensuite étudiée par un responsable. Les
-        champs marqués d’un astérisque (*) sont obligatoires.
+        Inscrivez-vous à l’association de votre choix en remplissant ce formulaire. Votre
+        candidature sera ensuite étudiée par un responsable. Les champs marqués d’un astérisque (*)
+        sont obligatoires.
       </p>
     </header>
 
     <form [formGroup]="registrationForm" (ngSubmit)="submit()" novalidate>
+      <app-association-select
+        [control]="registrationForm.controls.associationName"
+        [options]="associationOptions"
+        [submitted]="submitted()"
+      ></app-association-select>
       <div class="name-fields">
         <div class="field">
           <label for="firstName"

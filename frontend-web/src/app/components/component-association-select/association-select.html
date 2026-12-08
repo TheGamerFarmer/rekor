@@ -1,0 +1,28 @@
+<div class="field">
+  <label for="associationName">Association <span aria-hidden="true">*</span></label>
+  <select
+    id="associationName"
+    [formControl]="control()"
+    required
+    [attr.aria-invalid]="submitted() && control().invalid"
+    [attr.aria-describedby]="options().error() ? 'association-error' : null"
+  >
+    <option value="">Sélectionnez une association</option>
+    @for (association of options().associations(); track association._id) {
+      <option [value]="association.name">{{ association.name }}</option>
+    }
+  </select>
+  @if (options().loading()) {
+    <p role="status">Chargement des associations…</p>
+  }
+  @if (options().error()) {
+    <p class="error" id="association-error" role="alert">{{ options().error() }}</p>
+    <app-button
+      variant="secondary"
+      text="Réessayer"
+      (click)="options().load(control())"
+    ></app-button>
+  } @else if (submitted() && control().invalid) {
+    <p class="error">Sélectionnez une association.</p>
+  }
+</div>
