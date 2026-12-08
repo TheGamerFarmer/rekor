@@ -11,6 +11,7 @@
 
 export interface EventPatchInput { 
     date?: string;
+    duration?: number;
     place?: string;
     type?: EventPatchInput.TypeEnum;
     name?: string;

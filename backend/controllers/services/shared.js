@@ -83,6 +83,7 @@ const toEssentialPublicUser = (user) => {
 const toPublicEvent = (event) => ({
   id: event._id.toString(),
   date: event.date,
+  duration: event.duration,
   place: event.place,
   type: event.type,
   name: event.name,
