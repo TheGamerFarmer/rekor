@@ -6,6 +6,7 @@ const RefreshToken = require('../db/models/refresh-token');
 const Participant = require('../db/models/participant');
 const GroupMember = require('../db/models/group_member');
 const Group = require('../db/models/group');
+const Registration = require('../db/models/registration');
 const { wrapAsync, toPublicUser, toEssentialPublicUser, isValidId } = require('./services/shared');
 const { authenticate, authorize } = require('./services/auth-middleware');
 const { hashPassword, verifyPassword } = require('./services/password');
@@ -132,7 +133,8 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         await groupService.changeOwnerFromGroup(group._id);
       }
 
-      await Participant.deleteMany({ user: user._id });
+      await Participant.deleteMany({ created_by: user._id });
+      await Registration.deleteMany({ created_by: user._id });
 
       res.status(204).end();
     }),

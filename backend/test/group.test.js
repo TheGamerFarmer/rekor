@@ -6,13 +6,15 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 const { ObjectId } = require('mongodb');
 const db = require('../db/db');
 const app = require('../index');
-const createGroupsRouter = require('../controllers/group');
+const { createGroupsRouter } = require('../controllers/group');
 const { userContext } = require('../db/plugins/audit');
 const { signAccessToken } = require('../controllers/services/auth-middleware');
 const { clearRevokedSessions } = require('./helpers/redis');
 const Group = require('../db/models/group');
 const GroupMember = require('../db/models/group_member');
 const User = require('../db/models/user');
+const Event = require('../db/models/event');
+const EventGroup = require('../db/models/event_group');
 
 const association = { name: 'Gières Volley-Ball' };
 
@@ -53,6 +55,8 @@ describe('/group (avec un vrai mongod)', () => {
     await Group.ensureIndexes();
     await GroupMember.ensureIndexes();
     await User.ensureIndexes();
+    await Event.ensureIndexes();
+    await EventGroup.ensureIndexes();
     directApp = buildDirectGroupApp();
   });
 
@@ -74,6 +78,10 @@ describe('/group (avec un vrai mongod)', () => {
     await userCollection.deleteMany({});
     await groupCollection.deleteMany({});
     await groupMemberCollection.deleteMany({});
+    const eventCollection = db.getDb().collection('event');
+    const eventGroupCollection = db.getDb().collection('event_group');
+    await eventCollection.deleteMany({});
+    await eventGroupCollection.deleteMany({});
 
     ownerId = new ObjectId('000000000000000000000001');
     memberId = new ObjectId('000000000000000000000002');
@@ -197,15 +205,6 @@ describe('/group (avec un vrai mongod)', () => {
     assert.strictEqual(res.status, 201);
   });
 
-  it('POST /group returns 404 when owner does not exist', async () => {
-    const res = await request(app)
-      .post('/group')
-      .set('Authorization', `Bearer ${entraineurToken}`)
-      .send({ name: 'Équipe C', owner: UNKNOWN_ID });
-
-    assert.strictEqual(res.status, 404);
-  });
-
   it('POST /group returns 404 when a member does not exist', async () => {
     const res = await request(directApp)
       .post('/group')
@@ -224,6 +223,21 @@ describe('/group (avec un vrai mongod)', () => {
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Identifiant de membre invalide : pas-un-id');
+  });
+
+  it('POST /group returns 404 when the authenticated user does not exist in the database (direct router)', async () => {
+    const ghostToken = signAccessToken(
+      { _id: new ObjectId(UNKNOWN_ID), role: 'Adhérent' },
+      association,
+    );
+
+    const res = await request(directApp)
+      .post('/group')
+      .set('Authorization', `Bearer ${ghostToken}`)
+      .send({ name: 'Groupe fantôme' });
+
+    assert.strictEqual(res.status, 404);
+    assert.strictEqual(res.body.message, 'Utilisateur introuvable');
   });
 
   it('POST /group returns 401 without authentication', async () => {
@@ -251,16 +265,6 @@ describe('/group (avec un vrai mongod)', () => {
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Nom invalide');
-  });
-
-  it('POST /group returns 400 when owner is missing (direct router)', async () => {
-    const res = await request(directApp)
-      .post('/group')
-      .set('Authorization', `Bearer ${entraineurToken}`)
-      .send({ name: 'Équipe G' });
-
-    assert.strictEqual(res.status, 400);
-    assert.strictEqual(res.body.message, 'Propriétaire invalide');
   });
 
   it('POST /group returns 409 when Group.create throws a duplicate key error (direct router)', async () => {
@@ -445,6 +449,33 @@ describe('/group (avec un vrai mongod)', () => {
     assert.strictEqual(res.body.message, "Vous n'êtes pas propriétaire de ce groupe");
   });
 
+  it('DELETE /group/:id returns 403 when group is linked to an event', async () => {
+    const eventId = new ObjectId('000000000000000000000050');
+    await db
+      .getDb()
+      .collection('event')
+      .insertOne({
+        _id: eventId,
+        name: 'Entraînement',
+        date: new Date('2026-01-15'),
+        place: 'Gymnase',
+        type: 'Entrainement',
+        description: 'Un entraînement',
+        group: new ObjectId('000000000000000000000060'),
+      });
+    await db.getDb().collection('event_group').insertOne({ event: eventId, group: groupId });
+
+    const res = await request(directApp)
+      .delete(`/group/${groupId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`);
+
+    assert.strictEqual(res.status, 403);
+    assert.strictEqual(
+      res.body.message,
+      "Vous ne pouvez pas supprimé un groupe lié à un évènement sans passer par la route de l'évènement",
+    );
+  });
+
   it('DELETE /group/:id returns 403 for a Visiteur role', async () => {
     const res = await request(app)
       .delete(`/group/${groupId}`)
@@ -608,6 +639,32 @@ describe('/group (avec un vrai mongod)', () => {
   });
 
   // ── DELETE /group/:id/members/:userId ───────────────────────────────────────
+
+  it('DELETE /group/:id/members/:userId returns 403 when group is the main group of an event', async () => {
+    const evtId = new ObjectId('000000000000000000000050');
+    await db
+      .getDb()
+      .collection('event')
+      .insertOne({
+        _id: evtId,
+        name: 'Entraînement',
+        date: new Date('2026-01-15'),
+        place: 'Gymnase',
+        type: 'Entrainement',
+        description: 'Un entraînement',
+        group: groupId,
+      });
+
+    const res = await request(directApp)
+      .delete(`/group/${groupId}/members/${memberId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`);
+
+    assert.strictEqual(res.status, 403);
+    assert.strictEqual(
+      res.body.message,
+      "Vous ne pouvez pas retirer quelqu'un du groupe principale d'un évènement, il doit se désinscrire pour cela.",
+    );
+  });
 
   it('DELETE /group/:id/members/:userId removes a member and returns 204', async () => {
     const res = await request(app)

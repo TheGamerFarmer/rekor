@@ -107,7 +107,7 @@ export class GroupsService extends BaseService {
     }
 
     /**
-     * Creates a new group (requires Adhérent role or above)
+     * Creates a new group (requires Adhérent role or above). The authenticated user becomes the owner.
      * @endpoint post /group
      * @param groupInput 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

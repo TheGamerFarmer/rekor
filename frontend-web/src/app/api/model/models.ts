@@ -3,6 +3,7 @@ export * from './association';
 export * from './changePasswordInput';
 export * from './errorResponse';
 export * from './eventDetails';
+export * from './eventGroupInput';
 export * from './eventInput';
 export * from './eventListItem';
 export * from './eventPatchInput';
