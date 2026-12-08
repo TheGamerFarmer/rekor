@@ -11,6 +11,14 @@ const { wrapAsync, toPublicUser, toEssentialPublicUser, isValidId } = require('.
 const { authenticate, authorize } = require('./services/auth-middleware');
 const { hashPassword, verifyPassword } = require('./services/password');
 const { USER_ROLE } = require('../db/enums');
+const {
+  createMedicalCertificate,
+  getUserCertificates,
+  getMedicalCertificate,
+  deleteUserCertificate,
+} = require('./services/documentService');
+const { getAssociationByName } = require('./services/associationService');
+const { upload, STORAGE_TYPE } = require('../middlewares/storageMiddleware');
 const groupService = require('./services/groupService');
 
 function buildProfileChanges(body, includeRole = false) {
@@ -125,6 +133,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       await User.deleteOne({ _id: user._id });
       await RefreshToken.deleteMany({ userId: user._id });
+      // TODO: supprimer fichiers lors de la suppression d'un user
 
       await GroupMember.deleteMany({ user: user });
       const groups = await Group.find({ owner: user });
@@ -168,6 +177,93 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       await RefreshToken.deleteMany({ userId: currentUser._id });
       res.status(204).end();
+    }),
+  );
+
+  router.get(
+    '/me/certificate',
+    authenticate,
+    wrapAsync(async (req, res) => {
+      if (!isValidId(req.auth.sub)) {
+        return res.status(400).json({ message: 'Identifiant invalide' });
+      }
+
+      const certificates = await getUserCertificates(req.auth.sub);
+      return res.json(
+        certificates.map((certificate) => {
+          return {
+            filename: certificate.document.originalName,
+            upload_date: certificate.document.created_at,
+            certificate_date: certificate.date,
+          };
+        }),
+      );
+    }),
+  );
+
+  router.post(
+    '/me/certificate',
+    authenticate,
+    upload(STORAGE_TYPE.USER_FILE).single('file'),
+    wrapAsync(async (req, res) => {
+      if (!req.file) {
+        return res.status(400).json('Fichier manquant');
+      }
+
+      const { certificateDate } = req.body;
+      const association = await getAssociationByName(req.auth.association);
+
+      await createMedicalCertificate(req.file, association, certificateDate);
+
+      return res.status(201).end();
+    }),
+  );
+
+  router.get(
+    '/me/certificate/:certificate_id',
+    authenticate,
+    wrapAsync(async (req, res) => {
+      if (!isValidId(req.params.certificate_id) || !isValidId(req.auth.sub)) {
+        return res.status(400).json({ message: 'Identifiant invalide' });
+      }
+
+      const certificate = getMedicalCertificate(req.auth.sub, req.params.certificate_id);
+      if (!certificate) {
+        return res.status(404).json({ message: 'Certificat médical non trouvé' });
+      }
+
+      res.type(certificate.document.mimetype);
+      return res.download(certificate.document.filePath, certificate.document.originalName);
+    }),
+  );
+
+  router.delete(
+    '/me/certificate/:certificate_id',
+    authenticate,
+    wrapAsync(async (req, res) => {
+      if (!isValidId(req.params.certificate_id) || !isValidId(req.auth.sub)) {
+        return res.status(400).json({ message: 'Identifiant invalide' });
+      }
+
+      const certificate = getMedicalCertificate(req.auth.sub, req.params.certificate_id);
+      if (!certificate) {
+        return res.status(404).json({ message: 'Certificat médical non trouvé' });
+      }
+
+      const error = await deleteUserCertificate(certificate.created_by, certificate.id);
+      if (error) {
+        return res.status(404).json({ message: 'Certificat médical non trouvé' });
+      }
+
+      return res.status(204);
+    }),
+  );
+
+  router.get(
+    '/',
+    wrapAsync(async (req, res) => {
+      const users = await User.find({}).sort({ _id: 1 });
+      res.json(users.map(toEssentialPublicUser));
     }),
   );
 
@@ -245,6 +341,25 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
       await User.updateOne({ _id: user._id }, { $set: change });
 
       return res.status(204).end();
+    }),
+  );
+
+  router.get(
+    '/:id/certificate/:certificate_id',
+    authenticate,
+    authorize(USER_ROLE.ADMINISTRATEUR),
+    wrapAsync(async (req, res) => {
+      if (!isValidId(req.params.certificate_id) || !isValidId(req.params.id)) {
+        return res.status(400).json({ message: 'Identifiant invalide' });
+      }
+
+      const certificate = getMedicalCertificate(req.params.id, req.params.certificate_id);
+      if (!certificate) {
+        return res.status(404).json({ message: 'Certificat médical non trouvé' });
+      }
+
+      res.type(certificate.document.mimetype);
+      return res.download(certificate.document.filePath, certificate.document.originalName);
     }),
   );
 
