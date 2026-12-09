@@ -16,6 +16,7 @@ class EventListItem {
     required this.id,
     required this.name,
     required this.date,
+    required this.duration,
     required this.place,
     required this.type,
     required this.description,
@@ -27,6 +28,8 @@ class EventListItem {
   String name;
 
   DateTime date;
+
+  num duration;
 
   String place;
 
@@ -41,6 +44,7 @@ class EventListItem {
     other.id == id &&
     other.name == name &&
     other.date == date &&
+    other.duration == duration &&
     other.place == place &&
     other.type == type &&
     other.description == description &&
@@ -52,19 +56,21 @@ class EventListItem {
     (id.hashCode) +
     (name.hashCode) +
     (date.hashCode) +
+    (duration.hashCode) +
     (place.hashCode) +
     (type.hashCode) +
     (description.hashCode) +
     (group.hashCode);
 
   @override
-  String toString() => 'EventListItem[id=$id, name=$name, date=$date, place=$place, type=$type, description=$description, group=$group]';
+  String toString() => 'EventListItem[id=$id, name=$name, date=$date, duration=$duration, place=$place, type=$type, description=$description, group=$group]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'id'] = this.id;
       json[r'name'] = this.name;
       json[r'date'] = this.date.toUtc().toIso8601String();
+      json[r'duration'] = this.duration;
       json[r'place'] = this.place;
       json[r'type'] = this.type;
       json[r'description'] = this.description;
@@ -89,6 +95,8 @@ class EventListItem {
         assert(json[r'name'] != null, 'Required key "EventListItem[name]" has a null value in JSON.');
         assert(json.containsKey(r'date'), 'Required key "EventListItem[date]" is missing from JSON.');
         assert(json[r'date'] != null, 'Required key "EventListItem[date]" has a null value in JSON.');
+        assert(json.containsKey(r'duration'), 'Required key "EventListItem[duration]" is missing from JSON.');
+        assert(json[r'duration'] != null, 'Required key "EventListItem[duration]" has a null value in JSON.');
         assert(json.containsKey(r'place'), 'Required key "EventListItem[place]" is missing from JSON.');
         assert(json[r'place'] != null, 'Required key "EventListItem[place]" has a null value in JSON.');
         assert(json.containsKey(r'type'), 'Required key "EventListItem[type]" is missing from JSON.');
@@ -104,6 +112,7 @@ class EventListItem {
         id: mapValueOfType<String>(json, r'id')!,
         name: mapValueOfType<String>(json, r'name')!,
         date: mapDateTime(json, r'date', r'')!,
+        duration: num.parse('${json[r'duration']}'),
         place: mapValueOfType<String>(json, r'place')!,
         type: EventListItemTypeEnum.fromJson(json[r'type'])!,
         description: mapValueOfType<String>(json, r'description')!,
@@ -158,6 +167,7 @@ class EventListItem {
     'id',
     'name',
     'date',
+    'duration',
     'place',
     'type',
     'description',

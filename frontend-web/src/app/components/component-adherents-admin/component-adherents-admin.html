@@ -1,304 +1,251 @@
 <app-component-banner
   image="/images/volley2.jpg"
   title="Gestion des adhérents"
-  subtitle="Gérez les profils et suivez les inscriptions du club."
+  subtitle="Gérez les profils et les rôles des utilisateurs."
 />
 
 <main class="admin-page admin-members-page">
   <section class="admin-card admin-members-card" aria-label="Gestion des adhérents">
     <header class="admin-members-header">
-      <nav class="registration-filters" aria-label="Filtrer les inscriptions">
-        @for (status of statuses; track status.value) {
-          <app-button
-            [variant]="registrationFilter() === status.value ? 'primary' : 'secondary'"
-            [text]="status.label + ' (' + getCount(status.value) + ')'"
-            [ariaCurrent]="registrationFilter() === status.value ? 'page' : null"
-            (click)="setFilter(status.value)"
-          ></app-button>
-        }
-      </nav>
+      <p>Le suivi des dossiers, les paiements et la suppression seront bientôt disponibles.</p>
+      <app-button
+        variant="secondary"
+        text="Actualiser"
+        [disabled]="loading() || loadingDetails() || saving() || !!validatingId()"
+        (click)="loadMembers()"
+      ></app-button>
     </header>
 
-    @if (isFormVisible() && editingId() !== null) {
+    <nav class="registration-filters" aria-label="Filtrer les inscriptions">
+      <span id="registration-filters-unavailable"
+        >Filtres de suivi des dossiers : bientôt disponibles.</span
+      >
+      <app-button variant="secondary" text="Finalisées" [disabled]="true"></app-button>
+      <app-button variant="secondary" text="Validées" [disabled]="true"></app-button>
+      <app-button variant="secondary" text="En attente" [disabled]="true"></app-button>
+      <app-button variant="secondary" text="Refusées" [disabled]="true"></app-button>
+    </nav>
+
+    @if (loading() || loadingDetails()) {
+      <p role="status">Chargement des adhérents…</p>
+    }
+    @if (loadError()) {
+      <p class="payment-error" role="alert">{{ loadError() }}</p>
+    }
+    @if (actionError()) {
+      <p class="payment-error" role="alert">{{ actionError() }}</p>
+    }
+    @if (actionSuccess()) {
+      <p role="status">{{ actionSuccess() }}</p>
+    }
+
+    @if (editingId()) {
       <section class="admin-card member-form-card" aria-labelledby="member-form-title">
         <h2 id="member-form-title">Modifier un adhérent</h2>
         <form [formGroup]="memberForm" (ngSubmit)="save()" novalidate>
-          <div class="form-grid">
+          <fieldset class="form-grid" [disabled]="saving()">
             <label class="field" for="last-name">
               <span>Nom <span class="required-marker" aria-hidden="true">*</span></span>
-              <input
-                id="last-name"
-                type="text"
-                formControlName="lastName"
-                autocomplete="family-name"
-                aria-required="true"
-              />
-              @if (submitted() && memberForm.controls.lastName.invalid) {
+              <input id="last-name" type="text" formControlName="name" autocomplete="family-name" />
+              @if (submitted() && memberForm.controls.name.invalid) {
                 <small>Le nom est obligatoire.</small>
               }
             </label>
-
             <label class="field" for="first-name">
-              <span>Prénom <span class="required-marker" aria-hidden="true">*</span></span>
+              <span>Prénom</span>
               <input
                 id="first-name"
                 type="text"
                 formControlName="firstName"
                 autocomplete="given-name"
-                aria-required="true"
               />
-              @if (submitted() && memberForm.controls.firstName.invalid) {
-                <small>Le prénom est obligatoire.</small>
+            </label>
+            <label class="field" for="email">
+              <span>E-mail <span class="required-marker" aria-hidden="true">*</span></span>
+              <input id="email" type="email" formControlName="email" autocomplete="email" />
+              @if (submitted() && memberForm.controls.email.invalid) {
+                <small>Saisissez une adresse e-mail valide.</small>
               }
             </label>
-
+            <label class="field" for="phone">
+              Téléphone (facultatif)
+              <input id="phone" type="tel" formControlName="phoneNumber" autocomplete="tel" />
+            </label>
+            <label class="field" for="birth-date">
+              Date de naissance (facultatif)
+              <input id="birth-date" type="date" formControlName="birthday" />
+            </label>
             <label class="field" for="pronoun">
-              <span>Pronom <span class="required-marker" aria-hidden="true">*</span></span>
-              <select id="pronoun" formControlName="pronoun" aria-required="true">
+              Pronom
+              <select id="pronoun" formControlName="pronoun">
                 @for (pronoun of pronouns; track pronoun) {
                   <option [value]="pronoun">{{ pronoun }}</option>
                 }
               </select>
             </label>
-
-            <label class="field" for="birth-date">
-              Date de naissance
-              <input
-                id="birth-date"
-                type="date"
-                formControlName="birthDate"
-                min="1900-01-01"
-                [max]="currentDate"
-              />
-              @if (submitted() && memberForm.controls.birthDate.invalid) {
-                <small>Saisissez une date de naissance valide.</small>
-              }
-            </label>
-
-            <label class="field" for="phone">
-              <span>Téléphone <span class="required-marker" aria-hidden="true">*</span></span>
-              <input
-                id="phone"
-                type="tel"
-                formControlName="phone"
-                autocomplete="tel"
-                aria-required="true"
-              />
-              @if (submitted() && memberForm.controls.phone.invalid) {
-                <small>Saisissez un numéro de téléphone valide.</small>
-              }
-            </label>
-
-            <label class="field" for="email">
-              <span>E-mail <span class="required-marker" aria-hidden="true">*</span></span>
-              <input
-                id="email"
-                type="email"
-                formControlName="email"
-                autocomplete="email"
-                aria-required="true"
-              />
-              @if (submitted() && memberForm.controls.email.invalid) {
-                <small>Saisissez une adresse e-mail valide.</small>
-              }
-            </label>
-
             <label class="field" for="role">
               <span>Rôle <span class="required-marker" aria-hidden="true">*</span></span>
-              <select id="role" formControlName="role" aria-required="true">
-                <option value="">Sélectionner un rôle</option>
-                @if (
-                  memberForm.controls.role.value && !roles.includes(memberForm.controls.role.value)
-                ) {
-                  <option [value]="memberForm.controls.role.value">
-                    {{ memberForm.controls.role.value }}
-                  </option>
-                }
-                @for (role of roles; track role) {
+              <select id="role" formControlName="role">
+                @for (role of roles(); track role) {
                   <option [value]="role">{{ role }}</option>
                 }
               </select>
-              @if (submitted() && memberForm.controls.role.invalid) {
-                <small>Sélectionnez un rôle.</small>
+              @if (
+                submitted() &&
+                (memberForm.controls.role.invalid ||
+                  !roles().includes(memberForm.controls.role.value!))
+              ) {
+                <small>Sélectionnez un rôle valide.</small>
               }
             </label>
-          </div>
-
+          </fieldset>
           <div class="form-actions">
-            <app-button variant="secondary" text="Annuler" (click)="closeForm()"></app-button>
-            <app-button type="submit" text="Enregistrer"></app-button>
+            <app-button
+              variant="secondary"
+              text="Annuler"
+              [disabled]="saving()"
+              (click)="closeForm()"
+            ></app-button>
+            <app-button
+              type="submit"
+              [text]="saving() ? 'Enregistrement…' : 'Enregistrer'"
+              [disabled]="saving() || !!validatingId()"
+            ></app-button>
           </div>
         </form>
       </section>
     }
 
     <div class="member-list" role="list">
-      @for (member of filteredAdherents(); track member.id) {
-        <article
-          class="member-row"
-          [class.member-row-validated]="member.registrationStatus === 'validated'"
-          role="listitem"
-        >
+      @for (entry of members(); track entry.summary.id) {
+        <article class="member-row" role="listitem">
           <div class="member-information">
-            <h2>{{ member.firstName }} {{ member.lastName }}</h2>
-            <p>
-              {{ member.pronoun }} ·
-              @if (member.birthDate) {
-                Né·e le {{ member.birthDate | date: 'dd/MM/yyyy' : 'UTC' }}
-              } @else {
-                Date de naissance à compléter
-              }
-            </p>
+            <h2>{{ entry.summary.firstName }} {{ entry.summary.name }}</h2>
             <div class="member-contact">
-              <a [href]="'tel:' + member.phone">{{ member.phone }}</a>
-              <a [href]="'mailto:' + member.email">{{ member.email }}</a>
-            </div>
-            <div class="member-consents">
-              <p>
-                Collecte du certificat médical :
-                {{ member.medicalCertificate === true ? 'Acceptée' : 'Refusée' }}
-              </p>
-              <p>
-                Droit à l’image :
-                {{ member.rightOfPublicity === true ? 'Accepté' : 'Refusé' }}
-              </p>
-              @if (member.medicalCertificateReceivedDate) {
-                <p>
-                  Certificat reçu le
-                  {{
-                    member.medicalCertificateReceivedDate + 'T00:00:00Z'
-                      | date: 'dd/MM/yyyy' : 'UTC'
-                  }}
-                </p>
-              }
-              @if (member.membershipPaymentDate) {
-                <p>
-                  Adhésion payée le
-                  {{ member.membershipPaymentDate + 'T00:00:00Z' | date: 'dd/MM/yyyy' : 'UTC' }}
-                </p>
-                @if (member.registrationStatus === 'validated') {
-                  <p>
-                    La finalisation après dépôt du certificat depuis le compte n’est pas encore
-                    disponible.
-                  </p>
-                }
-                @if (member.paymentDetails?.comment) {
-                  <p>Commentaire : {{ member.paymentDetails?.comment }}</p>
-                }
-                @if (member.paymentDetails?.document; as document) {
-                  <button
-                    type="button"
-                    class="document-download"
-                    (click)="downloadPaymentDocument(document)"
-                  >
-                    Télécharger le justificatif : {{ document.name }}
-                  </button>
-                }
+              <a [href]="'mailto:' + entry.summary.email">{{ entry.summary.email }}</a>
+              @if (entry.details?.phoneNumber; as phone) {
+                <a [href]="'tel:' + phone">{{ phone }}</a>
               }
             </div>
+            @if (entry.details; as member) {
+              <p>
+                {{ member.pronoun }}
+                @if (member.birthday) {
+                  · Né·e le {{ member.birthday | date: 'dd/MM/yyyy' : 'UTC' }}
+                }
+              </p>
+              <div class="member-consents">
+                <p>
+                  Collecte du certificat médical :
+                  {{ member.medicalCertificate ? 'Acceptée' : 'Refusée' }}
+                </p>
+                <p>Droit à l’image : {{ member.rightOfPublicity ? 'Accepté' : 'Refusé' }}</p>
+                <p>Suivi du dossier et du certificat reçu : bientôt disponible.</p>
+              </div>
+            } @else if (entry.error) {
+              <p class="payment-error">
+                Impossible de charger le profil et le rôle de cet utilisateur. Actualisez pour
+                réessayer.
+              </p>
+            } @else {
+              <p>Chargement du profil…</p>
+            }
           </div>
-          <ul class="member-roles" aria-label="Rôle">
-            <li>{{ member.role }}</li>
-          </ul>
-          <div class="member-actions">
-            @if (member.registrationStatus === 'pending') {
-              <app-button
-                size="small"
-                variant="success"
-                text="Valider"
-                [ariaLabel]="'Valider l’inscription de ' + member.firstName + ' ' + member.lastName"
-                [disabled]="true"
-              ></app-button>
-              <app-button
-                size="small"
-                variant="danger"
-                text="Refuser"
-                [ariaLabel]="'Refuser l’inscription de ' + member.firstName + ' ' + member.lastName"
-                (click)="deleteMember(member.id)"
-              ></app-button>
-            } @else if (member.registrationStatus === 'validated') {
-              @if (!member.membershipPaymentDate) {
-                <form
-                  class="confirmation-form"
-                  (submit)="
-                    $event.preventDefault();
-                    confirmPayment(member, paymentDate, paymentComment, paymentDocument)
-                  "
-                >
-                  <label class="field" [for]="'payment-date-' + member.id">
-                    <span
-                      >Date de paiement de l’adhésion
-                      <span class="required-marker" aria-hidden="true">*</span></span
-                    >
-                    <input
-                      #paymentDate
-                      [id]="'payment-date-' + member.id"
-                      type="date"
-                      min="1900-01-01"
-                      [max]="currentDate"
-                      required
-                    />
-                  </label>
-                  <label class="field" [for]="'payment-comment-' + member.id">
-                    Commentaire
-                    <textarea
-                      #paymentComment
-                      [id]="'payment-comment-' + member.id"
-                      maxlength="1000"
-                    ></textarea>
-                  </label>
-                  <label class="field" [for]="'payment-document-' + member.id">
-                    Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
-                    <input
-                      #paymentDocument
-                      [id]="'payment-document-' + member.id"
-                      type="file"
-                      accept=".pdf,image/jpeg,image/png"
-                    />
-                  </label>
-                  @if (paymentErrors()[member.id]) {
-                    <p class="payment-error" role="alert">{{ paymentErrors()[member.id] }}</p>
-                  }
+          @if (entry.details; as member) {
+            <ul class="member-roles" aria-label="Rôle">
+              <li>{{ member.role }}</li>
+            </ul>
+            <div class="member-actions">
+              @if (member.id === currentUserId()) {
+                <p>Votre compte</p>
+              } @else {
+                @if (member.role === visitorRole) {
                   <app-button
-                    type="submit"
                     size="small"
                     variant="success"
-                    text="Confirmer le paiement de l’adhésion"
-                    [disabled]="paymentSaving().has(member.id)"
-                    [ariaLabel]="
-                      'Confirmer le paiement de l’adhésion de ' +
-                      member.firstName +
-                      ' ' +
-                      member.lastName
-                    "
+                    text="Valider comme adhérent"
+                    [ariaLabel]="'Valider ' + (member.firstName || '') + ' ' + member.name"
+                    [disabled]="saving() || !!validatingId()"
+                    (click)="validate(member)"
                   ></app-button>
-                </form>
+                }
+                <app-button
+                  size="small"
+                  variant="secondary"
+                  text="Modifier"
+                  [ariaLabel]="'Modifier ' + (member.firstName || '') + ' ' + member.name"
+                  [disabled]="saving() || !!validatingId()"
+                  (click)="startEdit(member)"
+                ></app-button>
+                <div class="future-actions">
+                  <p>Bientôt disponibles :</p>
+                  <app-button
+                    size="small"
+                    variant="danger"
+                    text="Refuser l’inscription"
+                    [ariaLabel]="
+                      'Refuser l’inscription de ' +
+                      (member.firstName || '') +
+                      ' ' +
+                      member.name +
+                      ' : bientôt disponible'
+                    "
+                    [disabled]="true"
+                  ></app-button>
+                  <app-button
+                    size="small"
+                    variant="danger"
+                    text="Supprimer l’adhérent"
+                    [ariaLabel]="
+                      'Supprimer ' +
+                      (member.firstName || '') +
+                      ' ' +
+                      member.name +
+                      ' : bientôt disponible'
+                    "
+                    [disabled]="true"
+                  ></app-button>
+                  <fieldset class="future-payment" disabled>
+                    <legend>Confirmation du paiement de l’adhésion</legend>
+                    <label class="field" [for]="'payment-date-' + member.id">
+                      Date de paiement
+                      <input [id]="'payment-date-' + member.id" type="date" />
+                    </label>
+                    <label class="field" [for]="'payment-comment-' + member.id">
+                      Commentaire
+                      <textarea [id]="'payment-comment-' + member.id" maxlength="1000"></textarea>
+                    </label>
+                    <label class="field" [for]="'payment-document-' + member.id">
+                      Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
+                      <input
+                        [id]="'payment-document-' + member.id"
+                        type="file"
+                        accept=".pdf,image/jpeg,image/png"
+                      />
+                    </label>
+                    <app-button
+                      size="small"
+                      variant="success"
+                      text="Confirmer le paiement"
+                      [ariaLabel]="
+                        'Confirmer le paiement de ' +
+                        (member.firstName || '') +
+                        ' ' +
+                        member.name +
+                        ' : bientôt disponible'
+                      "
+                      [disabled]="true"
+                    ></app-button>
+                  </fieldset>
+                </div>
               }
-            }
-            <div class="member-icon-actions">
-              <button
-                class="icon-action edit-action"
-                type="button"
-                [attr.aria-label]="'Modifier ' + member.firstName + ' ' + member.lastName"
-                title="Modifier"
-                (click)="startEdit(member)"
-              >
-                <img src="/icons/crayon.png" alt="" aria-hidden="true" />
-              </button>
-              <button
-                class="icon-action delete-action"
-                type="button"
-                [attr.aria-label]="'Supprimer ' + member.firstName + ' ' + member.lastName"
-                title="Supprimer"
-                (click)="deleteMember(member.id)"
-              >
-                <img src="/icons/corbeille.png" alt="" aria-hidden="true" />
-              </button>
             </div>
-          </div>
+          }
         </article>
       } @empty {
-        <p class="empty-state">Aucun adhérent dans cette catégorie d’inscription.</p>
+        @if (!loading() && !loadError()) {
+          <p class="empty-state">Aucun utilisateur trouvé.</p>
+        }
       }
     </div>
   </section>

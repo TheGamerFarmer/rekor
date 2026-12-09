@@ -13,6 +13,7 @@ export interface EventListItem {
     id: string;
     name: string;
     date: string;
+    duration: number;
     place: string;
     type: EventListItem.TypeEnum;
     description: string;

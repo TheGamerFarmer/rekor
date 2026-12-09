@@ -40,6 +40,7 @@ const UNKNOWN_ID = '000000000000000000000000';
 
 const validEventBody = {
   date: '2025-04-01',
+  duration: 90,
   place: 'Salle de sport',
   type: 'Match-amical',
   name: 'Match du mardi',
@@ -112,6 +113,7 @@ describe('/event (avec un vrai mongod)', () => {
     await eventCollection.insertOne({
       _id: eventId,
       date: new Date('2025-03-15T00:00:00.000Z'),
+      duration: 90,
       place: 'Gymnase municipal',
       type: 'Entrainement',
       name: 'Entraînement du lundi',
@@ -206,6 +208,7 @@ describe('/event (avec un vrai mongod)', () => {
       .post('/event')
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
+        duration: validEventBody.duration,
         place: validEventBody.place,
         type: validEventBody.type,
         name: validEventBody.name,
@@ -393,6 +396,7 @@ describe('/event (avec un vrai mongod)', () => {
       .post('/event')
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
+        duration: validEventBody.duration,
         place: validEventBody.place,
         type: validEventBody.type,
         name: validEventBody.name,
@@ -403,12 +407,29 @@ describe('/event (avec un vrai mongod)', () => {
     assert.strictEqual(res.body.message, 'Date invalide');
   });
 
+  it('POST /event returns 400 when duration is missing (direct router)', async () => {
+    const res = await request(directApp)
+      .post('/event')
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({
+        date: validEventBody.date,
+        place: validEventBody.place,
+        type: validEventBody.type,
+        name: validEventBody.name,
+        description: validEventBody.description,
+      });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Durée invalide');
+  });
+
   it('POST /event returns 400 when place is missing (direct router)', async () => {
     const res = await request(directApp)
       .post('/event')
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
         date: validEventBody.date,
+        duration: validEventBody.duration,
         type: validEventBody.type,
         name: validEventBody.name,
         description: validEventBody.description,
@@ -424,6 +445,7 @@ describe('/event (avec un vrai mongod)', () => {
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
         date: validEventBody.date,
+        duration: validEventBody.duration,
         place: validEventBody.place,
         type: 'TypeInvalide',
         name: validEventBody.name,
@@ -440,6 +462,7 @@ describe('/event (avec un vrai mongod)', () => {
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
         date: validEventBody.date,
+        duration: validEventBody.duration,
         place: validEventBody.place,
         type: validEventBody.type,
         description: validEventBody.description,
@@ -455,6 +478,7 @@ describe('/event (avec un vrai mongod)', () => {
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
         date: validEventBody.date,
+        duration: validEventBody.duration,
         place: validEventBody.place,
         type: validEventBody.type,
         name: validEventBody.name,
@@ -505,6 +529,7 @@ describe('/event (avec un vrai mongod)', () => {
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({
         date: '2025-04-10',
+        duration: 120,
         place: 'Salle omnisports',
         type: 'Match-compétitif',
         name: 'Match de championnat',
@@ -519,6 +544,7 @@ describe('/event (avec un vrai mongod)', () => {
     assert.strictEqual(updated.type, 'Match-compétitif');
     assert.strictEqual(updated.description, 'Match de championnat régional');
     assert.deepStrictEqual(updated.date, new Date('2025-04-10T00:00:00.000Z'));
+    assert.strictEqual(updated.duration, 120);
   });
 
   it('PATCH /event/:id returns 400 when group is omitted', async () => {
@@ -742,6 +768,7 @@ describe('/event (avec un vrai mongod)', () => {
       .insertOne({
         _id: competitiveEventId,
         date: new Date('2025-04-01T00:00:00.000Z'),
+        duration: 90,
         place: 'Stade',
         type: 'Match-compétitif',
         name: 'Match compétitif',

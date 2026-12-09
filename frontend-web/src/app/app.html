@@ -39,6 +39,7 @@
         variant="outline"
         size="small"
         [uppercase]="true"
+        [disabled]="authService.logoutInProgress()"
         text="Déconnexion"
         (click)="logout()"
       ></app-button>
@@ -54,6 +55,9 @@
   </nav>
   @if (authService.roleLoadError()) {
     <span class="role-load-error" role="alert">Impossible de charger vos autorisations.</span>
+  }
+  @if (logoutError()) {
+    <span class="role-load-error" role="alert">{{ logoutError() }}</span>
   }
 </header>
 
@@ -85,7 +89,12 @@
       <a href="/presentation-club">Contact</a>
       <a href="/credits">Crédits</a>
       @if (authService.isAuthenticated()) {
-        <button type="button" class="footer-logout" (click)="logout()">
+        <button
+          type="button"
+          class="footer-logout"
+          [disabled]="authService.logoutInProgress()"
+          (click)="logout()"
+        >
           <strong>Déconnexion</strong>
         </button>
       } @else {

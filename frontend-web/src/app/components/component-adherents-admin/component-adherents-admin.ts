@@ -1,27 +1,22 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-  type AbstractControl,
-} from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { EMPTY, catchError, finalize, forkJoin, from, mergeMap, of } from 'rxjs';
+import { UsersService } from '../../api/api/users.service';
+import { AdminUpdateProfileInput } from '../../api/model/adminUpdateProfileInput';
+import { UserDetails } from '../../api/model/userDetails';
+import { UserListItem } from '../../api/model/userListItem';
+import { AuthService } from '../../services/auth.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import {
-  AdherentService,
-  isValidConfirmationDate,
-  MAX_PAYMENT_DOCUMENT_SIZE,
-  MEMBER_PRONOUNS,
-  MEMBER_ROLES,
-  type Adherent,
-  type MemberPronoun,
-  type MemberRole,
-  type PaymentDocument,
-  type RegistrationStatus,
-} from '../../services/adherent.service';
+
+interface MemberEntry {
+  summary: UserListItem;
+  details: UserDetails | null;
+  error: boolean;
+}
 
 @Component({
   imports: [Banner, Button, DatePipe, ReactiveFormsModule],
@@ -30,208 +25,287 @@ import {
   styleUrl: './component-adherents-admin.css',
 })
 export class ComponentAdherentsAdmin {
-  private readonly adherentService = inject(AdherentService);
-  protected readonly adherents = this.adherentService.adherents;
-  protected readonly registrationFilter = signal<RegistrationStatus>('pending');
-  protected readonly editingId = signal<number | null>(null);
-  protected readonly isFormVisible = signal(false);
+  private readonly usersService = inject(UsersService);
+  protected readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private generation = 0;
+  private sessionId = this.auth.sessionId;
+
+  protected readonly members = signal<MemberEntry[]>([]);
+  protected readonly roles = signal<AdminUpdateProfileInput.RoleEnum[]>([]);
+  protected readonly currentUserId = signal<string | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly loadingDetails = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
+  protected readonly actionSuccess = signal<string | null>(null);
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly validatingId = signal<string | null>(null);
   protected readonly submitted = signal(false);
-  protected readonly paymentErrors = signal<Record<number, string>>({});
-  protected readonly paymentSaving = signal<ReadonlySet<number>>(new Set());
-  protected readonly currentDate = this.formatDate(new Date());
-  protected readonly pronouns = MEMBER_PRONOUNS;
-  protected readonly roles: readonly MemberRole[] = MEMBER_ROLES;
-  protected readonly statuses = [
-    { value: 'finalized', label: 'Finalisées' },
-    { value: 'validated', label: 'Validées' },
-    { value: 'pending', label: 'En attente' },
-    { value: 'refused', label: 'Refusées' },
-  ] as const satisfies readonly { value: RegistrationStatus; label: string }[];
-
-  protected readonly filteredAdherents = computed(() =>
-    this.adherents().filter((member) => member.registrationStatus === this.registrationFilter()),
-  );
-
-  /** Validates an optional birth date and rejects dates outside the supported range. */
-  private readonly validateBirthDate = (
-    control: AbstractControl<string>,
-  ): ValidationErrors | null => {
-    const value = control.value;
-    if (!value) {
-      return null;
-    }
-
-    const date = new Date(`${value}T00:00:00`);
-    const [year, month, day] = value.split('-').map(Number);
-    const isValidDate =
-      date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-    return isValidDate && value >= '1900-01-01' && value <= this.currentDate
-      ? null
-      : { invalidBirthDate: true };
-  };
+  protected readonly pronouns = Object.values(UserDetails.PronounEnum);
+  protected readonly visitorRole = UserDetails.RoleEnum.Visiteur;
 
   protected readonly memberForm = new FormBuilder().nonNullable.group({
-    lastName: ['', [Validators.required]],
-    firstName: ['', [Validators.required]],
-    pronoun: new FormControl<MemberPronoun>('Iel', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    birthDate: ['', [this.validateBirthDate]],
-    phone: ['', [Validators.required, Validators.pattern(/^[0-9+().\s-]{6,20}$/)]],
+    name: ['', [Validators.required]],
+    firstName: [''],
     email: ['', [Validators.required, Validators.email]],
-    role: new FormControl<MemberRole>('', {
+    phoneNumber: [''],
+    birthday: [''],
+    pronoun: new FormControl<UserDetails.PronounEnum>(UserDetails.PronounEnum.Iel, {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    registrationStatus: new FormControl<RegistrationStatus>('pending', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    role: new FormControl<AdminUpdateProfileInput.RoleEnum | null>(null, [Validators.required]),
   });
 
-  /** Counts members with the requested registration status. */
-  protected getCount(status: RegistrationStatus): number {
-    return this.adherents().filter((member) => member.registrationStatus === status).length;
+  constructor() {
+    this.loadMembers();
   }
 
-  /** Changes the registration filter and closes any open edit form. */
-  protected setFilter(status: RegistrationStatus): void {
-    this.registrationFilter.set(status);
+  protected loadMembers(): void {
+    if (this.loading() || this.loadingDetails() || this.saving() || this.validatingId()) return;
+    if (!this.auth.isAuthenticated()) {
+      this.loadError.set('Connectez-vous pour consulter les adhérents.');
+      return;
+    }
+
+    this.sessionId = this.auth.sessionId;
+    const generation = ++this.generation;
+    this.members.set([]);
+    this.roles.set([]);
+    this.currentUserId.set(null);
     this.closeForm();
+    this.loadError.set(null);
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.loading.set(true);
+
+    forkJoin({
+      members: this.usersService.listUsers(),
+      roles: this.usersService.listUserRoles(),
+      me: this.usersService.getMyProfile(),
+    })
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ members, roles, me }) => {
+          if (!this.isCurrentSession(generation)) return;
+          const knownRoles = Object.values(AdminUpdateProfileInput.RoleEnum);
+          if (!roles.length || roles.some((role) => !knownRoles.some((known) => known === role))) {
+            this.loadError.set('La liste des rôles reçue du serveur est incompatible.');
+            return;
+          }
+          this.roles.set(knownRoles.filter((role) => roles.includes(role)));
+          this.currentUserId.set(me.id);
+          this.members.set(
+            members.map((summary) => ({
+              summary,
+              details: summary.id === me.id ? me : null,
+              error: false,
+            })),
+          );
+          this.loadDetails(
+            members.filter((member) => member.id !== me.id),
+            generation,
+          );
+        },
+        error: () => {
+          if (this.isCurrentSession(generation)) {
+            this.loadError.set(
+              'Impossible de charger les adhérents et les rôles. Veuillez réessayer.',
+            );
+          } else if (!this.auth.isAuthenticated()) {
+            this.loadError.set('Votre session a expiré. Veuillez vous reconnecter.');
+          }
+        },
+      });
   }
 
-  /** Populates the form with the selected member and opens it for editing. */
-  protected startEdit(member: Adherent): void {
-    this.editingId.set(member.id);
+  private loadDetails(members: UserListItem[], generation: number): void {
+    if (!members.length) return;
+    this.loadingDetails.set(true);
+    from(members)
+      .pipe(
+        mergeMap(
+          (member) =>
+            this.usersService.getUser(member.id).pipe(
+              catchError(() => of(null)),
+              mergeMap((details) => {
+                if (this.isCurrentSession(generation)) {
+                  this.members.update((entries) =>
+                    entries.map((entry) =>
+                      entry.summary.id === member.id
+                        ? { ...entry, details, error: details === null }
+                        : entry,
+                    ),
+                  );
+                } else if (!this.auth.isAuthenticated()) {
+                  this.loadError.set('Votre session a expiré. Veuillez vous reconnecter.');
+                }
+                return EMPTY;
+              }),
+            ),
+          4,
+        ),
+        finalize(() => this.loadingDetails.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+  }
+
+  protected startEdit(member: UserDetails): void {
+    if (
+      !this.isCurrentSession(this.generation) ||
+      this.saving() ||
+      this.validatingId() ||
+      member.id === this.currentUserId()
+    )
+      return;
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
     this.submitted.set(false);
-    this.memberForm.patchValue({
-      lastName: member.lastName,
-      firstName: member.firstName,
-      pronoun: member.pronoun,
-      birthDate: member.birthDate ?? '',
-      phone: member.phone,
+    this.editingId.set(member.id);
+    this.memberForm.reset({
+      name: member.name,
+      firstName: member.firstName ?? '',
       email: member.email,
+      phoneNumber: member.phoneNumber ?? '',
+      birthday: member.birthday?.slice(0, 10) ?? '',
+      pronoun: member.pronoun,
       role: member.role,
-      registrationStatus: member.registrationStatus,
     });
-    this.isFormVisible.set(true);
   }
 
-  /** Validates and saves the current member changes. */
+  protected closeForm(): void {
+    if (this.saving()) return;
+    this.editingId.set(null);
+    this.submitted.set(false);
+  }
+
   protected save(): void {
+    const id = this.editingId();
+    if (!id || !this.isCurrentSession(this.generation) || this.saving() || this.validatingId())
+      return;
     this.submitted.set(true);
-    if (this.memberForm.invalid) {
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    const values = this.memberForm.getRawValue();
+    if (this.memberForm.invalid || !values.role || !this.roles().includes(values.role)) {
       this.memberForm.markAllAsTouched();
       return;
     }
-
-    const values = this.memberForm.getRawValue();
-    const id = this.editingId();
-    if (id !== null) {
-      this.adherentService.update(id, {
-        ...values,
-        birthDate: values.birthDate || null,
-      });
-    }
-    this.closeForm();
-  }
-
-  /** Removes the selected member from the shared collection. */
-  protected deleteMember(id: number): void {
-    this.adherentService.remove(id);
-  }
-
-  protected async confirmPayment(
-    member: Adherent,
-    dateInput: HTMLInputElement,
-    commentInput: HTMLTextAreaElement,
-    documentInput: HTMLInputElement,
-  ): Promise<void> {
-    if (this.paymentSaving().has(member.id)) return;
-    this.paymentErrors.update((errors) => ({ ...errors, [member.id]: '' }));
-    if (!isValidConfirmationDate(dateInput.value)) {
-      dateInput.setCustomValidity('Saisissez une date valide qui ne soit pas dans le futur.');
-      dateInput.reportValidity();
-      dateInput.setCustomValidity('');
+    const member = this.members().find((entry) => entry.summary.id === id)?.details;
+    if (!member) {
+      this.actionError.set('Le profil de cet adhérent est indisponible.');
       return;
     }
+    if (member.birthday && !values.birthday) {
+      this.actionError.set('La suppression de la date de naissance n’est pas prise en charge.');
+      return;
+    }
+    if (member.firstName && !values.firstName) {
+      this.actionError.set('La suppression du prénom n’est pas prise en charge.');
+      return;
+    }
+    const role = values.role;
+    const generation = this.generation;
+    this.saving.set(true);
+    this.usersService
+      .updateUser(id, {
+        name: values.name,
+        ...(values.firstName ? { firstName: values.firstName } : {}),
+        email: values.email,
+        phoneNumber: values.phoneNumber,
+        ...(values.birthday ? { birthday: values.birthday } : {}),
+        pronoun: values.pronoun,
+        role,
+      })
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          if (!this.isCurrentSession(generation)) return;
+          this.members.update((entries) =>
+            entries.map((entry) =>
+              entry.summary.id === id
+                ? {
+                    ...entry,
+                    summary: {
+                      ...entry.summary,
+                      name: values.name,
+                      firstName: values.firstName,
+                      email: values.email,
+                    },
+                    details: { ...member, ...values, role, birthday: values.birthday || undefined },
+                  }
+                : entry,
+            ),
+          );
+          this.editingId.set(null);
+          this.actionSuccess.set('Le profil et le rôle ont été enregistrés.');
+        },
+        error: (error: unknown) => this.reportActionError(error, generation),
+      });
+  }
 
-    const file = documentInput.files?.[0];
+  protected validate(member: UserDetails): void {
     if (
-      file &&
-      (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) ||
-        file.size > MAX_PAYMENT_DOCUMENT_SIZE)
-    ) {
-      this.paymentErrors.update((errors) => ({
-        ...errors,
-        [member.id]: 'Le justificatif doit être un PDF, JPEG ou PNG de 1 Mo maximum.',
-      }));
+      !this.isCurrentSession(this.generation) ||
+      this.saving() ||
+      this.validatingId() ||
+      member.role !== this.visitorRole
+    )
+      return;
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    const generation = this.generation;
+    this.validatingId.set(member.id);
+    this.usersService
+      .validateUser(member.id)
+      .pipe(
+        finalize(() => this.validatingId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          if (!this.isCurrentSession(generation)) return;
+          this.members.update((entries) =>
+            entries.map((entry) =>
+              entry.summary.id === member.id && entry.details
+                ? { ...entry, details: { ...entry.details, role: UserDetails.RoleEnum.Adhrent } }
+                : entry,
+            ),
+          );
+          if (this.editingId() === member.id) this.closeForm();
+          this.actionSuccess.set('L’utilisateur a été validé comme adhérent.');
+        },
+        error: (error: unknown) => this.reportActionError(error, generation),
+      });
+  }
+
+  private isCurrentSession(generation: number): boolean {
+    return (
+      this.generation === generation &&
+      this.sessionId === this.auth.sessionId &&
+      this.auth.isAuthenticated()
+    );
+  }
+
+  private reportActionError(error: unknown, generation: number): void {
+    if (!this.isCurrentSession(generation)) {
+      if (!this.auth.isAuthenticated())
+        this.actionError.set('Votre session a expiré. Veuillez vous reconnecter.');
       return;
     }
-
-    const date = dateInput.value;
-    const comment = commentInput.value.trim();
-    this.paymentSaving.update((saving) => new Set(saving).add(member.id));
-    try {
-      const document = file ? await this.readPaymentDocument(file) : null;
-      this.adherentService.confirmPayment(member.id, date, { comment, document });
-    } catch {
-      this.paymentErrors.update((errors) => ({
-        ...errors,
-        [member.id]:
-          'Impossible de confirmer le paiement ou d’enregistrer le justificatif. Vérifiez le fichier et l’espace disponible dans votre navigateur.',
-      }));
-    } finally {
-      this.paymentSaving.update((saving) => {
-        const next = new Set(saving);
-        next.delete(member.id);
-        return next;
-      });
-    }
-  }
-
-  protected downloadPaymentDocument(document: PaymentDocument): void {
-    const [header, base64] = document.data.split(',');
-    const mimeType = header.slice(5, header.indexOf(';'));
-    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
-    const link = window.document.createElement('a');
-    link.href = url;
-    link.download = document.name;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  private readPaymentDocument(file: File): Promise<PaymentDocument> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          resolve({ name: file.name, data: reader.result });
-        } else {
-          reject(new Error('Lecture du justificatif impossible.'));
-        }
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.onabort = () => reject(new Error('Lecture du justificatif interrompue.'));
-      reader.readAsDataURL(file);
-    });
-  }
-
-  /** Resets and hides the member form. */
-  protected closeForm(): void {
-    this.isFormVisible.set(false);
-    this.editingId.set(null);
-    this.submitted.set(false);
-    this.memberForm.reset();
-  }
-
-  /** Formats a date as the local YYYY-MM-DD value used by date inputs. */
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    this.actionError.set(
+      error instanceof HttpErrorResponse && error.status === 403
+        ? 'Cette opération n’est pas autorisée.'
+        : 'Impossible d’enregistrer cette modification. Veuillez réessayer.',
+    );
   }
 }

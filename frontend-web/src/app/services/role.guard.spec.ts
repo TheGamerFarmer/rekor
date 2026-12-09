@@ -77,6 +77,7 @@ describe('role guards', () => {
     authService.isAuthenticated.mockReturnValue(true);
     authService.loadRole.mockReturnValue(of(UserDetails.RoleEnum.Administrateur));
     expect(await runGuard(administratorGuard)).toBe(true);
+    expect(authService.loadRole).toHaveBeenCalledWith(true);
   });
 
   it('limits members and treasury routes to administrators', async () => {

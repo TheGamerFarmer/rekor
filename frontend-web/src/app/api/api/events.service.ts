@@ -48,7 +48,7 @@ export class EventsService extends BaseService {
     }
 
     /**
-     * Creates a new event with an auto-created group (requires Entraineur role or above)
+     * Creates a new event with an auto-created group (requires Capitaine role or above)
      * @endpoint post /event
      * @param eventInput 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -117,7 +117,7 @@ export class EventsService extends BaseService {
     }
 
     /**
-     * Deletes an event and its group (requires Entraineur role or above, must be group owner)
+     * Deletes an event and its group (requires Capitaine role or above, must be group owner)
      * @endpoint delete /event/{id}
      * @param id 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -422,7 +422,7 @@ export class EventsService extends BaseService {
     }
 
     /**
-     * Partially updates an event (requires Entraineur role or above)
+     * Partially updates an event (requires Capitaine role or above)
      * @endpoint patch /event/{id}
      * @param id 
      * @param eventPatchInput 

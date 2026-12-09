@@ -174,6 +174,30 @@ describe('authInterceptor', () => {
     http.expectNone('/api/auth/refresh');
   });
 
+  it('does not refresh a valid session when the current password is incorrect', () => {
+    const error = vi.fn();
+    client.put('/api/users/me/password', {}).subscribe({ error });
+    http
+      .expectOne('/api/users/me/password')
+      .flush(
+        { message: 'Ancien mot de passe incorrect' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    http.expectNone('/api/auth/refresh');
+    expect(error).toHaveBeenCalledOnce();
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it('still refreshes an expired session for the password endpoint', () => {
+    client.put('/api/users/me/password', {}).subscribe();
+    unauthorized('/api/users/me/password');
+    http.expectOne('/api/auth/refresh').flush({
+      access_token: 'new-access',
+      refresh_token: 'new-refresh',
+    });
+    http.expectOne('/api/users/me/password').flush(null);
+  });
+
   it('does not refresh again when the retried request returns 401', () => {
     const error = vi.fn();
     client.get('/api/events').subscribe({ error });

@@ -22,7 +22,7 @@ services:
   frontend-web:
     build: ./frontend-web
     ports:
-      - "8080:80"
+      - "${PORT_DEV}:80"
     depends_on:
       backend:
         condition: service_healthy

@@ -8,6 +8,7 @@ api/events.service.ts
 api/groups.service.ts
 api/health.service.ts
 api/messages.service.ts
+api/publications.service.ts
 api/users.service.ts
 configuration.ts
 encoder.ts
@@ -32,7 +33,9 @@ model/messageDetails.ts
 model/messageInput.ts
 model/models.ts
 model/participantListItem.ts
-model/publication.ts
+model/publicationDetails.ts
+model/publicationInput.ts
+model/publicationPatchInput.ts
 model/refreshTokenInput.ts
 model/registerInput.ts
 model/registerParticipationInput.ts

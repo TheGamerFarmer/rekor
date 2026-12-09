@@ -5,6 +5,7 @@ const createEventsRouter = require('./event');
 const createEventGroupRouter = require('./eventGroup');
 const { createGroupsRouter } = require('./group');
 const createMessagesRouter = require('./message');
+const createPublicationsRouter = require('./publication');
 const swaggerUi = require('swagger-ui-express');
 const { buildSpec } = require('../swagger/openapi');
 
@@ -30,6 +31,7 @@ function registerRoutes(app) {
   app.use('/event/:eventId/group', createEventGroupRouter);
   app.use('/group', createGroupsRouter());
   app.use('/group/:groupId/messages', createMessagesRouter());
+  app.use('/publication', createPublicationsRouter());
 }
 
 module.exports = { registerSwagger, registerRoutes };

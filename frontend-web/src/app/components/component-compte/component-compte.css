@@ -47,6 +47,13 @@ h1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.account-fields {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
 .required-marker {
   color: var(--color-error);
 }

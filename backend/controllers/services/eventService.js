@@ -44,13 +44,13 @@ async function getEventByGroupId(groupId) {
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: DUPLICATE, or group creation failure.
  */
-async function createEvent({ date, place, type, name, description }, userId) {
+async function createEvent({ date, duration, place, type, name, description }, userId) {
   const result = await groupService.createGroup({ name: name, owner: userId });
 
   if (!result?.success) return { error: `Failed to create group: ${result?.error}` };
 
   try {
-    await Event.create({ date, place, type, name, description, group: result.group._id });
+    await Event.create({ date, duration, place, type, name, description, group: result.group._id });
   } catch (error) {
     if (error.code === 11000) {
       await groupService.deleteGroup(result.group._id, userId);
@@ -76,9 +76,10 @@ async function createEvent({ date, place, type, name, description }, userId) {
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: GROUP_NOT_FOUND, EVENT_NOT_FOUND.
  */
-async function updateEvent(id, { date, place, type, name, description, group }) {
+async function updateEvent(id, { date, duration, place, type, name, description, group }) {
   const changes = {};
-  if (date) changes.date = new Date(`${date}T00:00:00.000Z`);
+  if (date) changes.date = new Date(`${date}`);
+  if (duration) changes.duration = duration;
   if (place) changes.place = place;
   if (type) changes.type = type;
   if (name) changes.name = name;

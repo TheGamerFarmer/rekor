@@ -14,6 +14,7 @@ class EventPatchInput {
   /// Returns a new [EventPatchInput] instance.
   EventPatchInput({
     this.date,
+    this.duration,
     this.place,
     this.type,
     this.name,
@@ -28,6 +29,14 @@ class EventPatchInput {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   DateTime? date;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  num? duration;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -60,6 +69,7 @@ class EventPatchInput {
   @override
   bool operator ==(Object other) => identical(this, other) || other is EventPatchInput &&
     other.date == date &&
+    other.duration == duration &&
     other.place == place &&
     other.type == type &&
     other.name == name &&
@@ -70,6 +80,7 @@ class EventPatchInput {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (date == null ? 0 : date!.hashCode) +
+    (duration == null ? 0 : duration!.hashCode) +
     (place == null ? 0 : place!.hashCode) +
     (type == null ? 0 : type!.hashCode) +
     (name == null ? 0 : name!.hashCode) +
@@ -77,14 +88,19 @@ class EventPatchInput {
     (group.hashCode);
 
   @override
-  String toString() => 'EventPatchInput[date=$date, place=$place, type=$type, name=$name, description=$description, group=$group]';
+  String toString() => 'EventPatchInput[date=$date, duration=$duration, place=$place, type=$type, name=$name, description=$description, group=$group]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     if (this.date != null) {
-      json[r'date'] = _dateFormatter.format(this.date!);
+      json[r'date'] = this.date!.toUtc().toIso8601String();
     } else {
       json[r'date'] = null;
+    }
+    if (this.duration != null) {
+      json[r'duration'] = this.duration;
+    } else {
+      json[r'duration'] = null;
     }
     if (this.place != null) {
       json[r'place'] = this.place;
@@ -128,6 +144,9 @@ class EventPatchInput {
 
       return EventPatchInput(
         date: mapDateTime(json, r'date', r''),
+        duration: json[r'duration'] == null
+            ? null
+            : num.parse('${json[r'duration']}'),
         place: mapValueOfType<String>(json, r'place'),
         type: EventPatchInputTypeEnum.fromJson(json[r'type']),
         name: mapValueOfType<String>(json, r'name'),

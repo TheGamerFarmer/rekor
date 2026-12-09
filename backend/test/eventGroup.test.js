@@ -146,6 +146,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
       _id: eventId,
       name: 'Entraînement',
       date: new Date('2026-01-15'),
+      duration: 90,
       place: 'Gymnase',
       type: 'Entrainement',
       description: 'Un entraînement',

@@ -35,6 +35,7 @@ part 'api/events_api.dart';
 part 'api/groups_api.dart';
 part 'api/health_api.dart';
 part 'api/messages_api.dart';
+part 'api/publications_api.dart';
 part 'api/users_api.dart';
 
 part 'model/admin_update_profile_input.dart';
@@ -56,7 +57,9 @@ part 'model/medical_certificate.dart';
 part 'model/message_details.dart';
 part 'model/message_input.dart';
 part 'model/participant_list_item.dart';
-part 'model/publication.dart';
+part 'model/publication_details.dart';
+part 'model/publication_input.dart';
+part 'model/publication_patch_input.dart';
 part 'model/refresh_token_input.dart';
 part 'model/register_input.dart';
 part 'model/register_participation_input.dart';

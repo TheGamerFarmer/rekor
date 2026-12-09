@@ -13,6 +13,7 @@ export interface EventDetails {
     id: string;
     name: string;
     date: string;
+    duration: number;
     place: string;
     type: EventDetails.TypeEnum;
     description: string;
