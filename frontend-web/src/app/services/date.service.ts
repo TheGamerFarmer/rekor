@@ -3,7 +3,7 @@ import { Service } from '@angular/core';
 @Service()
 export class DateService {
   // Prints the month into an adaptated display list format used on evenements and documents
-  monthToShorter(month: number): string {
+  monthToShortStr(month: number): string {
     // Date format : 'yyyy-mm-dd'
     if (month === 1) {
       return 'Jan';

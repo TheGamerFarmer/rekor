@@ -13,7 +13,7 @@
       @for (docCour of docsResultatModel(); track docCour.id) {
         <article class="document document-resultat">
           <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDay() }}</strong>
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
             <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
           </div>
           <h3 class="titre-doc">{{ docCour.titre }}</h3>
@@ -33,7 +33,7 @@
       @for (docCour of docsReunionModel(); track docCour.id) {
         <article class="document document-reunion">
           <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDay() }}</strong>
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
             <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
           </div>
           <h3 class="titre-doc">{{ docCour.titre }}</h3>

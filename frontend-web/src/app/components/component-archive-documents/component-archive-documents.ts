@@ -35,7 +35,7 @@ export class ComponentArchiveDocuments {
 
         this.monthPerDocumentsModel.update((docsMonth) => ({
           ...docsMonth,
-          [docCour.id]: this.dateService.monthToShorter(docCour.upload_date.getMonth()),
+          [docCour.id]: this.dateService.monthToShortStr(docCour.upload_date.getMonth()),
         }));
       }
     });
