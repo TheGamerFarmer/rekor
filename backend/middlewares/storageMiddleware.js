@@ -17,15 +17,10 @@ function multerStorage(storageType) {
         return cb('AUTH_REQUIRED', null);
       }
 
-      let folder = '/documents';
+      let folder = process.env.DOCUMENTS_DIR || '/documents';
       switch (storageType) {
         case STORAGE_TYPE.USER_FILE:
-          folder = path.join(
-            '/documents',
-            association._id.toString(),
-            'users',
-            req.auth.sub.toString(),
-          );
+          folder = path.join(folder, association._id.toString(), 'users', req.auth.sub.toString());
           break;
         case STORAGE_TYPE.EVENT_FILE:
           if (!req.params.event_id) {
@@ -33,7 +28,7 @@ function multerStorage(storageType) {
           }
 
           folder = path.join(
-            '/documents',
+            folder,
             association._id.toString(),
             'events',
             req.params.event_id.toString(),
