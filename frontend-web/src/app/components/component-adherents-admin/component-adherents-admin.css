@@ -204,8 +204,66 @@ small {
   font-size: 13px;
 }
 
+.future-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+}
+
+.future-payment {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.future-payment legend {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
 .member-icon-actions {
-  display: contents;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.member-icon-actions .icon-action {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.member-icon-actions .icon-action img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.member-icon-actions .icon-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-dark) 8%, transparent);
+}
+
+.member-icon-actions .icon-action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.member-icon-actions .icon-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .member-row-validated {

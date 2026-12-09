@@ -104,7 +104,7 @@ async function addMemberToGroup(eventId, groupId, userId, senderId) {
   if (!eventGroupMembers.data.some((groupMember) => groupMember._id.toString() === userId))
     return { error: 'USER_NOT_IN_EVENT' };
 
-  const result = await groupService.addMemberToGroup(groupId, userId, senderId);
+  const result = await groupService.addUserToGroup(groupId, userId, senderId);
   if (result?.error) return { error: result?.error };
 
   return { success: true };

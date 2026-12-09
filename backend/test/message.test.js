@@ -439,7 +439,7 @@ describe('/group/:groupId/messages (avec un vrai mongod)', () => {
 
   // ── DELETE /group/:groupId/messages/:id ───────────────────────────────────
 
-  it('DELETE /group/:groupId/messages/:id deletes the message and returns 204', async () => {
+  it('DELETE /group/:groupId/messages/:id soft-deletes the message and returns 204', async () => {
     const res = await request(app)
       .delete(`/group/${groupId}/messages/${messageId}`)
       .set('Authorization', `Bearer ${memberToken}`);
@@ -447,7 +447,8 @@ describe('/group/:groupId/messages (avec un vrai mongod)', () => {
     assert.strictEqual(res.status, 204);
 
     const deleted = await db.getDb().collection('message').findOne({ _id: messageId });
-    assert.strictEqual(deleted, null);
+    assert.ok(deleted);
+    assert.strictEqual(deleted.body, 'Message supprimé');
   });
 
   it('DELETE /group/:groupId/messages/:id allows an admin to delete any message', async () => {
@@ -458,13 +459,39 @@ describe('/group/:groupId/messages (avec un vrai mongod)', () => {
     assert.strictEqual(res.status, 204);
 
     const deleted = await db.getDb().collection('message').findOne({ _id: messageId });
-    assert.strictEqual(deleted, null);
+    assert.ok(deleted);
+    assert.strictEqual(deleted.body, 'Message supprimé');
   });
 
-  it('DELETE /group/:groupId/messages/:id returns 403 when user is not the author', async () => {
+  it('DELETE /group/:groupId/messages/:id allows the group owner to delete any message', async () => {
     const res = await request(directApp)
       .delete(`/group/${groupId}/messages/${messageId}`)
       .set('Authorization', `Bearer ${ownerToken}`);
+
+    assert.strictEqual(res.status, 204);
+
+    const deleted = await db.getDb().collection('message').findOne({ _id: messageId });
+    assert.ok(deleted);
+    assert.strictEqual(deleted.body, 'Message supprimé');
+  });
+
+  it('DELETE /group/:groupId/messages/:id returns 403 when user is not the author, group owner, or admin', async () => {
+    const regularId = new ObjectId('000000000000000000000005');
+    await db.getDb().collection('users').insertOne({
+      _id: regularId,
+      name: 'Regular',
+      firstName: 'User',
+      email: 'regular@exemple.fr',
+      password: 'hashed',
+      role: 'Adhérent',
+      pronoun: 'Il',
+    });
+    await db.getDb().collection('group_member').insertOne({ group: groupId, user: regularId });
+    const regularToken = signAccessToken({ _id: regularId, role: 'Adhérent' }, association);
+
+    const res = await request(directApp)
+      .delete(`/group/${groupId}/messages/${messageId}`)
+      .set('Authorization', `Bearer ${regularToken}`);
 
     assert.strictEqual(res.status, 403);
     assert.strictEqual(res.body.message, "Vous n'êtes pas l'auteur de ce message");
@@ -501,5 +528,22 @@ describe('/group/:groupId/messages (avec un vrai mongod)', () => {
 
     assert.strictEqual(res.status, 403);
     assert.strictEqual(res.body.message, "Vous n'appartenez pas à ce groupe");
+  });
+
+  it('DELETE /group/:groupId/messages/:id propagates error when groupService.isOwner fails (direct router)', async () => {
+    const groupService = require('../controllers/services/groupService');
+    const original = groupService.isOwner;
+    groupService.isOwner = async () => ({ error: 'GROUP_NOT_FOUND' });
+
+    try {
+      const res = await request(directApp)
+        .delete(`/group/${groupId}/messages/${messageId}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+
+      // Controller does not handle GROUP_NOT_FOUND → falls through to 204
+      assert.strictEqual(res.status, 204);
+    } finally {
+      groupService.isOwner = original;
+    }
   });
 });

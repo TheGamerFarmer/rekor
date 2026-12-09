@@ -1,10 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { type Observable } from 'rxjs';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { EvenementService } from '../../services/evenement.service';
-import { getHeureEvenement, type EvenementType } from '../component-evenement/evenements.data';
+import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
+import {
+  getDateEvenement,
+  getHeureEvenement,
+  type Evenement,
+  type EvenementType,
+} from '../component-evenement/evenements.data';
 
 @Component({
   imports: [Banner, Button, ReactiveFormsModule],
@@ -17,6 +23,9 @@ export class ComponentEvenementAdmin {
   private readonly router = inject(Router);
   private readonly evenementService = inject(EvenementService);
   protected readonly isEditing = signal(false);
+  protected readonly isSaving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  private readonly currentEvent = signal<Evenement | null>(null);
   protected readonly eventTypes = [
     'Entraînement',
     'Match amical',
@@ -30,31 +39,41 @@ export class ComponentEvenementAdmin {
     type: ['Entraînement', [Validators.required]],
     date: ['', [Validators.required]],
     time: ['', [Validators.required]],
+    duration: [90, [Validators.required, Validators.min(1)]],
     place: ['', [Validators.required]],
-    group: ['', [Validators.required]],
     description: ['', [Validators.required, Validators.minLength(10)]],
   });
+
+  protected currentEventGroup(): string | null {
+    return this.currentEvent()?.group ?? null;
+  }
 
   /** Initializes the form with the event addressed by the edit route. */
   constructor() {
     const idParam = this.route.snapshot.paramMap.get('id');
-    const id = idParam === null ? null : Number(idParam);
-    const evenement =
-      id !== null && Number.isInteger(id) ? this.evenementService.findById(id) : undefined;
-
-    if (evenement) {
+    if (idParam) {
       this.isEditing.set(true);
-      this.eventForm.patchValue({
-        ...evenement,
-        date: evenement.date.split('T')[0],
-        time: getHeureEvenement(evenement.date),
+      this.evenementService.loadEvent(idParam).subscribe({
+        next: (evenement) => {
+          this.currentEvent.set(evenement);
+          this.eventForm.patchValue({
+            name: evenement.name,
+            type: evenement.type,
+            date: getDateEvenement(evenement.date),
+            time: getHeureEvenement(evenement.date),
+            duration: evenement.duration,
+            place: evenement.place,
+            description: evenement.description,
+          });
+        },
+        error: (error: unknown) => this.error.set(getEventApiErrorMessage(error)),
       });
     }
   }
 
   /** Validates the form and delegates creation or update to the event service. */
   protected save(): void {
-    if (this.eventForm.invalid) {
+    if (this.eventForm.invalid || this.isSaving()) {
       this.eventForm.markAllAsTouched();
       return;
     }
@@ -62,21 +81,33 @@ export class ComponentEvenementAdmin {
     const { date, time, ...values } = this.eventForm.getRawValue();
     const eventValues = {
       ...values,
-      date: `${date}T${time}`,
+      date: `${date}T${time}:00.000Z`,
       type: values.type as EvenementType,
+      group: this.currentEvent()?.group ?? values.name,
     };
     const idParam = this.route.snapshot.paramMap.get('id');
-    const existingId = idParam === null ? null : Number(idParam);
-    if (existingId !== null && Number.isInteger(existingId)) {
-      if (!this.evenementService.findById(existingId)) {
-        void this.router.navigate(['/admin/evenements']);
+    let request: Observable<void>;
+    if (idParam) {
+      if (!this.currentEvent()) {
+        if (!this.error()) {
+          this.error.set('Les informations de cet événement ne sont pas encore disponibles.');
+        }
         return;
       }
-      this.evenementService.update(existingId, eventValues);
+      request = this.evenementService.update(idParam, eventValues);
     } else {
-      this.evenementService.add(eventValues);
+      request = this.evenementService.add(eventValues);
     }
 
-    void this.router.navigate(['/admin/evenements']);
+    this.error.set(null);
+    this.isSaving.set(true);
+    request.subscribe({
+      next: () => void this.router.navigate(['/admin/evenements']),
+      error: (error: unknown) => {
+        this.error.set(getEventApiErrorMessage(error));
+        this.isSaving.set(false);
+      },
+      complete: () => this.isSaving.set(false),
+    });
   }
 }

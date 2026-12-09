@@ -1,8 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ASSOCIATION_NAME } from '../../constants';
-import { ActualiteService } from '../../services/actualite.service';
+import { ActualiteService, getActualiteApiErrorMessage } from '../../services/actualite.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
 
@@ -15,31 +14,29 @@ import { Button } from '../component-button/button';
 export class ComponentActualiteAdmin {
   private readonly router = inject(Router);
   private readonly actualiteService = inject(ActualiteService);
-  protected readonly saveError = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly isSaving = signal(false);
   protected readonly newsForm = new FormBuilder().nonNullable.group({
     titre: ['', [Validators.required, Validators.pattern(/\S/)]],
     summary: ['', [Validators.required, Validators.pattern(/\S/)]],
-    image: ['', [Validators.required, Validators.pattern(/\S/)]],
-    date: ['', Validators.required],
     corps: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
 
   protected save(): void {
-    if (this.newsForm.invalid) {
+    if (this.newsForm.invalid || this.isSaving()) {
       this.newsForm.markAllAsTouched();
       return;
     }
 
-    try {
-      this.actualiteService.add({
-        ...this.newsForm.getRawValue(),
-        association: ASSOCIATION_NAME,
-      });
-    } catch (error) {
-      console.error("Impossible d'enregistrer l'actualité.", error);
-      this.saveError.set(true);
-      return;
-    }
-    void this.router.navigate(['/actualites']);
+    this.saveError.set(null);
+    this.isSaving.set(true);
+    this.actualiteService.add(this.newsForm.getRawValue()).subscribe({
+      next: () => void this.router.navigate(['/actualites']),
+      error: (error: unknown) => {
+        this.saveError.set(getActualiteApiErrorMessage(error));
+        this.isSaving.set(false);
+      },
+      complete: () => this.isSaving.set(false),
+    });
   }
 }

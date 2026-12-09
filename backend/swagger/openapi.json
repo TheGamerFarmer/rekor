@@ -3995,7 +3995,7 @@
         "tags": [
           "Messages"
         ],
-        "summary": "Deletes a message (requires authentication + group membership, must be author or admin)",
+        "summary": "Deletes a message (requires authentication + group membership, must be author, group owner, or admin)",
         "security": [
           {
             "BearerAuth": []
@@ -4048,7 +4048,7 @@
             }
           },
           "403": {
-            "description": "Not a member of the group or not the message author",
+            "description": "Not a member of the group, or not the message author/group owner/admin",
             "content": {
               "application/json": {
                 "schema": {

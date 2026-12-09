@@ -1,16 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { ComponentEvenementDetails } from './component-evenement-details';
 import { EvenementService } from '../../services/evenement.service';
-import { defaultEvenements } from '../component-evenement/evenements.data';
+import { defaultEvenements, type Evenement } from '../component-evenement/evenements.data';
 
 describe('ComponentEvenementDetails', () => {
   let fixture: ComponentFixture<ComponentEvenementDetails>;
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let pendingEvent: Subject<Evenement>;
 
   beforeEach(async () => {
     params = new BehaviorSubject(convertToParamMap({ id: '6' }));
+    pendingEvent = new Subject<Evenement>();
     await TestBed.configureTestingModule({
       imports: [ComponentEvenementDetails],
       providers: [
@@ -21,7 +23,24 @@ describe('ComponentEvenementDetails', () => {
         {
           provide: EvenementService,
           useValue: {
-            findById: (id: number) => defaultEvenements.find((event) => event.id === id),
+            getParticipants: () =>
+              of([
+                { id: 'p1', event: '6', participe: true, user: 'user-1' },
+                { id: 'p2', event: '6', participe: false, user: 'user-2' },
+                { id: 'p3', event: '6', participe: true, user: 'user-3' },
+              ]),
+            loadEvent: (id: string) => {
+              if (id === 'pending') {
+                return pendingEvent;
+              }
+              const event =
+                id === 'offset'
+                  ? { ...defaultEvenements[0], date: '2026-11-13T01:30:00+02:00' }
+                  : defaultEvenements.find((candidate) => String(candidate.id) === id);
+              return event
+                ? of(event)
+                : throwError(() => new Error('Cet événement est introuvable.'));
+            },
           },
         },
       ],
@@ -35,10 +54,14 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
     expect(fixture.nativeElement.textContent).toContain('28/11/2026');
     expect(fixture.nativeElement.textContent).toContain('20:00');
+    expect(fixture.nativeElement.textContent).toContain('Durée : 90 min');
     expect(fixture.nativeElement.textContent).toContain('Gymnase de Grenoble');
     expect(fixture.nativeElement.querySelector('.back-button a')?.getAttribute('href')).toBe(
       '/evenements',
     );
+    expect(fixture.nativeElement.textContent).toContain('2 présent(s) · 1 absent(s)');
+    expect(fixture.nativeElement.textContent).not.toContain('Je participe');
+    expect(fixture.nativeElement.textContent).not.toContain('Je ne participe pas');
   });
 
   it('shows a fallback for an unknown event ID', () => {
@@ -46,13 +69,44 @@ describe('ComponentEvenementDetails', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Événement introuvable');
+    expect(fixture.nativeElement.textContent).toContain('Cet événement est introuvable.');
   });
 
-  it('shows a fallback when the route has no slug parameter', () => {
+  it('displays the UTC date and time for an event with an offset', () => {
+    params.next(convertToParamMap({ id: 'offset' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('12/11/2026');
+    expect(fixture.nativeElement.textContent).toContain('23:30 UTC');
+  });
+
+  it('shows a fallback when the route has no ID parameter', () => {
     params.next(convertToParamMap({}));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Événement introuvable');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Cet événement n’existe pas ou n’est plus disponible.',
+    );
+    expect(fixture.nativeElement.querySelector('a[href="/evenements"]')).not.toBeNull();
+  });
+
+  it('shows the loading state until the event request completes', () => {
+    params.next(convertToParamMap({ id: 'pending' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Chargement de l’événement');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Récupération des informations depuis le serveur.',
+    );
+    expect(fixture.nativeElement.querySelector('a[href="/evenements"]')).toBeNull();
+
+    pendingEvent.next(defaultEvenements[0]);
+    pendingEvent.complete();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(defaultEvenements[0].name);
+    expect(fixture.nativeElement.textContent).not.toContain('Chargement de l’événement');
   });
 
   it('shows a fallback for a non-numeric event ID', () => {

@@ -1,141 +1,167 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { forkJoin, map, Observable, switchMap, tap, finalize } from 'rxjs';
+import { EventsService } from '../api/api/events.service';
+import { GroupsService } from '../api/api/groups.service';
+import { EventInput } from '../api/model/eventInput';
+import type { EventDetails } from '../api/model/eventDetails';
+import type { EventListItem } from '../api/model/eventListItem';
+import type { ParticipantListItem } from '../api/model/participantListItem';
 import {
-  defaultEvenements,
+  getDateTimeEvenement,
   type Evenement,
+  type EvenementType,
 } from '../components/component-evenement/evenements.data';
 
-const EVENTS_STORAGE_KEY = 'rekor-evenements';
+type EventValues = Omit<Evenement, 'id' | 'groupId' | 'participants'>;
+
+const eventTypesToApi: Record<EvenementType, EventInput.TypeEnum> = {
+  Entraînement: EventInput.TypeEnum.Entrainement,
+  'Match amical': EventInput.TypeEnum.MatchAmical,
+  'Match compétitif': EventInput.TypeEnum.MatchComptitif,
+  Réunion: EventInput.TypeEnum.Runion,
+  Autre: EventInput.TypeEnum.Autre,
+};
+
+const eventTypesFromApi: Record<EventListItem['type'], EvenementType> = {
+  Entrainement: 'Entraînement',
+  'Match-amical': 'Match amical',
+  'Match-compétitif': 'Match compétitif',
+  Réunion: 'Réunion',
+  Autre: 'Autre',
+};
 
 @Injectable({ providedIn: 'root' })
 export class EvenementService {
-  private readonly events = signal<Evenement[]>(this.readStoredEvenements());
+  private readonly api = inject(EventsService);
+  private readonly groupsApi = inject(GroupsService);
+  private readonly events = signal<Evenement[]>([]);
   readonly evenements = this.events.asReadonly();
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
-  /** Adds an event, assigns its identifier and persists the new collection. */
-  add(values: Omit<Evenement, 'id'>): void {
-    const evenement: Evenement = {
-      id: this.getNextId(),
-      ...values,
-    };
-    this.updateEvents([...this.events(), evenement]);
+  /** Loads events and resolves their group identifiers to display names. */
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.refresh()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        error: (error: unknown) => this.error.set(getEventApiErrorMessage(error)),
+      });
   }
 
-  /** Updates an existing event without changing its stable identifier or URL. */
-  update(id: number, values: Omit<Evenement, 'id'>): void {
-    const current = this.events().find((evenement) => evenement.id === id);
-    if (!current) {
-      return;
-    }
+  /** Fetches the event list and replaces the local view with the API response. */
+  refresh(): Observable<void> {
+    return forkJoin({
+      events: this.api.listEvents(),
+      groups: this.groupsApi.listGroups(),
+    }).pipe(
+      map(({ events, groups }) =>
+        events.map((event) => {
+          const group = groups.find(({ id }) => id === event.group);
+          return toEvenement(event, group?.name ?? event.group);
+        }),
+      ),
+      tap((events) => {
+        this.events.set(events);
+        this.error.set(null);
+      }),
+      map(() => undefined),
+    );
+  }
 
-    this.updateEvents(
-      this.events().map((evenement) =>
-        evenement.id === id ? { ...current, ...values } : evenement,
+  /** Loads a single event and resolves its group before exposing it to the UI. */
+  loadEvent(id: string): Observable<Evenement> {
+    return this.api.getEvent(id).pipe(
+      switchMap((event) =>
+        this.groupsApi.getGroup(event.group).pipe(map((group) => toEvenement(event, group.name))),
+      ),
+      tap((event) =>
+        this.events.update((events) => [
+          ...events.filter((existing) => String(existing.id) !== event.id),
+          event,
+        ]),
       ),
     );
   }
 
-  /** Removes an event by identifier and persists the collection. */
-  remove(id: number): void {
-    this.updateEvents(this.events().filter((evenement) => evenement.id !== id));
+  /** Creates an event; the backend creates its associated group automatically. */
+  add(values: EventValues): Observable<void> {
+    return this.api
+      .createEvent({
+        date: values.date,
+        duration: values.duration,
+        place: values.place,
+        type: eventTypesToApi[values.type],
+        name: values.name,
+        description: values.description,
+      })
+      .pipe(switchMap(() => this.refresh()));
   }
 
-  /** Finds an event by its route identifier. */
-  findById(id: number): Evenement | undefined {
-    return this.events().find((evenement) => evenement.id === id);
+  /** Updates an event using its existing group identifier. */
+  update(id: string, values: EventValues): Observable<void> {
+    const current = this.findById(id);
+    if (!current?.groupId) {
+      throw new Error('Le groupe associé à cet événement est introuvable.');
+    }
+
+    return this.api
+      .updateEvent(id, {
+        ...(getDateTimeEvenement(values.date).toISOString().slice(0, 16) !==
+        getDateTimeEvenement(current.date).toISOString().slice(0, 16)
+          ? { date: values.date }
+          : {}),
+        duration: values.duration,
+        place: values.place,
+        type: eventTypesToApi[values.type],
+        name: values.name,
+        description: values.description,
+        group: current.groupId,
+      })
+      .pipe(switchMap(() => this.refresh()));
   }
 
-  /** Replaces the signal value and synchronizes browser storage. */
-  private updateEvents(events: Evenement[]): void {
-    this.events.set(events);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
-    }
+  /** Deletes an event and refreshes the displayed list after success. */
+  remove(id: string): Observable<void> {
+    return this.api.deleteEvent(id).pipe(switchMap(() => this.refresh()));
   }
 
-  /** Loads validated events from browser storage, falling back to defaults. */
-  private readStoredEvenements(): Evenement[] {
-    if (typeof localStorage === 'undefined') {
-      return [...defaultEvenements];
-    }
-
-    const stored = localStorage.getItem(EVENTS_STORAGE_KEY);
-    if (!stored) {
-      return [...defaultEvenements];
-    }
-
-    try {
-      const parsed: unknown = JSON.parse(stored);
-      if (!Array.isArray(parsed) || !parsed.every(isEvenement)) {
-        return [...defaultEvenements];
-      }
-
-      const events = parsed.map(normalizeStoredEvenement);
-      localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
-      return events;
-    } catch {
-      return [...defaultEvenements];
-    }
+  /** Retrieves the raw attendance records supplied by the backend. */
+  getParticipants(id: string): Observable<ParticipantListItem[]> {
+    return this.api.listEventParticipants(id);
   }
 
-  /** Calculates the next available numeric event identifier. */
-  private getNextId(): number {
-    return Math.max(0, ...this.events().map(({ id }) => id)) + 1;
+  /** Finds an event by its API identifier. */
+  findById(id: string): Evenement | undefined {
+    return this.events().find((event) => String(event.id) === id);
   }
 }
 
-/** Migrates legacy stored events by moving their old time value into date. */
-function normalizeStoredEvenement(evenement: Evenement): Evenement {
-  const storedEvenement = evenement as Evenement & { time?: unknown };
-  const legacyTime = storedEvenement.time;
-  const date =
-    !evenement.date.includes('T') && typeof legacyTime === 'string'
-      ? `${evenement.date}T${legacyTime}`
-      : evenement.date;
+function toEvenement(event: EventListItem | EventDetails, groupName: string): Evenement {
   return {
-    id: evenement.id,
-    name: evenement.name,
-    type: evenement.type,
-    date,
-    place: evenement.place,
-    description: evenement.description,
-    group: evenement.group,
-    participants: evenement.participants,
+    id: event.id,
+    name: event.name,
+    type: eventTypesFromApi[event.type],
+    date: event.date,
+    duration: event.duration,
+    place: event.place,
+    description: event.description,
+    group: groupName,
+    groupId: event.group,
   };
 }
 
-/** Checks that persisted data has the complete event shape. */
-function isEvenement(value: unknown): value is Evenement {
-  if (!value || typeof value !== 'object') {
-    return false;
+export function getEventApiErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const message = error.error?.message;
+    return typeof message === 'string'
+      ? message
+      : 'Impossible de communiquer avec le serveur des événements.';
   }
 
-  const evenement = value as Record<string, unknown>;
-  const participants = evenement['participants'];
-  return (
-    typeof evenement['id'] === 'number' &&
-    typeof evenement['name'] === 'string' &&
-    typeof evenement['type'] === 'string' &&
-    typeof evenement['date'] === 'string' &&
-    typeof evenement['place'] === 'string' &&
-    typeof evenement['description'] === 'string' &&
-    typeof evenement['group'] === 'string' &&
-    (participants === undefined ||
-      (Array.isArray(participants) && participants.every(isParticipant)))
-  );
-}
-
-/** Checks that a stored participant has a valid identity and attendance status. */
-function isParticipant(value: unknown): boolean {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const participant = value as Record<string, unknown>;
-  return (
-    typeof participant['id'] === 'number' &&
-    typeof participant['name'] === 'string' &&
-    (participant['status'] === 'present' ||
-      participant['status'] === 'absent' ||
-      participant['status'] === 'pending')
-  );
+  return error instanceof Error
+    ? error.message
+    : 'Une erreur inattendue est survenue pendant la gestion des événements.';
 }

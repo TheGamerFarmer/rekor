@@ -7,7 +7,13 @@ import { AuthService } from '../../services/auth.service';
 import { EvenementService } from '../../services/evenement.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { getDateDuJour, getHeureEvenement, getNomGymnase } from './evenements.data';
+import {
+  getDateDuJour,
+  getDateEvenement,
+  getDateTimeEvenement,
+  getHeureEvenement,
+  getNomGymnase,
+} from './evenements.data';
 
 const PAGE_SIZE = 6;
 
@@ -29,6 +35,8 @@ export class ComponentEvenement {
     );
   });
   protected readonly evenements = this.evenementService.evenements;
+  protected readonly loading = this.evenementService.loading;
+  protected readonly loadError = this.evenementService.error;
   protected readonly eventFilter = signal<'past' | 'upcoming'>('upcoming');
   protected readonly currentPage = signal(1);
   private readonly clockTick = toSignal(interval(60_000), { initialValue: 0 });
@@ -37,9 +45,10 @@ export class ComponentEvenement {
     const today = this.getToday();
     const isPast = this.eventFilter() === 'past';
     return this.evenements().filter((evenement) =>
-      isPast ? evenement.date < today : evenement.date >= today,
+      isPast ? getDateEvenement(evenement.date) < today : getDateEvenement(evenement.date) >= today,
     );
   });
+  protected readonly getDateTimeEvenement = getDateTimeEvenement;
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.filteredEvenements().length / PAGE_SIZE)),
   );
@@ -47,6 +56,10 @@ export class ComponentEvenement {
     const start = (Math.min(this.currentPage(), this.pageCount()) - 1) * PAGE_SIZE;
     return this.filteredEvenements().slice(start, start + PAGE_SIZE);
   });
+
+  constructor() {
+    this.evenementService.load();
+  }
 
   /** Changes the active event status filter and resets pagination. */
   protected setFilter(filter: 'past' | 'upcoming'): void {
@@ -69,7 +82,7 @@ export class ComponentEvenement {
     return getHeureEvenement(date);
   }
 
-  /** Returns today's local date in the same format as stored event dates. */
+  /** Returns today's UTC date. */
   private getToday(): string {
     return getDateDuJour();
   }

@@ -547,7 +547,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
     assert.strictEqual(group, null);
   });
 
-  it('DELETE /:id propagates error when message deletion fails during sub-group cleanup', async () => {
+  it('DELETE /:id still succeeds when deleteAllMessagesOfGroup is stubbed during sub-group cleanup', async () => {
     await db.getDb().collection('message').insertOne({
       group: subGroupId,
       body: 'Msg test',
@@ -555,8 +555,8 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
       created_at: new Date(),
     });
 
-    const original = messageService.deleteMessage;
-    messageService.deleteMessage = async () => ({ error: 'MESSAGE_NOT_FOUND' });
+    const original = messageService.deleteAllMessagesOfGroup;
+    messageService.deleteAllMessagesOfGroup = async () => {};
 
     try {
       const res = await request(app)
@@ -566,7 +566,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
       // Error is not matched by controller → falls through to 204
       assert.strictEqual(res.status, 204);
     } finally {
-      messageService.deleteMessage = original;
+      messageService.deleteAllMessagesOfGroup = original;
     }
   });
 
@@ -611,7 +611,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
   });
 
   // ── POST /event/:eventId/group/:id/members/:userId ──────────────────────────
-  // Note: :id is the Group's _id (addMemberToGroup delegates to groupService).
+  // Note: :id is the Group's _id (addUserToGroup delegates to groupService).
 
   it('POST /:id/members/:userId adds a member and returns 201', async () => {
     const res = await request(app)
@@ -662,9 +662,9 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
     assert.strictEqual(res.body.message, 'Groupe introuvable');
   });
 
-  it('POST /:id/members/:userId returns 404 when groupService.addMemberToGroup returns USER_NOT_FOUND', async () => {
-    const original = groupService.addMemberToGroup;
-    groupService.addMemberToGroup = async () => ({ error: 'USER_NOT_FOUND' });
+  it('POST /:id/members/:userId returns 404 when groupService.addUserToGroup returns USER_NOT_FOUND', async () => {
+    const original = groupService.addUserToGroup;
+    groupService.addUserToGroup = async () => ({ error: 'USER_NOT_FOUND' });
 
     try {
       const res = await request(app)
@@ -674,7 +674,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
       assert.strictEqual(res.status, 404);
       assert.strictEqual(res.body.message, 'Utilisateur introuvable');
     } finally {
-      groupService.addMemberToGroup = original;
+      groupService.addUserToGroup = original;
     }
   });
 
@@ -705,7 +705,7 @@ describe('/event/:eventId/group (avec un vrai mongod)', () => {
   });
 
   // ── DELETE /event/:eventId/group/:id/members/:userId ────────────────────────
-  // Note: :id is the Group's _id (deleteMembersHandler calls groupService.removeMemberFromGroup).
+  // Note: :id is the Group's _id (deleteMembersHandler calls groupService.removeUserFromGroup).
 
   it('DELETE /:id/members/:userId removes a member and returns 204', async () => {
     // Add memberId to sub-group first

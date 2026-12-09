@@ -154,7 +154,7 @@ async function registerParticipation(eventId, participate, senderId) {
 
   if (participate) {
     const group = await groupService.getGroupById(event.group);
-    if (group) await groupService.addMemberToGroup(event.group, senderId, group.owner);
+    if (group) await groupService.addUserToGroup(event.group, senderId, group.owner);
   }
 
   return { success: true };
@@ -181,8 +181,8 @@ async function updateParticipation(eventId, participate, senderId) {
 
   const group = await groupService.getGroupById(event.group);
   if (group) {
-    if (participate) await groupService.addMemberToGroup(event.group, senderId, group.owner);
-    else await groupService.removeMemberFromGroup(event.group, senderId, group.owner);
+    if (participate) await groupService.addUserToGroup(event.group, senderId, group.owner);
+    else await groupService.removeUserFromGroup(event.group, senderId, group.owner);
   }
 
   return { success: true };

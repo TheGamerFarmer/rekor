@@ -1,16 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { interval } from 'rxjs';
+import { finalize, forkJoin, interval, map } from 'rxjs';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { EvenementService } from '../../services/evenement.service';
+import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
 import {
   getDateDuJour,
+  getDateEvenement,
+  getDateTimeEvenement,
   getHeureEvenement,
-  type Evenement,
-  type Participant,
-  type ParticipantStatus,
 } from '../component-evenement/evenements.data';
 
 @Component({
@@ -22,26 +21,62 @@ import {
 export class ComponentEvenementsAdmin {
   private readonly evenementService = inject(EvenementService);
   protected readonly evenements = this.evenementService.evenements;
+  protected readonly loading = this.evenementService.loading;
+  protected readonly loadError = this.evenementService.error;
   protected readonly eventFilter = signal<'past' | 'upcoming'>('upcoming');
   private readonly clockTick = toSignal(interval(60_000), { initialValue: 0 });
-  protected readonly participantCategories = [
-    { label: 'Présents', status: 'present' },
-    { label: 'Absents', status: 'absent' },
-    { label: 'En attente', status: 'pending' },
-  ] as const satisfies readonly { label: string; status: ParticipantStatus }[];
+  protected readonly participantCounts = signal<
+    Record<string, { present: number; absent: number }>
+  >({});
+  protected readonly participantsLoading = signal(false);
+  protected readonly participantsError = signal<string | null>(null);
+  protected readonly deleteError = signal<string | null>(null);
 
   protected readonly filteredEvenements = computed(() => {
     this.clockTick();
     const today = this.getToday();
     const isPast = this.eventFilter() === 'past';
     return this.evenements().filter((evenement) =>
-      isPast ? evenement.date < today : evenement.date >= today,
+      isPast ? getDateEvenement(evenement.date) < today : getDateEvenement(evenement.date) >= today,
     );
   });
+  protected readonly getDateTimeEvenement = getDateTimeEvenement;
 
-  /** Returns participants in the requested attendance category. */
-  protected getParticipants(evenement: Evenement, status: ParticipantStatus): Participant[] {
-    return evenement.participants?.filter((participant) => participant.status === status) ?? [];
+  constructor() {
+    effect((onCleanup) => {
+      const events = this.evenements();
+      this.participantCounts.set({});
+      this.participantsError.set(null);
+      if (events.length === 0) {
+        this.participantsLoading.set(false);
+        return;
+      }
+
+      this.participantsLoading.set(true);
+      const subscription = forkJoin(
+        events.map((event) =>
+          this.evenementService.getParticipants(String(event.id)).pipe(
+            map((participants) => ({
+              id: String(event.id),
+              present: participants.filter(({ participe }) => participe).length,
+              absent: participants.filter(({ participe }) => !participe).length,
+            })),
+          ),
+        ),
+      )
+        .pipe(finalize(() => this.participantsLoading.set(false)))
+        .subscribe({
+          next: (counts) =>
+            this.participantCounts.set(
+              Object.fromEntries(
+                counts.map(({ id, present, absent }) => [id, { present, absent }]),
+              ),
+            ),
+          error: (error: unknown) => this.participantsError.set(getEventApiErrorMessage(error)),
+        });
+      onCleanup(() => subscription.unsubscribe());
+    });
+    this.evenementService.load();
   }
 
   /** Returns the hour stored in the event date-time value. */
@@ -54,13 +89,20 @@ export class ComponentEvenementsAdmin {
     this.eventFilter.set(filter);
   }
 
-  /** Returns today's local date in the event storage format. */
+  /** Returns today's UTC date. */
   private getToday(): string {
     return getDateDuJour();
   }
 
   /** Deletes an event through the shared event service. */
-  protected deleteEvenement(id: number): void {
-    this.evenementService.remove(id);
+  protected deleteEvenement(id: string | number): void {
+    this.deleteError.set(null);
+    this.evenementService.remove(String(id)).subscribe({
+      error: (error: unknown) => this.deleteError.set(getEventApiErrorMessage(error)),
+    });
+  }
+
+  protected getParticipantCount(id: string | number, status: 'present' | 'absent'): number {
+    return this.participantCounts()[String(id)]?.[status] ?? 0;
   }
 }

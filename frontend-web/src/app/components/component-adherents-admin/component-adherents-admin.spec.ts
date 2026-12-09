@@ -91,27 +91,77 @@ describe('ComponentAdherentsAdmin', () => {
     ).not.toBeNull();
   });
 
-  it('keeps future registration filters and member actions visible but disabled', () => {
+  it('keeps actions visible without unavailable notices and removes entries after confirmation', () => {
     const fixture = loaded();
     const filters = fixture.nativeElement.querySelectorAll(
       '.registration-filters button',
     ) as NodeListOf<HTMLButtonElement>;
     expect(filters).toHaveLength(4);
     expect(Array.from(filters).every((button) => button.disabled)).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain(
-      'Filtres de suivi des dossiers : bientôt disponibles',
-    );
-
     const actions = fixture.nativeElement.querySelector('.future-actions') as HTMLElement;
-    expect(actions.textContent).toContain('Bientôt disponibles');
     const buttons = actions.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(2);
     expect(Array.from(buttons).every((button) => button.disabled)).toBe(true);
     expect((actions.querySelector('.future-payment') as HTMLFieldSetElement).disabled).toBe(true);
     for (const button of buttons) button.click();
     http.expectNone('/api/users/member');
     http.expectNone('/api/users/member/validate');
     expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
+    expect(fixture.nativeElement.textContent).not.toContain('bientôt disponible');
+    expect(fixture.nativeElement.textContent).not.toContain('pas encore disponible');
+
+    const removeButton = fixture.nativeElement.querySelector(
+      '[aria-label="Retirer Camille Dupont de la liste"]',
+    ) as HTMLButtonElement;
+    expect(removeButton.disabled).toBe(false);
+    expect(removeButton.querySelector('img')?.getAttribute('src')).toBe('/icons/corbeille.png');
+    const editButton = fixture.nativeElement.querySelector(
+      '[aria-label="Modifier Camille Dupont"]',
+    ) as HTMLButtonElement;
+    expect(editButton.querySelector('img')?.getAttribute('src')).toBe('/icons/crayon.png');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    removeButton.click();
+    expect(confirm).toHaveBeenCalledWith(
+      'Retirer Camille Dupont de cette liste ? Le compte ne sera pas supprimé et réapparaîtra à l’actualisation.',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
+    http.expectNone('/api/users/member');
+    confirm.mockRestore();
+  });
+
+  it('removes a member from the current list after confirmation without calling the backend', () => {
+    const fixture = loaded();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    (
+      fixture.nativeElement.querySelector(
+        '[aria-label="Retirer Camille Dupont de la liste"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Camille Dupont a été retiré de la liste. Le compte est toujours actif.',
+    );
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Retirer Camille Dupont de la liste"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Modifier Camille Dupont"]'),
+    ).toBeNull();
+    http.expectNone('/api/users/member');
+
+    fixture.componentInstance['loadMembers']();
+    http.expectOne('/api/users').flush([
+      { id: me.id, name: me.name, firstName: me.firstName, email: me.email },
+      { id: member.id, name: member.name, firstName: member.firstName, email: member.email },
+    ]);
+    http.expectOne('/api/users/roles').flush(roles);
+    http.expectOne('/api/users/me').flush(me);
+    http.expectOne('/api/users/member').flush(member);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
+    confirm.mockRestore();
   });
 
   it('saves the selected backend role and profile only after a successful response', () => {

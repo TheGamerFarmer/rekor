@@ -9,7 +9,7 @@ import type { GuardResult, MaybeAsync } from '@angular/router';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { UserDetails } from '../api/model/userDetails';
 import { AuthService } from './auth.service';
-import { administratorGuard, eventManagementGuard } from './role.guard';
+import { administratorGuard, eventManagementGuard, publicationManagementGuard } from './role.guard';
 import { routes } from '../app.routes';
 
 describe('role guards', () => {
@@ -28,7 +28,8 @@ describe('role guards', () => {
 
   /** Runs a guard inside Angular's injection context and resolves its result. */
   async function runGuard(
-    guard: typeof administratorGuard | typeof eventManagementGuard,
+    guard:
+      typeof administratorGuard | typeof eventManagementGuard | typeof publicationManagementGuard,
   ): Promise<GuardResult> {
     const result = TestBed.runInInjectionContext(() =>
       guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
@@ -56,9 +57,9 @@ describe('role guards', () => {
     expect(authService.loadRole).not.toHaveBeenCalled();
   });
 
-  it('protects the news creation route with the administrator guard', () => {
+  it('protects the news creation route with the publication management guard', () => {
     const route = routes.find(({ path }) => path === 'admin/actualites/nouveau');
-    expect(route?.canActivate).toContain(administratorGuard);
+    expect(route?.canActivate).toContain(publicationManagementGuard);
   });
 
   it.each([
@@ -107,4 +108,23 @@ describe('role guards', () => {
       expect(await runGuard(eventManagementGuard)).toBe(true);
     },
   );
+
+  it.each([UserDetails.RoleEnum.Administrateur, UserDetails.RoleEnum.Entraineur])(
+    'allows %s to manage publications',
+    async (role) => {
+      authService.isAuthenticated.mockReturnValue(true);
+      authService.loadRole.mockReturnValue(of(role));
+
+      expect(await runGuard(publicationManagementGuard)).toBe(true);
+    },
+  );
+
+  it('denies publication management to captains', async () => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.loadRole.mockReturnValue(of(UserDetails.RoleEnum.Capitaine));
+
+    expect(await runGuard(publicationManagementGuard)).toEqual(
+      TestBed.inject(Router).createUrlTree(['/evenements']),
+    );
+  });
 });

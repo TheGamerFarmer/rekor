@@ -13,18 +13,27 @@
       <div class="detail-meta">
         <span
           ><img src="/icons/calendrier.png" alt="" />{{
-            currentEvenement.date | date: 'dd/MM/yyyy'
+            getDateTimeEvenement(currentEvenement.date) | date: 'dd/MM/yyyy' : 'UTC'
           }}</span
         >
         <span
-          ><img src="/icons/horloge.png" alt="" />{{
-            getHeureEvenement(currentEvenement.date)
-          }}</span
+          ><img src="/icons/horloge.png" alt="" />{{ getHeureEvenement(currentEvenement.date) }} UTC
+          · Durée : {{ currentEvenement.duration }} min</span
         >
         <span><img src="/icons/map.png" alt="" />{{ currentEvenement.place }}</span>
         <span><img src="/icons/user.png" alt="" />{{ currentEvenement.group }}</span>
       </div>
     </article>
+    <section class="event-attendance" aria-labelledby="attendance-heading">
+      <h2 id="attendance-heading">Réponses des participants</h2>
+      @if (participantsLoading()) {
+        <p role="status">Chargement des réponses…</p>
+      } @else if (participantsError(); as message) {
+        <p role="alert">{{ message }}</p>
+      } @else {
+        <p>{{ presentCount() }} présent(s) · {{ absentCount() }} absent(s)</p>
+      }
+    </section>
     <app-button
       class="back-button"
       variant="secondary"
@@ -35,10 +44,17 @@
 } @else {
   <app-component-banner
     image="/images/volley4.jpg"
-    title="Événement introuvable"
-    subtitle="Cet événement n'existe pas ou n'est plus disponible."
+    [title]="loading() ? 'Chargement de l’événement' : 'Événement introuvable'"
+    [subtitle]="
+      loadError() ??
+      (loading()
+        ? 'Récupération des informations depuis le serveur.'
+        : 'Cet événement n’existe pas ou n’est plus disponible.')
+    "
   />
   <main class="event-detail not-found">
-    <app-button variant="primary" href="/evenements" text="Voir tous les événements"></app-button>
+    @if (!loading()) {
+      <app-button variant="primary" href="/evenements" text="Voir tous les événements"></app-button>
+    }
   </main>
 }
