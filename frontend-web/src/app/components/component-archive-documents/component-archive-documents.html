@@ -53,7 +53,7 @@
       @for (docCour of docsDiversModel(); track docCour.id) {
         <article class="document document-divers">
           <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDay() }}</strong>
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
             <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
           </div>
           <h3 class="titre-doc">{{ docCour.titre }}</h3>

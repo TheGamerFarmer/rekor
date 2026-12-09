@@ -23,19 +23,21 @@ export class ComponentArchiveDocuments {
   ngOnInit() {
     this.mockDocumentService.getDocuments().subscribe((documents) => {
       this.documentsModel.set(documents);
-    });
-    for (const docCour of this.documentsModel()) {
-      if (docCour.type === 'Résultat') {
-        this.docsResultatModel.update((docsResultat) => [...docsResultat, docCour]);
-      } else if (docCour.type === 'Réunion') {
-        this.docsReunionModel.update((docsReunion) => [...docsReunion, docCour]);
-      } else {
-        this.docsDiversModel.update((docsDivers) => [...docsDivers, docCour]);
+
+      for (const docCour of documents) {
+        if (docCour.type === 'Résultat') {
+          this.docsResultatModel.update((docs) => [...docs, docCour]);
+        } else if (docCour.type === 'Réunion') {
+          this.docsReunionModel.update((docs) => [...docs, docCour]);
+        } else {
+          this.docsDiversModel.update((docs) => [...docs, docCour]);
+        }
+
+        this.monthPerDocumentsModel.update((docsMonth) => ({
+          ...docsMonth,
+          [docCour.id]: this.dateService.monthToShorter(docCour.upload_date.getMonth()),
+        }));
       }
-      this.monthPerDocumentsModel.update((docsMonth) => ({
-        ...docsMonth,
-        [docCour.id]: this.dateService.monthToShorter(docCour.upload_date.getMonth()),
-      }));
-    }
+    });
   }
 }
