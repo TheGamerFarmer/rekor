@@ -19,7 +19,7 @@ services:
   frontend-web:
     image: ghcr.io/thegamerfarmer/rekor/frontend-web:latest
     ports:
-      - "8080:80"
+      - "${PORT_PROD}:80"
     depends_on:
       backend:
         condition: service_healthy

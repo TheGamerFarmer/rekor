@@ -16,7 +16,7 @@ class EventsApi {
 
   final ApiClient apiClient;
 
-  /// Creates a new event with an auto-created group (requires Entraineur role or above)
+  /// Creates a new event with an auto-created group (requires Capitaine role or above)
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -49,7 +49,7 @@ class EventsApi {
     );
   }
 
-  /// Creates a new event with an auto-created group (requires Entraineur role or above)
+  /// Creates a new event with an auto-created group (requires Capitaine role or above)
   ///
   /// Parameters:
   ///
@@ -61,7 +61,7 @@ class EventsApi {
     }
   }
 
-  /// Deletes an event and its group (requires Entraineur role or above, must be group owner)
+  /// Deletes an event and its group (requires Capitaine role or above, must be group owner)
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -95,7 +95,7 @@ class EventsApi {
     );
   }
 
-  /// Deletes an event and its group (requires Entraineur role or above, must be group owner)
+  /// Deletes an event and its group (requires Capitaine role or above, must be group owner)
   ///
   /// Parameters:
   ///
@@ -316,7 +316,7 @@ class EventsApi {
     }
   }
 
-  /// Partially updates an event (requires Entraineur role or above)
+  /// Partially updates an event (requires Capitaine role or above)
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -352,7 +352,7 @@ class EventsApi {
     );
   }
 
-  /// Partially updates an event (requires Entraineur role or above)
+  /// Partially updates an event (requires Capitaine role or above)
   ///
   /// Parameters:
   ///

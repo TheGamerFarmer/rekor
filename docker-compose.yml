@@ -15,13 +15,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:3000:3000"
 
   frontend-web:
     build: ./frontend-web
     ports:
-      - "8081:80"
+      - "${PORT_DEV}:80"
     depends_on:
       backend:
         condition: service_healthy
