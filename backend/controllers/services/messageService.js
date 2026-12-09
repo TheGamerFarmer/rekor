@@ -77,25 +77,45 @@ async function updateMessage(groupId, id, userId, body) {
 }
 
 /**
- * Deletes a message. Only the author or an administrator can delete it.
+ * Soft-deletes a message by replacing its body with "Message supprimé".
+ * The message author, the group owner, or an administrator can perform this action.
  * @param {string} groupId - Group ObjectId.
  * @param {string} id - Message ObjectId.
  * @param {string} senderId - ObjectId of the requesting user.
  * @returns {Promise<{success: boolean}|{error: string}>}
- *   Possible errors: MESSAGE_NOT_FOUND, USER_NOT_OWNER.
+ *   Possible errors: GROUP_NOT_FOUND, MESSAGE_NOT_FOUND, USER_NOT_OWNER.
  */
 async function deleteMessage(groupId, id, senderId) {
-  const isOwnerResult = await isOwner(groupId, id, senderId);
-  if (isOwnerResult.error) return { error: isOwnerResult.error };
+  const groupService = require('./groupService');
+
+  const isGroupOwnerResult = await groupService.isOwner(groupId, senderId);
+  if (isGroupOwnerResult.error) return { error: isGroupOwnerResult.error };
+
+  const isMessageOwnerResult = await isOwner(groupId, id, senderId);
+  if (isMessageOwnerResult.error) return { error: isMessageOwnerResult.error };
 
   const user = await User.findOne({ _id: { $eq: senderId } });
 
-  if (!isOwnerResult.isOwner && user.role.toString() !== USER_ROLE.ADMINISTRATEUR.toString())
+  if (
+    !isMessageOwnerResult.isOwner &&
+    !isGroupOwnerResult.isOwner &&
+    user.role.toString() !== USER_ROLE.ADMINISTRATEUR.toString()
+  )
     return { error: 'USER_NOT_OWNER' };
 
-  await Message.deleteOne({ _id: id });
+  await Message.updateOne({ _id: { $eq: id } }, { body: 'Message supprimé' });
 
   return { success: true };
+}
+
+/**
+ * Hard-deletes all messages belonging to a group.
+ * Used during group deletion cleanup.
+ * @param {string} groupId - Group ObjectId.
+ * @returns {Promise<void>}
+ */
+async function deleteAllMessagesOfGroup(groupId) {
+  await Message.deleteMany({ group: { $eq: groupId } });
 }
 
 module.exports = {
@@ -104,4 +124,5 @@ module.exports = {
   createMessage,
   updateMessage,
   deleteMessage,
+  deleteAllMessagesOfGroup,
 };

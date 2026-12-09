@@ -4,8 +4,6 @@ const { rateLimit } = require('express-rate-limit');
 const User = require('../db/models/user');
 const RefreshToken = require('../db/models/refresh-token');
 const Participant = require('../db/models/participant');
-const GroupMember = require('../db/models/group_member');
-const Group = require('../db/models/group');
 const Registration = require('../db/models/registration');
 const { wrapAsync, toPublicUser, toEssentialPublicUser, isValidId } = require('./services/shared');
 const { authenticate, authorize } = require('./services/auth-middleware');
@@ -126,12 +124,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
       await User.deleteOne({ _id: user._id });
       await RefreshToken.deleteMany({ userId: user._id });
 
-      await GroupMember.deleteMany({ user: user });
-      const groups = await Group.find({ owner: user });
-
-      for (const group of groups) {
-        await groupService.changeOwnerFromGroup(group._id);
-      }
+      await groupService.removeUserFromAllGroups(user._id);
 
       await Participant.deleteMany({ created_by: user._id });
       await Registration.deleteMany({ created_by: user._id });

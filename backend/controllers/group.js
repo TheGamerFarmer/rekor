@@ -74,7 +74,7 @@ const deleteMembersHandler = wrapAsync(async (req, res) => {
         "Vous ne pouvez pas retirer quelqu'un du groupe principale d'un évènement, il doit se désinscrire pour cela.",
     });
 
-  const result = await groupService.removeMemberFromGroup(
+  const result = await groupService.removeUserFromGroup(
     req.params.id,
     req.params.userId,
     req.auth.sub,
@@ -238,7 +238,7 @@ function createGroupsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       if (!isValidObjectId(req.params.userId))
         return res.status(400).json({ message: "Identifiant d'utilisateur invalide" });
 
-      const result = await groupService.addMemberToGroup(
+      const result = await groupService.addUserToGroup(
         req.params.id,
         req.params.userId,
         req.auth.sub,

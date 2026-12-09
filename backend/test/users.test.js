@@ -640,6 +640,7 @@ describe('/users (avec un vrai mongod)', () => {
     await GroupMember.deleteMany({});
 
     const group = await Group.create({ name: 'Équipe Ada', owner: adaId });
+    await GroupMember.create({ group: group._id, user: adaId });
     await GroupMember.create({ group: group._id, user: alanId });
 
     const res = await request(app).delete('/users/me').set('Authorization', `Bearer ${adaToken}`);
@@ -659,6 +660,7 @@ describe('/users (avec un vrai mongod)', () => {
     await GroupMember.deleteMany({});
 
     const group = await Group.create({ name: 'Équipe solo', owner: adaId });
+    await GroupMember.create({ group: group._id, user: adaId });
 
     const res = await request(app).delete('/users/me').set('Authorization', `Bearer ${adaToken}`);
     assert.strictEqual(res.status, 204);
