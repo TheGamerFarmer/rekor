@@ -8,6 +8,6 @@ const medicalCertificateSchema = new Schema(
   { collection: 'medical_certificate', versionKey: false },
 );
 
-medicalCertificateSchema.index({ fileName: 1 }, { unique: true });
+medicalCertificateSchema.index({ document: 1 }, { unique: true });
 
 module.exports = model('MedicalCertificate', medicalCertificateSchema);

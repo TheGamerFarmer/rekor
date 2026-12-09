@@ -14,6 +14,7 @@ const documentSchema = new Schema(
   { collection: 'document', versionKey: false },
 );
 
-documentSchema.index({ fileName: 1, filePath: 1 }, { unique: true });
+documentSchema.index({ fileName: 1 }, { unique: true });
+documentSchema.index({ filePath: 1 }, { unique: true });
 
 module.exports = model('Document', documentSchema);
