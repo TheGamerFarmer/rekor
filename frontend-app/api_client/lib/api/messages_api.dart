@@ -66,7 +66,7 @@ class MessagesApi {
     }
   }
 
-  /// Deletes a message (requires authentication + group membership, must be author or admin)
+  /// Deletes a message (requires authentication + group membership, must be author, group owner, or admin)
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -103,7 +103,7 @@ class MessagesApi {
     );
   }
 
-  /// Deletes a message (requires authentication + group membership, must be author or admin)
+  /// Deletes a message (requires authentication + group membership, must be author, group owner, or admin)
   ///
   /// Parameters:
   ///
