@@ -277,18 +277,19 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
                   const SizedBox(height: 8),
 
                   // Ligne "Ajouter des personnes"
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      backgroundColor: _jaune,
-                      child: Icon(Icons.person_add, color: Colors.black),
+                  if (_estProprietaire)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: _jaune,
+                        child: Icon(Icons.person_add, color: Colors.black),
+                      ),
+                      title: const Text(
+                        'Ajouter des personnes',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      onTap: _ajouterPersonnes,
                     ),
-                    title: const Text(
-                      'Ajouter des personnes',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    onTap: _ajouterPersonnes,
-                  ),
 
                   if (participants.isEmpty)
                     const Padding(

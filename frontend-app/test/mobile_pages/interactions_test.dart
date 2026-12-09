@@ -549,6 +549,7 @@ void main() {
       expect(find.text('Participants (1)'), findsOneWidget);
       expect(find.text('Léa Martin'), findsOneWidget);
       expect(find.text('Créé le 01/01/2026'), findsOneWidget);
+      expect(find.text('Ajouter des personnes'), findsNothing);
       expect(find.byIcon(Icons.person_remove), findsNothing);
       expect(find.text('Quitter le groupe'), findsOneWidget);
 
@@ -611,7 +612,7 @@ void main() {
       final groupe = Groupe(
         id: '6955b9000000000000000000',
         nom: 'Aigles',
-        proprietaireId: 'owner',
+        proprietaireId: '1',
         participantIds: const {'1'},
       );
 
