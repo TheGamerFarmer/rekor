@@ -19,8 +19,8 @@ void main() {
                 context: context,
                 builder: (_) => const CreerGroupeDialog(
                   utilisateurs: [
-                    Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-                    Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+                    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+                    Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
                   ],
                   groupeExiste: _aucunGroupe,
                 ),
