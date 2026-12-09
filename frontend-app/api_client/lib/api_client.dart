@@ -213,6 +213,8 @@ class ApiClient {
           return LoginInput.fromJson(value);
         case 'LoginResponse':
           return LoginResponse.fromJson(value);
+        case 'MedicalCertificate':
+          return MedicalCertificate.fromJson(value);
         case 'MessageDetails':
           return MessageDetails.fromJson(value);
         case 'MessageInput':

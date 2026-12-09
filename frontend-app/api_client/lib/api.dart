@@ -52,6 +52,7 @@ part 'model/group_patch_input.dart';
 part 'model/health_response.dart';
 part 'model/login_input.dart';
 part 'model/login_response.dart';
+part 'model/medical_certificate.dart';
 part 'model/message_details.dart';
 part 'model/message_input.dart';
 part 'model/participant_list_item.dart';

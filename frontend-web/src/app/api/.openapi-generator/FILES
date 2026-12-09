@@ -27,6 +27,7 @@ model/groupPatchInput.ts
 model/healthResponse.ts
 model/loginInput.ts
 model/loginResponse.ts
+model/medicalCertificate.ts
 model/messageDetails.ts
 model/messageInput.ts
 model/models.ts

@@ -61,6 +61,52 @@ class UsersApi {
     }
   }
 
+  /// Supprime un certificat médical du compte authentifié
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] certificateId (required):
+  Future<Response> deleteMyMedicalCertificateWithHttpInfo(String certificateId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/users/me/certificate/{certificate_id}'
+      .replaceAll('{certificate_id}', certificateId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Supprime un certificat médical du compte authentifié
+  ///
+  /// Parameters:
+  ///
+  /// * [String] certificateId (required):
+  Future<void> deleteMyMedicalCertificate(String certificateId, { Future<void>? abortTrigger, }) async {
+    final response = await deleteMyMedicalCertificateWithHttpInfo(certificateId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Supprime le compte authentifié
   ///
   /// Supprime le compte, les refresh tokens, les appartenances aux groupes, les participations aux événements et transfère la propriété des groupes.
@@ -100,6 +146,119 @@ class UsersApi {
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+  }
+
+  /// Télécharge un certificat médical du compte authentifié
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] certificateId (required):
+  Future<Response> downloadMyMedicalCertificateWithHttpInfo(String certificateId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/users/me/certificate/{certificate_id}'
+      .replaceAll('{certificate_id}', certificateId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Télécharge un certificat médical du compte authentifié
+  ///
+  /// Parameters:
+  ///
+  /// * [String] certificateId (required):
+  Future<MultipartFile?> downloadMyMedicalCertificate(String certificateId, { Future<void>? abortTrigger, }) async {
+    final response = await downloadMyMedicalCertificateWithHttpInfo(certificateId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
+  }
+
+  /// Télécharge le certificat médical d’un utilisateur
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [String] certificateId (required):
+  Future<Response> downloadUserMedicalCertificateWithHttpInfo(String id, String certificateId, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/users/{id}/certificate/{certificate_id}'
+      .replaceAll('{id}', id)
+      .replaceAll('{certificate_id}', certificateId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Télécharge le certificat médical d’un utilisateur
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [String] certificateId (required):
+  Future<MultipartFile?> downloadUserMedicalCertificate(String id, String certificateId, { Future<void>? abortTrigger, }) async {
+    final response = await downloadUserMedicalCertificateWithHttpInfo(id, certificateId, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'MultipartFile',) as MultipartFile;
+    
+    }
+    return null;
   }
 
   /// Récupère le profil de l’utilisateur authentifié
@@ -197,6 +356,54 @@ class UsersApi {
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'UserDetails',) as UserDetails;
     
+    }
+    return null;
+  }
+
+  /// Liste les certificats médicaux du compte authentifié
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> listMyMedicalCertificatesWithHttpInfo({ Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/users/me/certificate';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Liste les certificats médicaux du compte authentifié
+  Future<List<MedicalCertificate>?> listMyMedicalCertificates({ Future<void>? abortTrigger, }) async {
+    final response = await listMyMedicalCertificatesWithHttpInfo(abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<MedicalCertificate>') as List)
+        .cast<MedicalCertificate>()
+        .toList(growable: false);
+
     }
     return null;
   }
@@ -387,6 +594,69 @@ class UsersApi {
   /// * [AdminUpdateProfileInput] adminUpdateProfileInput (required):
   Future<void> updateUser(String id, AdminUpdateProfileInput adminUpdateProfileInput, { Future<void>? abortTrigger, }) async {
     final response = await updateUserWithHttpInfo(id, adminUpdateProfileInput, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Ajoute un certificat médical au compte authentifié
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [MultipartFile] file (required):
+  ///
+  /// * [String] certificateDate (required):
+  Future<Response> uploadMyMedicalCertificateWithHttpInfo(MultipartFile file, String certificateDate, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/users/me/certificate';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['multipart/form-data'];
+
+    bool hasFields = false;
+    final mp = MultipartRequest('POST', Uri.parse(path));
+    if (file != null) {
+      hasFields = true;
+      mp.fields[r'file'] = file.field;
+      mp.files.add(file);
+    }
+    if (certificateDate != null) {
+      hasFields = true;
+      mp.fields[r'certificateDate'] = parameterToString(certificateDate);
+    }
+    if (hasFields) {
+      postBody = mp;
+    }
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Ajoute un certificat médical au compte authentifié
+  ///
+  /// Parameters:
+  ///
+  /// * [MultipartFile] file (required):
+  ///
+  /// * [String] certificateDate (required):
+  Future<void> uploadMyMedicalCertificate(MultipartFile file, String certificateDate, { Future<void>? abortTrigger, }) async {
+    final response = await uploadMyMedicalCertificateWithHttpInfo(file, certificateDate, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
