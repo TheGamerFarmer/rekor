@@ -116,6 +116,10 @@ class _EvenementCardState extends State<EvenementCard> {
                         ),
                       ),
                       const SizedBox(height: 10),
+                      if (widget.dateTime == null) ...[
+                        _ligne(Icons.event, widget.date),
+                        const SizedBox(height: 4),
+                      ],
                       _ligne(Icons.schedule, widget.horaire),
                       const SizedBox(height: 4),
                       _ligne(Icons.location_on, widget.lieu),

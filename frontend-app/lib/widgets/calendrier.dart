@@ -4,15 +4,15 @@ class Calendrier extends StatefulWidget {
   const Calendrier({
     super.key,
     this.matchs = const {},
-    this.entrainements = const {}, // NOUVEAU
+    this.entrainements = const {},
+    this.onJourTape, // NOUVEAU
   });
 
-  /// Jours de match, affichés en jaune
   final Set<DateTime> matchs;
-
-  /// NOUVEAU : jours d'entraînement (ou autres évènements), affichés en bleu
   final Set<DateTime> entrainements;
 
+  /// NOUVEAU : appelé quand on touche un jour qui a un évènement
+  final void Function(DateTime jour)? onJourTape;
   @override
   State<Calendrier> createState() => _CalendrierState();
 }
@@ -175,25 +175,32 @@ class _CalendrierState extends State<Calendrier> {
     final estEntrainement =
         dansMois && !estMatch && widget.entrainements.contains(jourSeul);
 
+    final aEvenement = estMatch || estEntrainement;
+
     return Center(
-      child: Container(
-        width: estMatch ? _tailleRond : _taille,
-        height: estMatch ? _tailleRond : _taille,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: estMatch ? _jaune : (estEntrainement ? _bleu : null),
-          shape: estMatch ? BoxShape.circle : BoxShape.rectangle,
-          // MODIFIÉ : chaque jour d'entraînement est une pastille arrondie
-          borderRadius: estMatch
-              ? null
-              : BorderRadius.circular(estEntrainement ? _taille / 2 : 0),
-        ),
-        child: Text(
-          '${jour.day}',
-          style: TextStyle(
-            color: estMatch
-                ? Colors.black
-                : (dansMois ? Colors.white : Colors.white70),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: aEvenement && widget.onJourTape != null
+            ? () => widget.onJourTape!(jourSeul)
+            : null,
+        child: Container(
+          width: estMatch ? _tailleRond : _taille,
+          height: estMatch ? _tailleRond : _taille,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: estMatch ? _jaune : (estEntrainement ? _bleu : null),
+            shape: estMatch ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: estMatch
+                ? null
+                : BorderRadius.circular(estEntrainement ? _taille / 2 : 0),
+          ),
+          child: Text(
+            '${jour.day}',
+            style: TextStyle(
+              color: estMatch
+                  ? Colors.black
+                  : (dansMois ? Colors.white : Colors.white70),
+            ),
           ),
         ),
       ),

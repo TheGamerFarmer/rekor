@@ -32,6 +32,93 @@ class _MyHomePageState extends State<MyHomePage> {
 
   bool _estMatch(Evenement e) => e.type.toLowerCase().contains('match');
 
+  void _afficherJour(DateTime jour, List<Evenement> evts) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: const Color(0xFF1C1C1E),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int i = 0; i < evts.length; i++) ...[
+                  if (i > 0) const Divider(height: 28, color: Colors.white24),
+                  _detailEvenement(evts[i]),
+                ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text(
+                      'Fermer',
+                      style: TextStyle(color: _jaune),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailEvenement(Evenement e) {
+    final couleur = _estMatch(e) ? _jaune : _bleu;
+
+    Widget ligne(IconData icone, String texte) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(icone, size: 16, color: Colors.white70),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(texte, style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: couleur,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            e.type.replaceAll('-', ' ').toUpperCase(),
+            style: TextStyle(
+              color: _estMatch(e) ? Colors.black : Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          e.nom,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        ligne(Icons.event, e.date),
+        ligne(Icons.schedule, '${e.heureDebut} - ${e.heureFin}'),
+        ligne(Icons.location_on, e.lieu),
+        if (e.description.isNotEmpty) ligne(Icons.notes, e.description),
+      ],
+    );
+  }
+
   DateTime _jourSeul(Evenement e) =>
       DateTime(e.dateTime.year, e.dateTime.month, e.dateTime.day);
 
@@ -93,7 +180,16 @@ class _MyHomePageState extends State<MyHomePage> {
 
                 return Column(
                   children: [
-                    Calendrier(matchs: matchs, entrainements: autres),
+                    Calendrier(
+                      matchs: matchs,
+                      entrainements: autres,
+                      onJourTape: (jour) => _afficherJour(
+                        jour,
+                        mesEvenements
+                            .where((e) => _jourSeul(e) == jour)
+                            .toList(),
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     const Text(
                       'PROCHAINS ÉVÈNEMENTS',
