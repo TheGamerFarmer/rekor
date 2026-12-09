@@ -7,7 +7,11 @@ import { EventInput } from '../api/model/eventInput';
 import type { EventDetails } from '../api/model/eventDetails';
 import type { EventListItem } from '../api/model/eventListItem';
 import type { ParticipantListItem } from '../api/model/participantListItem';
-import type { Evenement, EvenementType } from '../components/component-evenement/evenements.data';
+import {
+  getDateTimeEvenement,
+  type Evenement,
+  type EvenementType,
+} from '../components/component-evenement/evenements.data';
 
 type EventValues = Omit<Evenement, 'id' | 'groupId' | 'participants'>;
 
@@ -105,7 +109,10 @@ export class EvenementService {
 
     return this.api
       .updateEvent(id, {
-        ...(values.date.slice(0, 16) !== current.date.slice(0, 16) ? { date: values.date } : {}),
+        ...(getDateTimeEvenement(values.date).toISOString().slice(0, 16) !==
+        getDateTimeEvenement(current.date).toISOString().slice(0, 16)
+          ? { date: values.date }
+          : {}),
         duration: values.duration,
         place: values.place,
         type: eventTypesToApi[values.type],

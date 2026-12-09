@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of, startWith, switchMap } from 'rxjs';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { getHeureEvenement } from '../component-evenement/evenements.data';
+import { getDateTimeEvenement, getHeureEvenement } from '../component-evenement/evenements.data';
 import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
 
 @Component({
@@ -19,6 +19,7 @@ export class ComponentEvenementDetails {
   private readonly evenementService = inject(EvenementService);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly getDateTimeEvenement = getDateTimeEvenement;
 
   /** Loads the event identified by the route's MongoDB identifier. */
   protected readonly evenement = toSignal(

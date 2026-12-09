@@ -1,7 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ComponentEvenement } from './component-evenement';
-import { defaultEvenements, getDateDuJour, getHeureEvenement } from './evenements.data';
+import {
+  defaultEvenements,
+  getDateDuJour,
+  getDateEvenement,
+  getHeureEvenement,
+} from './evenements.data';
 import { createTestEvenements, dateRelativeToToday } from './evenements.test-data';
 import { EvenementService } from '../../services/evenement.service';
 import { AuthService } from '../../services/auth.service';
@@ -38,18 +43,21 @@ describe('ComponentEvenement', () => {
   it.each([
     ['2026-11-13T08:30:00', '08:30'],
     ['2026-11-13 08:30:00', '08:30'],
+    ['2026-11-13T01:30:00+02:00', '23:30'],
+    ['2026-11-13T23:30:00-02:00', '01:30'],
     ['2026-11-13', ''],
   ])('extracts the hour from %s', (date, expectedHour) => {
     expect(getHeureEvenement(date)).toBe(expectedHour);
   });
 
   it('formats the current date for event filtering', () => {
-    const now = new Date();
-    const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate(),
-    ).padStart(2, '0')}`;
+    expect(getDateDuJour()).toBe(new Date().toISOString().slice(0, 10));
+  });
 
-    expect(getDateDuJour()).toBe(expected);
+  it('uses the UTC date when an offset crosses midnight', () => {
+    expect(getDateEvenement('2026-11-13T01:30:00+02:00')).toBe('2026-11-12');
+    expect(getDateEvenement('2026-11-13T23:30:00-02:00')).toBe('2026-11-14');
+    expect(() => getDateEvenement('invalid')).toThrow();
   });
 
   it('renders upcoming events by default', () => {
@@ -96,6 +104,31 @@ describe('ComponentEvenement', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
+  });
+
+  it('filters by UTC calendar day when offsets cross midnight', () => {
+    events.set([
+      {
+        ...defaultEvenements[0],
+        name: 'Jour précédent',
+        date: `${dateRelativeToToday(0)}T00:30:00+02:00`,
+      },
+      {
+        ...defaultEvenements[1],
+        name: 'Jour courant',
+        date: `${dateRelativeToToday(-1)}T23:30:00-02:00`,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Jour courant');
+    expect(fixture.nativeElement.textContent).toContain('01:30 UTC');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour précédent');
+
+    fixture.nativeElement.querySelectorAll('.event-filters button')[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Jour précédent');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour courant');
   });
 
   it('links each event to its detail page', () => {
@@ -151,5 +184,14 @@ describe('ComponentEvenement', () => {
 
   it('displays the event hour from the date field', () => {
     expect(fixture.nativeElement.textContent).toContain('20:00');
+  });
+
+  it('displays the duration of each event', () => {
+    events.set([{ ...defaultEvenements[0], date: '2999-01-01T20:00', duration: 75 }]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-meta').textContent).toContain(
+      'Durée : 75 min',
+    );
   });
 });

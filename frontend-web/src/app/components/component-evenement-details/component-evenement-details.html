@@ -13,12 +13,12 @@
       <div class="detail-meta">
         <span
           ><img src="/icons/calendrier.png" alt="" />{{
-            currentEvenement.date | date: 'dd/MM/yyyy'
+            getDateTimeEvenement(currentEvenement.date) | date: 'dd/MM/yyyy' : 'UTC'
           }}</span
         >
         <span
-          ><img src="/icons/horloge.png" alt="" />{{ getHeureEvenement(currentEvenement.date) }} ·
-          {{ currentEvenement.duration }} min</span
+          ><img src="/icons/horloge.png" alt="" />{{ getHeureEvenement(currentEvenement.date) }} UTC
+          · Durée : {{ currentEvenement.duration }} min</span
         >
         <span><img src="/icons/map.png" alt="" />{{ currentEvenement.place }}</span>
         <span><img src="/icons/user.png" alt="" />{{ currentEvenement.group }}</span>

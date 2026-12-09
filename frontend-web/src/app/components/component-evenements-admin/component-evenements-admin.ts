@@ -7,6 +7,8 @@ import { Button } from '../component-button/button';
 import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
 import {
   getDateDuJour,
+  getDateEvenement,
+  getDateTimeEvenement,
   getHeureEvenement,
   type Evenement,
 } from '../component-evenement/evenements.data';
@@ -36,9 +38,10 @@ export class ComponentEvenementsAdmin {
     const today = this.getToday();
     const isPast = this.eventFilter() === 'past';
     return this.evenements().filter((evenement) =>
-      isPast ? evenement.date < today : evenement.date >= today,
+      isPast ? getDateEvenement(evenement.date) < today : getDateEvenement(evenement.date) >= today,
     );
   });
+  protected readonly getDateTimeEvenement = getDateTimeEvenement;
 
   constructor() {
     effect((onCleanup) => {
@@ -87,7 +90,7 @@ export class ComponentEvenementsAdmin {
     this.eventFilter.set(filter);
   }
 
-  /** Returns today's local date in the event storage format. */
+  /** Returns today's UTC date. */
   private getToday(): string {
     return getDateDuJour();
   }

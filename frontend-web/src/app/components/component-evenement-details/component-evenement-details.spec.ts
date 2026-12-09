@@ -22,7 +22,10 @@ describe('ComponentEvenementDetails', () => {
           provide: EvenementService,
           useValue: {
             loadEvent: (id: string) => {
-              const event = defaultEvenements.find((candidate) => String(candidate.id) === id);
+              const event =
+                id === 'offset'
+                  ? { ...defaultEvenements[0], date: '2026-11-13T01:30:00+02:00' }
+                  : defaultEvenements.find((candidate) => String(candidate.id) === id);
               return event
                 ? of(event)
                 : throwError(() => new Error('Cet événement est introuvable.'));
@@ -40,6 +43,7 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
     expect(fixture.nativeElement.textContent).toContain('28/11/2026');
     expect(fixture.nativeElement.textContent).toContain('20:00');
+    expect(fixture.nativeElement.textContent).toContain('Durée : 90 min');
     expect(fixture.nativeElement.textContent).toContain('Gymnase de Grenoble');
     expect(fixture.nativeElement.querySelector('.back-button a')?.getAttribute('href')).toBe(
       '/evenements',
@@ -51,6 +55,14 @@ describe('ComponentEvenementDetails', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Événement introuvable');
+  });
+
+  it('displays the UTC date and time for an event with an offset', () => {
+    params.next(convertToParamMap({ id: 'offset' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('12/11/2026');
+    expect(fixture.nativeElement.textContent).toContain('23:30 UTC');
   });
 
   it('shows a fallback when the route has no slug parameter', () => {

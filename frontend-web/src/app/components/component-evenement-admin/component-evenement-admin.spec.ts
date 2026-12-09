@@ -55,7 +55,9 @@ describe('ComponentEvenementAdmin', () => {
     fixture.nativeElement.querySelector('button[type="submit"]').click();
 
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ name: 'Nouveau match' }));
-    expect(add.mock.calls[0][0]).toEqual(expect.objectContaining({ date: '2026-12-12T18:00' }));
+    expect(add.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ date: '2026-12-12T18:00:00.000Z' }),
+    );
     expect(add.mock.calls[0][0]).toEqual(
       expect.objectContaining({ duration: 90, group: 'Nouveau match' }),
     );
@@ -63,7 +65,7 @@ describe('ComponentEvenementAdmin', () => {
   });
 
   it('loads an existing event for editing', async () => {
-    const event = defaultEvenements[0];
+    const event = { ...defaultEvenements[0], date: '2026-10-11T00:30:00+02:00' };
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [ComponentEvenementAdmin],
@@ -85,11 +87,11 @@ describe('ComponentEvenementAdmin', () => {
 
     expect(fixture.componentInstance['isEditing']()).toBe(true);
     expect(fixture.componentInstance['eventForm'].getRawValue().name).toBe(event.name);
-    expect(fixture.componentInstance['eventForm'].getRawValue().date).toBe(
-      event.date.split('T')[0],
-    );
-    expect(fixture.componentInstance['eventForm'].getRawValue().time).toBe('18:00');
+    expect(fixture.componentInstance['eventForm'].getRawValue().date).toBe('2026-10-10');
+    expect(fixture.componentInstance['eventForm'].getRawValue().time).toBe('22:30');
+    expect(fixture.componentInstance['eventForm'].getRawValue().duration).toBe(event.duration);
     expect(fixture.nativeElement.querySelector('#time').readOnly).toBe(false);
+    expect(fixture.nativeElement.querySelector('label[for="time"]').textContent).toContain('UTC');
   });
 
   it('updates an existing event with date and time combined', async () => {
@@ -118,7 +120,7 @@ describe('ComponentEvenementAdmin', () => {
 
     expect(updateExisting).toHaveBeenCalledWith(
       String(event.id),
-      expect.objectContaining({ date: '2026-10-10T21:15' }),
+      expect.objectContaining({ date: '2026-10-10T21:15:00.000Z' }),
     );
     expect(updateExisting.mock.calls[0][1]).not.toHaveProperty('time');
   });

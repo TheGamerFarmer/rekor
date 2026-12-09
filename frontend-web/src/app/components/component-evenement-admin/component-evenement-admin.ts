@@ -6,6 +6,7 @@ import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
 import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
 import {
+  getDateEvenement,
   getHeureEvenement,
   type Evenement,
   type EvenementType,
@@ -58,7 +59,7 @@ export class ComponentEvenementAdmin {
           this.eventForm.patchValue({
             name: evenement.name,
             type: evenement.type,
-            date: evenement.date.slice(0, 10),
+            date: getDateEvenement(evenement.date),
             time: getHeureEvenement(evenement.date),
             duration: evenement.duration,
             place: evenement.place,
@@ -80,7 +81,7 @@ export class ComponentEvenementAdmin {
     const { date, time, ...values } = this.eventForm.getRawValue();
     const eventValues = {
       ...values,
-      date: `${date}T${time}`,
+      date: `${date}T${time}:00.000Z`,
       type: values.type as EvenementType,
       group: this.currentEvent()?.group ?? values.name,
     };

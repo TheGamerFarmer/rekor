@@ -7,7 +7,13 @@ import { AuthService } from '../../services/auth.service';
 import { EvenementService } from '../../services/evenement.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { getDateDuJour, getHeureEvenement, getNomGymnase } from './evenements.data';
+import {
+  getDateDuJour,
+  getDateEvenement,
+  getDateTimeEvenement,
+  getHeureEvenement,
+  getNomGymnase,
+} from './evenements.data';
 
 const PAGE_SIZE = 6;
 
@@ -39,9 +45,10 @@ export class ComponentEvenement {
     const today = this.getToday();
     const isPast = this.eventFilter() === 'past';
     return this.evenements().filter((evenement) =>
-      isPast ? evenement.date < today : evenement.date >= today,
+      isPast ? getDateEvenement(evenement.date) < today : getDateEvenement(evenement.date) >= today,
     );
   });
+  protected readonly getDateTimeEvenement = getDateTimeEvenement;
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.filteredEvenements().length / PAGE_SIZE)),
   );
@@ -75,7 +82,7 @@ export class ComponentEvenement {
     return getHeureEvenement(date);
   }
 
-  /** Returns today's local date in the same format as stored event dates. */
+  /** Returns today's UTC date. */
   private getToday(): string {
     return getDateDuJour();
   }

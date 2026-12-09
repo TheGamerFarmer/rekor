@@ -61,6 +61,17 @@ describe('ComponentEvenementsAdmin', () => {
     expect(remove).toHaveBeenCalledWith(expect.any(String));
   });
 
+  it('displays the event duration', () => {
+    events.set([
+      { ...createTestEvenements()[0], date: `${dateRelativeToToday(1)}T20:00`, duration: 75 },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-date').textContent).toContain(
+      'Durée : 75 min',
+    );
+  });
+
   it('displays participation counts returned by the API', () => {
     const eventWithParticipants: Evenement = {
       ...createTestEvenements()[0],
@@ -87,6 +98,24 @@ describe('ComponentEvenementsAdmin', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
+  });
+
+  it('filters by UTC calendar day when offsets cross midnight', () => {
+    const [first, second] = createTestEvenements();
+    events.set([
+      { ...first, name: 'Jour précédent', date: `${dateRelativeToToday(0)}T00:30:00+02:00` },
+      { ...second, name: 'Jour courant', date: `${dateRelativeToToday(-1)}T23:30:00-02:00` },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Jour courant');
+    expect(fixture.nativeElement.textContent).toContain('01:30 UTC');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour précédent');
+
+    fixture.nativeElement.querySelectorAll('.event-filters button')[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Jour précédent');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour courant');
   });
 
   it('shows an empty state when no events match the filter', () => {

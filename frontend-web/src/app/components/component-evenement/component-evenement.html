@@ -38,8 +38,8 @@
       @for (evenement of visibleEvenements(); track evenement.id) {
         <article class="event-card">
           <div class="event-date" aria-label="Date de l'événement">
-            <strong>{{ evenement.date | date: 'dd' }}</strong>
-            <span>{{ evenement.date | date: 'MMM' }}</span>
+            <strong>{{ getDateTimeEvenement(evenement.date) | date: 'dd' : 'UTC' }}</strong>
+            <span>{{ getDateTimeEvenement(evenement.date) | date: 'MMM' : 'UTC' }}</span>
           </div>
           <div class="event-content">
             <span class="event-type">{{ evenement.type }}</span>
@@ -48,8 +48,9 @@
             <div class="event-meta">
               <span>
                 <img src="/icons/calendrier.png" alt="" />
-                {{ getHeureEvenement(evenement.date) }}
+                {{ getHeureEvenement(evenement.date) }} UTC
               </span>
+              <span>Durée : {{ evenement.duration }} min</span>
               <span><img src="/icons/map.png" alt="" />{{ getNomGymnase(evenement.place) }}</span>
             </div>
           </div>

@@ -23,7 +23,7 @@ const apiGroup = { id: 'group-1', name: 'Seniors', owner: 'user-1' };
 const eventValues: Omit<Evenement, 'id' | 'groupId' | 'participants'> = {
   name: 'Événement spécial',
   type: 'Match amical',
-  date: '2026-12-20T14:00',
+  date: '2026-12-20T14:00:00.000Z',
   duration: 90,
   place: 'Gymnase test, 1 Rue Test, Gières',
   description: 'Description test',
@@ -100,10 +100,10 @@ describe('EvenementService', () => {
     const service = TestBed.inject(EvenementService);
     service.load();
 
-    service.update('event-1', { ...eventValues, date: '2026-12-21T15:30' }).subscribe();
+    service.update('event-1', { ...eventValues, date: '2026-12-21T15:30:00.000Z' }).subscribe();
 
     expect(eventsApi.updateEvent).toHaveBeenCalledWith('event-1', {
-      date: '2026-12-21T15:30',
+      date: '2026-12-21T15:30:00.000Z',
       duration: 90,
       place: eventValues.place,
       type: EventInput.TypeEnum.MatchAmical,
@@ -117,9 +117,12 @@ describe('EvenementService', () => {
     const service = TestBed.inject(EvenementService);
     service.load();
 
-    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30' }).subscribe();
+    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30:00.000Z' }).subscribe();
 
-    expect(eventsApi.updateEvent.mock.calls[0][1]).toHaveProperty('date', '2026-12-20T15:30');
+    expect(eventsApi.updateEvent.mock.calls[0][1]).toHaveProperty(
+      'date',
+      '2026-12-20T15:30:00.000Z',
+    );
   });
 
   it('propagates backend errors when a changed date and time are rejected', () => {
@@ -130,7 +133,7 @@ describe('EvenementService', () => {
     service.load();
     let receivedError: unknown;
 
-    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30' }).subscribe({
+    service.update('event-1', { ...eventValues, date: '2026-12-20T15:30:00.000Z' }).subscribe({
       error: (error: unknown) => (receivedError = error),
     });
 
@@ -139,6 +142,16 @@ describe('EvenementService', () => {
   });
 
   it('omits an unchanged date to preserve the event time', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
+
+    service.update('event-1', eventValues).subscribe();
+
+    expect(eventsApi.updateEvent.mock.calls[0][1]).not.toHaveProperty('date');
+  });
+
+  it('omits a date representing the same UTC minute with a different offset', () => {
+    eventsApi.listEvents.mockReturnValue(of([{ ...apiEvent, date: '2026-12-20T16:00:30+02:00' }]));
     const service = TestBed.inject(EvenementService);
     service.load();
 

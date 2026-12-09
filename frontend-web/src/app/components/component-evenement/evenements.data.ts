@@ -27,18 +27,32 @@ export function getNomGymnase(adresse: string): string {
   return adresse.split(',')[0].trim();
 }
 
-/** Extracts the hour and minutes from an event date-time value. */
-export function getHeureEvenement(date: string): string {
-  return date.match(/(?:T|\s)(\d{2}:\d{2})/)?.[1] ?? '';
+/** Interprets timezone-less event dates as UTC, like event form values. */
+export function getDateTimeEvenement(date: string): Date {
+  const withTimezone = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(date)
+    ? `${date.replace(' ', 'T')}Z`
+    : date;
+  const parsed = new Date(withTimezone);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Date d'événement invalide : ${date}`);
+  }
+  return parsed;
 }
 
-/** Returns today's date in the format used by event date-time values. */
+/** Returns the UTC calendar date for an event. */
+export function getDateEvenement(date: string): string {
+  return getDateTimeEvenement(date).toISOString().slice(0, 10);
+}
+
+/** Returns the event hour and minutes in UTC. */
+export function getHeureEvenement(date: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+  return getDateTimeEvenement(date).toISOString().slice(11, 16);
+}
+
+/** Returns today's UTC calendar date. */
 export function getDateDuJour(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return new Date().toISOString().slice(0, 10);
 }
 
 export const defaultEvenements: readonly Evenement[] = [
