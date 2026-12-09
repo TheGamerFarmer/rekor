@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { of } from 'rxjs';
 
@@ -7,8 +6,6 @@ import { ComponentArchiveDocuments } from './component-archive-documents';
 import { MockDocumentService } from '../../services/mock-document.service';
 import { DateService } from '../../services/date.service';
 import { DocumentInterface } from '../../interfaces/document-interface';
-import { Banner } from '../component-banner/banner';
-import { Button } from '../component-button/button';
 
 describe('ComponentArchiveDocuments', () => {
   let component: ComponentArchiveDocuments;
@@ -18,9 +15,7 @@ describe('ComponentArchiveDocuments', () => {
     getDocuments: ReturnType<typeof vi.fn>;
   };
 
-  let dateService: {
-    monthToShorter: ReturnType<typeof vi.fn>;
-  };
+  let dateService: DateService;
 
   const documents: DocumentInterface[] = [
     {
@@ -62,27 +57,6 @@ describe('ComponentArchiveDocuments', () => {
       getDocuments: vi.fn().mockReturnValue(of(documents)),
     };
 
-    dateService = {
-      monthToShorter: vi.fn((month: number) => {
-        const mois = [
-          'JAN',
-          'FÉV',
-          'MAR',
-          'AVR',
-          'MAI',
-          'JUI',
-          'JUI',
-          'AOÛ',
-          'SEP',
-          'OCT',
-          'NOV',
-          'DÉC',
-        ];
-
-        return mois[month];
-      }),
-    };
-
     await TestBed.configureTestingModule({
       imports: [ComponentArchiveDocuments],
       providers: [
@@ -90,22 +64,11 @@ describe('ComponentArchiveDocuments', () => {
           provide: MockDocumentService,
           useValue: mockDocumentService,
         },
-        {
-          provide: DateService,
-          useValue: dateService,
-        },
+        DateService,
       ],
-    })
-      .overrideComponent(ComponentArchiveDocuments, {
-        remove: {
-          imports: [Banner, Button],
-        },
-        add: {
-          schemas: [NO_ERRORS_SCHEMA],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
 
+    dateService = TestBed.inject(DateService);
     fixture = TestBed.createComponent(ComponentArchiveDocuments);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -160,21 +123,20 @@ describe('ComponentArchiveDocuments', () => {
   // Conversion des dates
   // -----------------------------------------
 
-  it('devrait convertir le mois de chaque document', () => {
-    expect(dateService.monthToShorter).toHaveBeenCalledTimes(4);
-
-    expect(dateService.monthToShorter).toHaveBeenNthCalledWith(1, 0);
-    expect(dateService.monthToShorter).toHaveBeenNthCalledWith(2, 1);
-    expect(dateService.monthToShorter).toHaveBeenNthCalledWith(3, 2);
-    expect(dateService.monthToShorter).toHaveBeenNthCalledWith(4, 3);
+  it('devrait convertir correctement les mois', () => {
+    expect(dateService.monthToShortStr(1)).toBe('Jan');
+    expect(dateService.monthToShortStr(2)).toBe('Fev');
+    expect(dateService.monthToShortStr(3)).toBe('Mar');
+    expect(dateService.monthToShortStr(4)).toBe('Avr');
+    expect(dateService.monthToShortStr(12)).toBe('Dec');
   });
 
   it('devrait enregistrer les mois associés aux identifiants des documents', () => {
     expect(component.monthPerDocumentsModel()).toEqual({
-      1: 'JAN',
-      2: 'FÉV',
-      3: 'MAR',
-      4: 'AVR',
+      1: 'Jan',
+      2: 'Fev',
+      3: 'Mar',
+      4: 'Avr',
     });
   });
 
@@ -214,14 +176,14 @@ describe('ComponentArchiveDocuments', () => {
   });
 
   it('devrait générer les liens vers les fichiers PDF', () => {
-    const boutons = fixture.nativeElement.querySelectorAll('app-button');
+    const liens = fixture.nativeElement.querySelectorAll('app-button a');
 
-    expect(boutons.length).toBe(4);
+    expect(liens.length).toBe(4);
 
-    expect(boutons[0].href).toBe('/documents/resultat.pdf');
-    expect(boutons[1].href).toBe('/documents/championnat.pdf');
-    expect(boutons[2].href).toBe('/documents/reunion.pdf');
-    expect(boutons[3].href).toBe('/documents/reglement.pdf');
+    expect(liens[0].getAttribute('href')).toBe('/documents/resultat.pdf');
+    expect(liens[1].getAttribute('href')).toBe('/documents/championnat.pdf');
+    expect(liens[2].getAttribute('href')).toBe('/documents/reunion.pdf');
+    expect(liens[3].getAttribute('href')).toBe('/documents/reglement.pdf');
   });
 
   // -----------------------------------------
