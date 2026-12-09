@@ -4,6 +4,9 @@ import '../layouts/main_layout.dart';
 import '../../listevenement.dart';
 import '../../evenement_liste_card.dart';
 import 'evenement_detail_page.dart';
+import '../../api/api_client.dart';
+
+import 'package:rekor_api/api.dart' as generated;
 
 class Evenementpage extends StatefulWidget {
   const Evenementpage({super.key});
@@ -42,10 +45,49 @@ class _EvenementpageState extends State<Evenementpage> {
   static const _optionsTri = ['Type', 'Date croissante', 'Date décroissante'];
 
   String _tri = 'Date croissante';
-  bool _afficherTermines = false; // false = À venir, true = Terminés
+  bool _afficherTermines = false;
 
-  // Liste partagée avec l'accueil et les covoiturages
-  final List<Evenement> _evenements = evenements;
+  // Liste propre à cette page : les autres pages gardent leurs données.
+  final List<Evenement> _evenements = [];
+
+  bool _chargement = true;
+  String? _erreur;
+
+  // ---------- CHARGEMENT DEPUIS REKOR ----------
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerEvenements();
+  }
+
+  Future<void> _chargerEvenements() async {
+    try {
+      final apiEvents = await ApiClient.instance.getEvents();
+
+      final evenementsApi = apiEvents
+          .map((event) => Evenement.fromApi(event))
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        _evenements
+          ..clear()
+          ..addAll(evenementsApi);
+
+        _chargement = false;
+        _erreur = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _chargement = false;
+        _erreur = e.toString();
+      });
+    }
+  }
 
   // ---------- TRI ----------
 
@@ -60,7 +102,7 @@ class _EvenementpageState extends State<Evenementpage> {
           return c != 0 ? c : a.dateTime.compareTo(b.dateTime);
         });
         break;
-      default: // Date croissante
+      default:
         liste.sort((a, b) => a.dateTime.compareTo(b.dateTime));
     }
     return liste;
@@ -174,8 +216,53 @@ class _EvenementpageState extends State<Evenementpage> {
 
               const SizedBox(height: 15),
 
-              // LISTE DE L'ONGLET CHOISI
-              if (liste.isEmpty)
+              // CONTENU DE LA LISTE
+              if (_chargement)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(color: Color(0xFFFFDA1A)),
+                  ),
+                )
+              else if (_erreur != null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Impossible de charger les événements.',
+                          style: TextStyle(color: Colors.white70),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _erreur!,
+                          style: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 11,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 15),
+                        OutlinedButton(
+                          onPressed: () {
+                            setState(() {
+                              _chargement = true;
+                              _erreur = null;
+                            });
+                            _chargerEvenements();
+                          },
+                          child: const Text(
+                            'Réessayer',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (liste.isEmpty)
                 Text(
                   _afficherTermines
                       ? 'Aucun événement terminé.'
@@ -203,6 +290,7 @@ class _EvenementpageState extends State<Evenementpage> {
             builder: (context) => EvenementDetailPage(
               evenement: evenement,
               onModifier: _modifierEvenement,
+              onSupprimer: _supprimerEvenement,
             ),
           ),
         );
@@ -210,7 +298,7 @@ class _EvenementpageState extends State<Evenementpage> {
     );
   }
 
-  // ONGLET (jaune quand il est actif)
+  // ONGLET
   Widget _onglet(String titre, bool actif, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
@@ -234,10 +322,20 @@ class _EvenementpageState extends State<Evenementpage> {
     );
   }
 
-  // ---------- AJOUT / MODIFICATION ----------
+  // ---------- AJOUT / MODIFICATION / SUPPRESSION ----------
 
   String _formatHeure(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  int _calculerDuree(String heureDebut, String heureFin) {
+    final debut = heureDebut.split(':');
+    final fin = heureFin.split(':');
+
+    final minutesDebut = int.parse(debut[0]) * 60 + int.parse(debut[1]);
+    final minutesFin = int.parse(fin[0]) * 60 + int.parse(fin[1]);
+
+    return minutesFin - minutesDebut;
+  }
 
   // Calendrier et horloge en jaune / noir
   Widget _themeSombre(BuildContext context, Widget? child) {
@@ -270,8 +368,60 @@ class _EvenementpageState extends State<Evenementpage> {
   // Bouton +
   Future<void> _ajouterEvenement() async {
     final nouveau = await _formulaire();
-    if (nouveau != null) {
-      setState(() => _evenements.add(nouveau));
+
+    if (nouveau == null) return;
+
+    // Correspondance entre les types Flutter et Rekor
+    generated.EventInputTypeEnum? typeApi;
+
+    switch (nouveau.type) {
+      case 'Entraînement':
+        typeApi = generated.EventInputTypeEnum.entrainement;
+        break;
+
+      case 'Réunion':
+        typeApi = generated.EventInputTypeEnum.runion;
+        break;
+
+      case 'Autres':
+        typeApi = generated.EventInputTypeEnum.autre;
+        break;
+
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ce type d’événement n’est pas encore disponible.'),
+          ),
+        );
+        return;
+    }
+
+    try {
+      final nouvelEvent = generated.EventInput(
+        date: nouveau.dateTime,
+        duration: _calculerDuree(nouveau.heureDebut, nouveau.heureFin),
+        place: nouveau.lieu,
+        type: typeApi,
+        name: nouveau.nom,
+        description: nouveau.description,
+      );
+
+      await ApiClient.instance.createEvent(nouvelEvent);
+
+      // On recharge les événements depuis Rekor
+      await _chargerEvenements();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Événement créé avec succès !')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la création : $e')),
+      );
     }
   }
 
@@ -280,16 +430,140 @@ class _EvenementpageState extends State<Evenementpage> {
     final modifie = await _formulaire(existant: ancien);
     if (modifie == null) return null;
 
-    setState(() {
-      final i = _evenements.indexOf(ancien);
-      if (i != -1) _evenements[i] = modifie;
-    });
-    return modifie;
+    // Vérifier que l'événement possède bien ses identifiants
+    if (modifie.id.isEmpty || modifie.group.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Impossible de modifier cet événement : identifiants manquants.',
+          ),
+        ),
+      );
+      return null;
+    }
+
+    // Conversion du type pour l'API
+    generated.EventPatchInputTypeEnum? typeApi;
+
+    switch (modifie.type) {
+      case 'Entraînement':
+        typeApi = generated.EventPatchInputTypeEnum.entrainement;
+        break;
+
+      case 'Réunion':
+        typeApi = generated.EventPatchInputTypeEnum.runion;
+        break;
+
+      case 'Autres':
+        typeApi = generated.EventPatchInputTypeEnum.autre;
+        break;
+
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ce type d’événement n’est pas encore pris en charge.',
+            ),
+          ),
+        );
+        return null;
+    }
+
+    try {
+      // On n'envoie la date que si elle a vraiment changé
+      // (le back plante actuellement sur la date dans le PATCH)
+      final dateChangee = !modifie.dateTime.isAtSameMomentAs(ancien.dateTime);
+
+      final input = generated.EventPatchInput(
+        date: dateChangee ? modifie.dateTime : null,
+        duration: _calculerDuree(modifie.heureDebut, modifie.heureFin),
+        place: modifie.lieu,
+        type: typeApi,
+        name: modifie.nom,
+        // Le back ignore les chaînes vides : on envoie un espace pour effacer.
+        // (à retirer quand le back acceptera une description vide)
+        description: modifie.description.trim().isEmpty
+            ? ' '
+            : modifie.description,
+        group: modifie.group,
+      );
+
+      // Envoyer la modification à Rekor
+      await ApiClient.instance.updateEvent(modifie.id, input);
+
+      // Recharger les événements depuis le serveur
+      await _chargerEvenements();
+
+      if (!mounted) return modifie;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Événement modifié avec succès !')),
+      );
+
+      return modifie;
+    } catch (e) {
+      if (!mounted) return null;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la modification : $e')),
+      );
+
+      return null;
+    }
   }
 
-  // Formulaire commun : création (existant == null) ou modification
+  // Bouton SUPPRIMER (page détails)
+  Future<bool> _supprimerEvenement(Evenement evenement) async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF303030),
+        title: const Text(
+          'Supprimer l’évènement ?',
+          style: TextStyle(color: Colors.white, fontFamily: 'Poppins'),
+        ),
+        content: const Text(
+          'Cette action est définitive.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('ANNULER'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('SUPPRIMER', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirme != true) return false;
+
+    try {
+      await ApiClient.instance.deleteEvent(evenement.id);
+      await _chargerEvenements();
+
+      if (!mounted) return true;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Événement supprimé.')));
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la suppression : $e')),
+      );
+      return false;
+    }
+  }
+
+  // Formulaire commun : création ou modification
   Future<Evenement?> _formulaire({Evenement? existant}) async {
     final modif = existant != null;
+    String? erreurHeure;
 
     TimeOfDay? lireHeure(String h) {
       final p = h.split(':');
@@ -309,7 +583,6 @@ class _EvenementpageState extends State<Evenementpage> {
     final equipe1Ctrl = TextEditingController(text: existant?.equipe1 ?? '');
     final equipe2Ctrl = TextEditingController(text: existant?.equipe2 ?? '');
     final lieuCtrl = TextEditingController(text: existant?.lieu ?? '');
-    final villeCtrl = TextEditingController(text: existant?.ville ?? '');
     final arbitreCtrl = TextEditingController(text: existant?.arbitre ?? '');
     final dateCtrl = TextEditingController();
     final debutCtrl = TextEditingController(text: existant?.heureDebut ?? '');
@@ -348,7 +621,7 @@ class _EvenementpageState extends State<Evenementpage> {
             final type = _types[typeIndex];
             final estMatch =
                 type == 'Match amical' || type == 'Match compétition';
-            final aDescription = type == 'Réunion' || type == 'Autres';
+            final aDescription = true;
             final aNom = type == 'Autres';
 
             return Padding(
@@ -479,10 +752,6 @@ class _EvenementpageState extends State<Evenementpage> {
                     ],
 
                     _ligne('Lieu :', _champTexte(lieuCtrl, 'insérer un texte')),
-                    _ligne(
-                      'Ville :',
-                      _champTexte(villeCtrl, 'insérer un texte'),
-                    ),
 
                     // ARBITRE (matchs uniquement)
                     if (estMatch)
@@ -537,30 +806,65 @@ class _EvenementpageState extends State<Evenementpage> {
 
                     _ligne(
                       'Heure de fin :',
-                      _champTexte(
-                        finCtrl,
-                        'HH:MM',
-                        lectureSeule: true,
-                        onTap: () async {
-                          final choix = await showTimePicker(
-                            context: ctx,
-                            initialTime: fin ?? TimeOfDay.now(),
-                            initialEntryMode: TimePickerEntryMode.input,
-                            builder: _themeSombre,
-                          );
-                          if (choix != null) {
-                            fin = choix;
-                            finCtrl.text = _formatHeure(choix);
-                          }
-                        },
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _champTexte(
+                            finCtrl,
+                            'HH:MM',
+                            lectureSeule: true,
+                            onTap: () async {
+                              final choix = await showTimePicker(
+                                context: ctx,
+                                initialTime: fin ?? debut ?? TimeOfDay.now(),
+                                initialEntryMode: TimePickerEntryMode.input,
+                                builder: _themeSombre,
+                              );
+
+                              if (choix == null) return;
+
+                              if (debut != null) {
+                                final minutesDebut =
+                                    debut!.hour * 60 + debut!.minute;
+                                final minutesFin =
+                                    choix.hour * 60 + choix.minute;
+
+                                if (minutesFin <= minutesDebut) {
+                                  setModal(() {
+                                    erreurHeure = 'Impossible : la fin doit être après le début.';
+                                  });
+                                  return;
+                                }
+                              }
+
+                              setModal(() {
+                                fin = choix;
+                                finCtrl.text = _formatHeure(choix);
+                                erreurHeure = null;
+                              });
+                            },
+                          ),
+
+                          if (erreurHeure != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                erreurHeure!,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
 
-                    // DESCRIPTION (Réunion et Autres)
+                    // DESCRIPTION (facultative)
                     if (aDescription) ...[
                       const SizedBox(height: 7),
                       const Text(
-                        'Description :',
+                        'Description (facultative) :',
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
@@ -586,12 +890,26 @@ class _EvenementpageState extends State<Evenementpage> {
                                 (estMatch &&
                                     (equipe1Ctrl.text.trim().isEmpty ||
                                         equipe2Ctrl.text.trim().isEmpty)) ||
-                                (aDescription &&
-                                    descriptionCtrl.text.trim().isEmpty) ||
                                 lieuCtrl.text.trim().isEmpty ||
                                 date == null ||
                                 debut == null ||
                                 fin == null;
+
+                            final minutesDebut =
+                                debut!.hour * 60 + debut!.minute;
+
+                            final minutesFin = fin!.hour * 60 + fin!.minute;
+
+                            if (minutesFin <= minutesDebut) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'L’heure de fin doit être strictement après l’heure de début.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
 
                             if (manque) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -608,25 +926,29 @@ class _EvenementpageState extends State<Evenementpage> {
                             Navigator.pop(
                               ctx,
                               Evenement(
-                                // "Autres" : nom libre, sinon le nom du type
+                                id: existant?.id ?? '',
+                                group: existant?.group ?? '',
                                 nom: aNom ? nomCtrl.text.trim() : type,
                                 type: type,
                                 description: aDescription
                                     ? descriptionCtrl.text.trim()
                                     : '',
-                                // l'heure de fin sert à savoir si c'est terminé
                                 dateTime: DateTime(
                                   d.year,
                                   d.month,
                                   d.day,
-                                  fin!.hour,
-                                  fin!.minute,
+                                  debut!.hour,
+                                  debut!.minute,
                                 ),
                                 date: '${d.day} ${_mois[d.month - 1]}',
                                 heureDebut: _formatHeure(debut!),
                                 heureFin: _formatHeure(fin!),
+                                duration: _calculerDuree(
+                                  _formatHeure(debut!),
+                                  _formatHeure(fin!),
+                                ),
                                 lieu: lieuCtrl.text.trim(),
-                                ville: villeCtrl.text.trim(),
+                                ville: '',
                                 equipe1: estMatch
                                     ? equipe1Ctrl.text.trim()
                                     : '',
@@ -636,7 +958,6 @@ class _EvenementpageState extends State<Evenementpage> {
                                 arbitre: estMatch
                                     ? arbitreCtrl.text.trim()
                                     : '',
-                                // on garde les réponses existantes
                                 presents: List.of(existant?.presents ?? []),
                                 absents: List.of(existant?.absents ?? []),
                               ),
@@ -655,7 +976,7 @@ class _EvenementpageState extends State<Evenementpage> {
     );
   }
 
-  // ---------- WIDGETS RÉUTILISABLES (style covoiturage) ----------
+  // ---------- WIDGETS RÉUTILISABLES ----------
 
   Widget _ligne(
     String label,

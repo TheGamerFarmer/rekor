@@ -17,9 +17,6 @@ class EvenementListeCard extends StatelessWidget {
   bool get _estMatch =>
       evenement.type == 'Match amical' || evenement.type == 'Match compétition';
 
-  bool get _estReunionOuAutres =>
-      evenement.type == 'Réunion' || evenement.type == 'Autres';
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -54,14 +51,16 @@ class EvenementListeCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 25),
-                  Text(
-                    evenement.heureDebut,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                  // Heure affichée uniquement si elle est connue
+                  if (evenement.heureDebut.isNotEmpty)
+                    Text(
+                      evenement.heureDebut,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -105,7 +104,7 @@ class EvenementListeCard extends StatelessWidget {
                   const SizedBox(height: 10),
 
                   if (_estMatch) ..._contenuMatch(),
-                  if (_estReunionOuAutres) ..._contenuReunionAutres(),
+                  if (!_estMatch) ..._contenuReunionAutres(),
 
                   const SizedBox(height: 15),
 
@@ -147,7 +146,7 @@ class EvenementListeCard extends StatelessWidget {
     ];
   }
 
-  // RÉUNION / AUTRES : nom (pour "Autres") + description
+  // ENTRAÎNEMENT / RÉUNION / AUTRES : nom (pour "Autres") + description (si elle existe)
   List<Widget> _contenuReunionAutres() {
     return [
       if (evenement.type == 'Autres')
@@ -161,13 +160,15 @@ class EvenementListeCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-      if (evenement.type == 'Autres') const SizedBox(height: 6),
-      Text(
-        evenement.description,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
-      ),
+      if (evenement.type == 'Autres' && evenement.description.isNotEmpty)
+        const SizedBox(height: 6),
+      if (evenement.description.isNotEmpty)
+        Text(
+          evenement.description,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
     ];
   }
 
