@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { EventsService } from '../api/api/events.service';
 import { GroupsService } from '../api/api/groups.service';
 import { EventInput } from '../api/model/eventInput';
-import { EvenementService } from './evenement.service';
+import { EvenementService, getEventApiErrorMessage } from './evenement.service';
 import type { Evenement } from '../components/component-evenement/evenements.data';
 
 const apiEvent = {
@@ -77,6 +77,15 @@ describe('EvenementService', () => {
         groupId: 'group-1',
       },
     ]);
+  });
+
+  it('uses the group identifier when the group is absent from the list', () => {
+    groupsApi.listGroups.mockReturnValue(of([]));
+    const service = TestBed.inject(EvenementService);
+
+    service.load();
+
+    expect(service.evenements()[0]).toMatchObject({ group: 'group-1', groupId: 'group-1' });
   });
 
   it('creates events using the backend event type and required duration', () => {
@@ -160,6 +169,15 @@ describe('EvenementService', () => {
     expect(eventsApi.updateEvent.mock.calls[0][1]).not.toHaveProperty('date');
   });
 
+  it('rejects updates when the event or its associated group cannot be found', () => {
+    const service = TestBed.inject(EvenementService);
+
+    expect(() => service.update('unknown', eventValues)).toThrow(
+      'Le groupe associé à cet événement est introuvable.',
+    );
+    expect(eventsApi.updateEvent).not.toHaveBeenCalled();
+  });
+
   it('deletes an event through the API and reloads the list', () => {
     const service = TestBed.inject(EvenementService);
 
@@ -184,6 +202,17 @@ describe('EvenementService', () => {
     expect(groupsApi.getGroup).toHaveBeenCalledWith('group-1');
   });
 
+  it('replaces previously loaded details for the same event', () => {
+    const service = TestBed.inject(EvenementService);
+    service.load();
+    eventsApi.getEvent.mockReturnValue(of({ ...apiEvent, name: 'Nom actualisé' }));
+
+    service.loadEvent('event-1').subscribe();
+
+    expect(service.evenements()).toHaveLength(1);
+    expect(service.findById('event-1')?.name).toBe('Nom actualisé');
+  });
+
   it('surfaces event list failures instead of substituting local defaults', () => {
     eventsApi.listEvents.mockImplementation(() =>
       throwError(
@@ -200,5 +229,19 @@ describe('EvenementService', () => {
 
     expect(service.evenements()).toEqual([]);
     expect(service.error()).toBe('Connexion requise');
+    expect(service.loading()).toBe(false);
+  });
+
+  it('returns appropriate messages for HTTP, standard and unknown errors', () => {
+    expect(
+      getEventApiErrorMessage(new HttpErrorResponse({ error: { message: 'Erreur API' } })),
+    ).toBe('Erreur API');
+    expect(getEventApiErrorMessage(new HttpErrorResponse({ error: {} }))).toBe(
+      'Impossible de communiquer avec le serveur des événements.',
+    );
+    expect(getEventApiErrorMessage(new Error('Erreur locale'))).toBe('Erreur locale');
+    expect(getEventApiErrorMessage(null)).toBe(
+      'Une erreur inattendue est survenue pendant la gestion des événements.',
+    );
   });
 });

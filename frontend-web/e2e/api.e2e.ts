@@ -44,7 +44,19 @@ test('la connexion affiche une erreur lorsque le backend répond en erreur', asy
 
   expect(response.request().postDataJSON()).toEqual(credentials);
   expect(response.ok()).toBe(false);
-  await expect(page.getByRole('alert')).toHaveText('E-mail ou mot de passe incorrect.');
+  // Le vrai back lancé sans base de données répond 503 ; avec une base, 401 pour ces identifiants.
+  const expectedMessage =
+    response.status() === 401
+      ? 'E-mail ou mot de passe incorrect.'
+      : 'Impossible de se connecter au serveur. Veuillez réessayer.';
+  expect([401, 404, 429, 500, 503]).toContain(response.status());
+  await expect(page.getByRole('alert')).toHaveText(
+    response.status() === 404
+      ? 'Cette association n’est plus disponible. Veuillez réessayer.'
+      : response.status() === 429
+        ? 'Trop de tentatives de connexion. Veuillez réessayer plus tard.'
+        : expectedMessage,
+  );
   await expect(page).toHaveURL(/\/connexion$/);
   await expect(page.getByRole('link', { name: 'Mon compte' })).toHaveCount(0);
 });

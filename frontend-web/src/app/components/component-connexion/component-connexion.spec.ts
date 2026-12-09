@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentConnexion } from './component-connexion';
 import { Navigation, provideRouter, Router } from '@angular/router';
@@ -201,8 +202,15 @@ describe('ComponentConnexion', () => {
     expect(password.type).toBe('password');
   });
 
-  it('shows an error when authentication fails', async () => {
-    login.mockReturnValueOnce(throwError(() => new Error('invalid credentials')));
+  it.each([
+    [401, 'E-mail ou mot de passe incorrect.'],
+    [404, 'Cette association n’est plus disponible. Veuillez réessayer.'],
+    [429, 'Trop de tentatives de connexion. Veuillez réessayer plus tard.'],
+    [0, 'Impossible de se connecter au serveur. Veuillez réessayer.'],
+    [500, 'Impossible de se connecter au serveur. Veuillez réessayer.'],
+    [503, 'Impossible de se connecter au serveur. Veuillez réessayer.'],
+  ])('shows the appropriate error when authentication returns %s', (status, message) => {
+    login.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status })));
     const email = fixture.nativeElement.querySelector('#email') as HTMLInputElement;
     const password = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
     email.value = 'joueur@example.com';
@@ -213,8 +221,21 @@ describe('ComponentConnexion', () => {
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(message);
+  });
+
+  it('shows a generic connection error for unexpected failures and clears it on retry', () => {
+    login.mockReturnValueOnce(throwError(() => new Error('unexpected error')));
+    component['loginForm'].patchValue({ email: 'joueur@example.com', password: 'motdepasse' });
+
+    component['submit']();
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
-      'E-mail ou mot de passe incorrect.',
+      'Impossible de se connecter au serveur. Veuillez réessayer.',
     );
+
+    component['submit']();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });

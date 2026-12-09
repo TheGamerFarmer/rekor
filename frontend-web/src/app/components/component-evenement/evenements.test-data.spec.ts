@@ -19,4 +19,14 @@ describe('createTestEvenements', () => {
       vi.useRealTimers();
     }
   });
+
+  it('reports a fixture without a configured date offset', () => {
+    const get = vi.spyOn(Map.prototype, 'get').mockReturnValueOnce(undefined);
+
+    try {
+      expect(() => createTestEvenements()).toThrow('Missing date offset for event fixture 1');
+    } finally {
+      get.mockRestore();
+    }
+  });
 });

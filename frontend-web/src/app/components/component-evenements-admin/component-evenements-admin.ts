@@ -10,7 +10,6 @@ import {
   getDateEvenement,
   getDateTimeEvenement,
   getHeureEvenement,
-  type Evenement,
 } from '../component-evenement/evenements.data';
 
 @Component({

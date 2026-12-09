@@ -1,10 +1,13 @@
-import { computed, Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, finalize, switchMap, tap } from 'rxjs';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { ActualiteService } from '../../services/actualite.service';
+import { ActualiteService, getActualiteApiErrorMessage } from '../../services/actualite.service';
+import { type Actualite } from '../component-actualite/actualites.data';
 
 @Component({
   imports: [Banner, Button, DatePipe],
@@ -15,11 +18,36 @@ import { ActualiteService } from '../../services/actualite.service';
 export class ComponentActualiteDetail {
   private readonly route = inject(ActivatedRoute);
   protected readonly actualiteService = inject(ActualiteService);
-  private readonly params = toSignal(this.route.paramMap);
+  protected readonly actualite = signal<Actualite | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal<string | null>(null);
 
-  /** Resolves the news item identified by the route ID. */
-  protected readonly actualite = computed(() => {
-    const id = Number(this.params()?.get('id'));
-    return Number.isInteger(id) ? this.actualiteService.findById(id) : undefined;
-  });
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          const id = params.get('id');
+          this.actualite.set(null);
+          this.loadError.set(null);
+          this.loading.set(true);
+          if (!id) {
+            this.loading.set(false);
+            return EMPTY;
+          }
+
+          return this.actualiteService.getById(id).pipe(
+            tap((actualite) => this.actualite.set(actualite)),
+            catchError((error: unknown) => {
+              if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+                this.loadError.set(getActualiteApiErrorMessage(error));
+              }
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
 }

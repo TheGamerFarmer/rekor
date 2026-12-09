@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ComponentEvenementsAdmin } from './component-evenements-admin';
 import { EvenementService } from '../../services/evenement.service';
 import { type Evenement } from '../component-evenement/evenements.data';
@@ -12,11 +12,22 @@ import {
 describe('ComponentEvenementsAdmin', () => {
   let fixture: ComponentFixture<ComponentEvenementsAdmin>;
   let remove: ReturnType<typeof vi.fn>;
+  let getParticipants: ReturnType<typeof vi.fn>;
+  let loading = signal(false);
+  let error = signal<string | null>(null);
   let events = signal(createTestEvenements());
 
   beforeEach(async () => {
     events = signal(createTestEvenements());
+    loading = signal(false);
+    error = signal<string | null>(null);
     remove = vi.fn(() => of(undefined));
+    getParticipants = vi.fn(() =>
+      of([
+        { id: 'p1', event: 'event', participe: true, user: 'user1' },
+        { id: 'p2', event: 'event', participe: false, user: 'user2' },
+      ]),
+    );
     await TestBed.configureTestingModule({
       imports: [ComponentEvenementsAdmin],
       providers: [
@@ -24,14 +35,10 @@ describe('ComponentEvenementsAdmin', () => {
           provide: EvenementService,
           useValue: {
             evenements: events,
-            loading: signal(false),
-            error: signal(null),
+            loading,
+            error,
             load: vi.fn(),
-            getParticipants: () =>
-              of([
-                { id: 'p1', event: 'event', participe: true, user: 'user1' },
-                { id: 'p2', event: 'event', participe: false, user: 'user2' },
-              ]),
+            getParticipants,
             remove,
           },
         },
@@ -125,5 +132,71 @@ describe('ComponentEvenementsAdmin', () => {
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
       'Aucun événement',
     );
+  });
+
+  it('displays the event loading and error states', () => {
+    loading.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+      'Chargement des événements',
+    );
+    expect(fixture.nativeElement.querySelector('.event-table')).toBeNull();
+
+    loading.set(false);
+    error.set('Liste indisponible');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Liste indisponible',
+    );
+    expect(fixture.nativeElement.querySelector('.event-table')).toBeNull();
+  });
+
+  it('displays participant loading and counts after the request completes', () => {
+    const participants = new Subject<
+      { id: string; event: string; participe: boolean; user: string }[]
+    >();
+    getParticipants.mockReturnValue(participants);
+    events.set([createTestEvenements()[2]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Chargement',
+    );
+    participants.next([{ id: 'p1', event: 'event', participe: true, user: 'user1' }]);
+    participants.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Présents : 1',
+    );
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Absents : 0',
+    );
+  });
+
+  it('displays participant errors and defaults counts to zero', () => {
+    getParticipants.mockReturnValue(throwError(() => new Error('Participants indisponibles')));
+    events.set([createTestEvenements()[2]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Participants indisponibles',
+    );
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Présents : 0',
+    );
+  });
+
+  it('displays deletion errors and clears them on a subsequent attempt', () => {
+    remove.mockReturnValueOnce(throwError(() => new Error('Suppression impossible')));
+    const button = fixture.nativeElement.querySelector('.delete-action') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Suppression impossible',
+    );
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });

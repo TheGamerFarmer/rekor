@@ -24,6 +24,16 @@
         <span><img src="/icons/user.png" alt="" />{{ currentEvenement.group }}</span>
       </div>
     </article>
+    <section class="event-attendance" aria-labelledby="attendance-heading">
+      <h2 id="attendance-heading">Réponses des participants</h2>
+      @if (participantsLoading()) {
+        <p role="status">Chargement des réponses…</p>
+      } @else if (participantsError(); as message) {
+        <p role="alert">{{ message }}</p>
+      } @else {
+        <p>{{ presentCount() }} présent(s) · {{ absentCount() }} absent(s)</p>
+      }
+    </section>
     <app-button
       class="back-button"
       variant="secondary"

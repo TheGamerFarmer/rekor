@@ -1,4 +1,20 @@
-@if (actualite(); as currentActualite) {
+@if (loading()) {
+  <app-component-banner
+    image="/images/volley4.jpg"
+    title="Chargement de l’actualité"
+    subtitle="Veuillez patienter."
+  />
+} @else if (loadError(); as error) {
+  <app-component-banner
+    image="/images/volley4.jpg"
+    title="Actualité indisponible"
+    subtitle="Impossible de charger cette actualité."
+  />
+  <main class="actualite-detail not-found">
+    <p role="alert">{{ error }}</p>
+    <app-button variant="primary" href="/actualites" text="Voir toutes les actualités"></app-button>
+  </main>
+} @else if (actualite(); as currentActualite) {
   <app-component-banner
     [image]="currentActualite.image"
     [title]="currentActualite.titre"
@@ -9,7 +25,7 @@
     <article class="actualite-card">
       <div class="actualite-content">
         <div class="actualite-body" [innerHTML]="currentActualite.corps"></div>
-        @if (currentActualite.id === 3) {
+        @if (currentActualite.titre === 'Les inscriptions sont ouvertes !') {
           <app-button
             variant="primary"
             href="/inscription"
@@ -39,9 +55,6 @@
     subtitle="Cette actualité n’existe pas ou n’est plus disponible."
   />
   <main class="actualite-detail not-found">
-    @if (actualiteService.hasStorageError()) {
-      <p role="alert">Impossible de charger les actualités enregistrées dans ce navigateur.</p>
-    }
     <app-button variant="primary" href="/actualites" text="Voir toutes les actualités"></app-button>
   </main>
 }

@@ -143,7 +143,12 @@ describe('ComponentAdherentsAdmin', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Camille Dupont a été retiré de la liste. Le compte est toujours actif.',
     );
-    expect(fixture.nativeElement.textContent).not.toContain('Camille Dupont');
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Retirer Camille Dupont de la liste"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Modifier Camille Dupont"]'),
+    ).toBeNull();
     http.expectNone('/api/users/member');
 
     fixture.componentInstance['loadMembers']();

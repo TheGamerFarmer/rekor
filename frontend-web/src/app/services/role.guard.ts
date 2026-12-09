@@ -22,6 +22,10 @@ function rolesGuard(allowedRoles: readonly UserDetails.RoleEnum[]): CanActivateF
 }
 
 export const administratorGuard = rolesGuard([UserDetails.RoleEnum.Administrateur]);
+export const publicationManagementGuard = rolesGuard([
+  UserDetails.RoleEnum.Administrateur,
+  UserDetails.RoleEnum.Entraineur,
+]);
 export const eventManagementGuard = rolesGuard([
   UserDetails.RoleEnum.Administrateur,
   UserDetails.RoleEnum.Entraineur,

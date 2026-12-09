@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ASSOCIATION_NAME } from '../../constants';
+import { of, throwError } from 'rxjs';
 import { ActualiteService } from '../../services/actualite.service';
 import { ComponentActualiteAdmin } from './component-actualite-admin';
 
@@ -11,14 +11,11 @@ describe('ComponentActualiteAdmin', () => {
   const values = {
     titre: 'Nouveau titre',
     summary: 'Un résumé',
-    image: '/images/volley2.jpg',
-    date: '2026-12-01',
     corps: 'Le contenu de cette actualité.',
   };
-  const savedValues = { ...values, association: ASSOCIATION_NAME };
 
   beforeEach(async () => {
-    add.mockReset();
+    add.mockReset().mockReturnValue(of(undefined));
     navigate.mockReset();
     await TestBed.configureTestingModule({
       imports: [ComponentActualiteAdmin],
@@ -31,36 +28,31 @@ describe('ComponentActualiteAdmin', () => {
     fixture.detectChanges();
   });
 
-  it('requires every visible field and rejects whitespace-only content', () => {
-    expect(fixture.nativeElement.querySelectorAll('.required-marker').length).toBe(5);
+  it('requires every field and rejects whitespace-only content', () => {
+    expect(fixture.nativeElement.querySelectorAll('.required-marker').length).toBe(3);
     fixture.nativeElement.querySelector('button[type="submit"]').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('small').length).toBe(5);
-    expect(fixture.nativeElement.querySelector('#association')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('small').length).toBe(3);
     fixture.componentInstance['newsForm'].patchValue({ ...values, titre: '  ' });
     fixture.nativeElement.querySelector('button[type="submit"]').click();
     expect(add).not.toHaveBeenCalled();
   });
 
-  it('creates an actualité and returns to the list', () => {
+  it('creates an actualité and returns to the list after the API succeeds', () => {
     fixture.componentInstance['newsForm'].setValue(values);
     fixture.nativeElement.querySelector('button[type="submit"]').click();
-    expect(add).toHaveBeenCalledWith(savedValues);
+    expect(add).toHaveBeenCalledWith(values);
     expect(navigate).toHaveBeenCalledWith(['/actualites']);
   });
 
-  it('reports a storage failure without navigating away', () => {
-    add.mockImplementation(() => {
-      throw new Error('Storage unavailable');
-    });
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('reports an API failure without navigating away', () => {
+    add.mockReturnValue(throwError(() => new Error('Serveur indisponible')));
     fixture.componentInstance['newsForm'].setValue(values);
     fixture.nativeElement.querySelector('button[type="submit"]').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
-      "Impossible d'enregistrer",
+      'Serveur indisponible',
     );
     expect(navigate).not.toHaveBeenCalled();
-    consoleError.mockRestore();
   });
 });

@@ -22,26 +22,6 @@
             <small>Le résumé est obligatoire.</small>
           }
         </label>
-        <label class="field field-wide" for="image">
-          <span>Adresse de l'image <span class="required-marker" aria-hidden="true">*</span></span>
-          <input
-            id="image"
-            type="text"
-            formControlName="image"
-            placeholder="/images/volley2.jpg"
-            aria-required="true"
-          />
-          @if (newsForm.controls.image.invalid && newsForm.controls.image.touched) {
-            <small>L'adresse de l'image est obligatoire.</small>
-          }
-        </label>
-        <label class="field" for="date">
-          <span>Date <span class="required-marker" aria-hidden="true">*</span></span>
-          <input id="date" type="date" formControlName="date" aria-required="true" />
-          @if (newsForm.controls.date.invalid && newsForm.controls.date.touched) {
-            <small>La date est obligatoire.</small>
-          }
-        </label>
         <label class="field field-wide" for="corps">
           <span>Contenu <span class="required-marker" aria-hidden="true">*</span></span>
           <textarea id="corps" rows="8" formControlName="corps" aria-required="true"></textarea>
@@ -50,12 +30,16 @@
           }
         </label>
       </div>
-      @if (saveError()) {
-        <p role="alert">Impossible d'enregistrer l'actualité dans ce navigateur.</p>
+      @if (saveError(); as error) {
+        <p role="alert">{{ error }}</p>
       }
       <div class="actions">
         <app-button variant="secondary" href="/actualites" text="Annuler"></app-button>
-        <app-button type="submit" text="Enregistrer l’actualité"></app-button>
+        <app-button
+          type="submit"
+          [disabled]="isSaving()"
+          [text]="isSaving() ? 'Enregistrement…' : 'Enregistrer l’actualité'"
+        ></app-button>
       </div>
     </form>
   </section>

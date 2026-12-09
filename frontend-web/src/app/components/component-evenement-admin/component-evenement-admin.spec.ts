@@ -122,7 +122,10 @@ describe('ComponentEvenementAdmin', () => {
       String(event.id),
       expect.objectContaining({ date: '2026-10-10T21:15:00.000Z' }),
     );
-    expect(updateExisting.mock.calls[0][1]).not.toHaveProperty('time');
+    const updatePayload = (updateExisting.mock.calls as unknown[][])[0]?.[1] as
+      Record<string, unknown> | undefined;
+    expect(updatePayload).toBeDefined();
+    expect(updatePayload).not.toHaveProperty('time');
   });
 
   it('keeps the form open and shows the error if the backend rejects the update', async () => {
