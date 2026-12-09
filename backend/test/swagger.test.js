@@ -124,6 +124,10 @@ test('GET /api-docs.json documente la gestion des certificats médicaux', async 
     'upload_date',
     'certificate_date',
   ]);
+  assert.strictEqual(
+    res.body.components.schemas.MedicalCertificate.properties.filename.description,
+    'Nom original du fichier téléchargé',
+  );
 
   const upload = certificates.post;
   assert.strictEqual(upload.operationId, 'uploadMyMedicalCertificate');

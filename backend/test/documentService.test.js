@@ -44,11 +44,10 @@ describe('documentService', () => {
   });
 
   async function createDocument({ createdBy = ownerId, type = DOCUMENT_TYPE.FACTURE } = {}) {
-    const fileName = `${new ObjectId()}.pdf`;
+    const originalName = `${new ObjectId()}.pdf`;
     return Document.create({
-      fileName,
-      filePath: path.join(documentsDir, fileName),
-      originalName: fileName,
+      filePath: path.join(documentsDir, originalName),
+      originalName,
       mimetype: 'application/pdf',
       size: 10,
       type,

@@ -7,20 +7,20 @@ const Participant = require('../db/models/participant');
 const GroupMember = require('../db/models/group_member');
 const Group = require('../db/models/group');
 const Registration = require('../db/models/registration');
-const { wrapAsync, toPublicUser, toEssentialPublicUser, isValidId } = require('./services/shared');
+const {
+  wrapAsync,
+  toPublicUser,
+  toEssentialPublicUser,
+  isValidId,
+  toPublicCertificate,
+} = require('./services/shared');
 const { authenticate, authorize } = require('./services/auth-middleware');
 const { hashPassword, verifyPassword } = require('./services/password');
 const { USER_ROLE } = require('../db/enums');
-const {
-  createMedicalCertificate,
-  getUserCertificates,
-  getMedicalCertificate,
-  deleteUserCertificate,
-  deleteUserDocuments,
-} = require('./services/documentService');
 const { getAssociationByName } = require('./services/associationService');
 const { upload, STORAGE_TYPE } = require('../middlewares/storageMiddleware');
 const groupService = require('./services/groupService');
+const documentService = require('./services/documentService');
 
 function buildProfileChanges(body, includeRole = false) {
   const {
@@ -134,7 +134,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       await User.deleteOne({ _id: user._id });
       await RefreshToken.deleteMany({ userId: user._id });
-      await deleteUserDocuments(user._id);
+      await documentService.deleteUserDocuments(user._id);
 
       await GroupMember.deleteMany({ user: user });
       const groups = await Group.find({ owner: user });
@@ -189,17 +189,8 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificates = await getUserCertificates(req.auth.sub);
-      return res.json(
-        certificates.map((certificate) => {
-          return {
-            id: certificate._id.toString(),
-            filename: certificate.document.originalName,
-            upload_date: certificate.document.created_at,
-            certificate_date: certificate.date,
-          };
-        }),
-      );
+      const certificates = await documentService.getUserCertificates(req.auth.sub);
+      return res.json(certificates.map(toPublicCertificate));
     }),
   );
 
@@ -215,7 +206,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
       const { certificateDate } = req.body;
       const association = await getAssociationByName(req.auth.association);
 
-      await createMedicalCertificate(req.file, association, certificateDate);
+      await documentService.createMedicalCertificate(req.file, association, certificateDate);
 
       return res.status(201).end();
     }),
@@ -230,7 +221,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
+      const certificate = await documentService.getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
@@ -249,15 +240,12 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
+      const certificate = await documentService.getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
 
-      const error = await deleteUserCertificate(certificate.created_by, certificate.id);
-      if (error) {
-        return res.status(404).json({ message: 'Certificat médical non trouvé' });
-      }
+      await documentService.deleteUserCertificate(certificate.created_by, certificate.id);
 
       return res.status(204).end();
     }),
@@ -350,7 +338,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
+      const certificate = await documentService.getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }

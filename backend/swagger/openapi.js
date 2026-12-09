@@ -107,7 +107,10 @@ const UserDetails = UserListItem.extend({
 const MedicalCertificate = z
   .object({
     id: Id,
-    filename: z.string().openapi({ example: 'certificat.pdf' }),
+    filename: z.string().openapi({
+      description: 'Nom original du fichier téléchargé',
+      example: 'certificat.pdf',
+    }),
     upload_date: z.iso.datetime(),
     certificate_date: z.string().openapi({ example: '2025-03-15' }),
   })

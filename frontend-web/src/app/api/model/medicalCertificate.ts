@@ -11,6 +11,9 @@
 
 export interface MedicalCertificate { 
     id: string;
+    /**
+     * Nom original du fichier téléchargé
+     */
     filename: string;
     upload_date: string;
     certificate_date: string;

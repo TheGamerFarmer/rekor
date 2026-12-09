@@ -214,6 +214,7 @@
           },
           "filename": {
             "type": "string",
+            "description": "Nom original du fichier téléchargé",
             "example": "certificat.pdf"
           },
           "upload_date": {

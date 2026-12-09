@@ -21,6 +21,7 @@ class MedicalCertificate {
 
   String id;
 
+  /// Nom original du fichier téléchargé
   String filename;
 
   DateTime uploadDate;

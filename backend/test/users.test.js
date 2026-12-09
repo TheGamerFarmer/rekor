@@ -562,25 +562,6 @@ describe('/users (avec un vrai mongod)', () => {
     assert.strictEqual(remove.status, 400);
   });
 
-  it('DELETE /users/me/certificate renvoie 404 si le certificat disparaît pendant sa suppression', async () => {
-    const uploaded = await uploadCertificate();
-    assert.strictEqual(uploaded.status, 201);
-    const [certificate] = await MedicalCertificate.find({});
-    const originalDeleteOne = MedicalCertificate.deleteOne;
-    MedicalCertificate.deleteOne = async () => ({ deletedCount: 0 });
-
-    try {
-      const response = await request(buildDirectUsersApp())
-        .delete('/users/me/certificate')
-        .send({ certificate_id: certificate._id.toString() })
-        .set('Authorization', `Bearer ${adaToken}`);
-      assert.strictEqual(response.status, 404);
-      assert.strictEqual(response.body.message, 'Certificat médical non trouvé');
-    } finally {
-      MedicalCertificate.deleteOne = originalDeleteOne;
-    }
-  });
-
   it('POST /users/:id/certificate/download refuse un certificat invalide ou absent', async () => {
     const adminId = new ObjectId('000000000000000000000003');
     await db

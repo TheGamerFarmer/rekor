@@ -3,7 +3,6 @@ const { DOCUMENT_TYPE } = require('../enums');
 
 const documentSchema = new Schema(
   {
-    fileName: { type: String, required: true },
     filePath: { type: String, required: true },
     originalName: { type: String, required: true },
     mimetype: { type: String, required: true },
@@ -14,7 +13,6 @@ const documentSchema = new Schema(
   { collection: 'document', versionKey: false },
 );
 
-documentSchema.index({ fileName: 1 }, { unique: true });
 documentSchema.index({ filePath: 1 }, { unique: true });
 
 module.exports = model('Document', documentSchema);

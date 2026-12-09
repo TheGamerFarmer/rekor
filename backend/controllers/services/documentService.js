@@ -7,7 +7,6 @@ const fs = require('node:fs/promises');
 
 async function createMedicalCertificate(file, association, certificateDate) {
   const document = await Document.create({
-    fileName: file.filename,
     filePath: file.path,
     originalName: file.originalname,
     mimetype: file.mimetype,

@@ -64,10 +64,9 @@ describe('collections association.js', () => {
   describe('document', () => {
     beforeEach(() => Document.deleteMany({}));
 
-    const valid = (fileName = 'contrat.pdf') => ({
-      fileName,
-      filePath: `/documents/${fileName}`,
-      originalName: fileName,
+    const valid = (originalName = 'contrat.pdf') => ({
+      filePath: `/documents/${originalName}`,
+      originalName,
       mimetype: 'application/pdf',
       size: 1024,
       type: DOCUMENT_TYPE.FACTURE,
@@ -78,15 +77,7 @@ describe('collections association.js', () => {
       await assert.doesNotReject(Document.create(valid()));
     });
 
-    for (const field of [
-      'fileName',
-      'filePath',
-      'originalName',
-      'mimetype',
-      'size',
-      'type',
-      'association',
-    ]) {
+    for (const field of ['filePath', 'originalName', 'mimetype', 'size', 'type', 'association']) {
       it(`refuse sans ${field}`, async () => {
         const doc = valid();
         delete doc[field];
@@ -107,7 +98,7 @@ describe('collections association.js', () => {
       }
     });
 
-    it('fileName doit être unique', async () => {
+    it('filePath doit être unique', async () => {
       await Document.create(valid());
       await assert.rejects(Document.create(valid()), /duplicate key/);
     });

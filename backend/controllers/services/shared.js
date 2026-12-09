@@ -142,6 +142,15 @@ const toPublicPublication = (publication) => ({
   date: publication.created_at.toString(),
 });
 
+const toPublicCertificate = (certificate) => {
+  return {
+    id: certificate._id.toString(),
+    filename: certificate.document.originalName,
+    upload_date: certificate.document.created_at,
+    certificate_date: certificate.date,
+  };
+};
+
 module.exports = {
   wrapAsync,
   isValidId,
@@ -153,4 +162,5 @@ module.exports = {
   toPublicGroupMember,
   toPublicMessage: toPublicMessage,
   toPublicPublication,
+  toPublicCertificate,
 };
