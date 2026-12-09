@@ -257,7 +257,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
 
-      return res.status(204);
+      return res.status(204).end();
     }),
   );
 
