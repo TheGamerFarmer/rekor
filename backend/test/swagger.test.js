@@ -139,14 +139,30 @@ test('GET /api-docs.json documente la gestion des certificats médicaux', async 
   assert.ok(upload.responses['201']);
   assert.ok(upload.responses['400']);
 
-  const download = res.body.paths['/users/me/certificate/{certificate_id}'].get;
+  const download = res.body.paths['/users/me/certificate/download'].post;
   assert.strictEqual(download.operationId, 'downloadMyMedicalCertificate');
+  assert.deepStrictEqual(download.requestBody.content['application/json'].schema.required, [
+    'certificate_id',
+  ]);
   assert.ok(download.responses['200'].content['application/pdf']);
   assert.ok(download.responses['404']);
-  assert.ok(res.body.paths['/users/me/certificate/{certificate_id}'].delete.responses['204']);
+  const deleteCertificate = certificates.delete;
+  assert.strictEqual(deleteCertificate.operationId, 'deleteMyMedicalCertificate');
+  assert.deepStrictEqual(
+    deleteCertificate.requestBody.content['application/json'].schema.required,
+    ['certificate_id'],
+  );
+  assert.ok(deleteCertificate.responses['204']);
 
-  const adminDownload = res.body.paths['/users/{id}/certificate/{certificate_id}'].get;
+  const adminDownload = res.body.paths['/users/{id}/certificate/download'].post;
   assert.strictEqual(adminDownload.operationId, 'downloadUserMedicalCertificate');
+  assert.deepStrictEqual(
+    adminDownload.parameters.map((parameter) => parameter.name),
+    ['id'],
+  );
+  assert.deepStrictEqual(adminDownload.requestBody.content['application/json'].schema.required, [
+    'certificate_id',
+  ]);
   assert.ok(adminDownload.responses['403']);
   assert.ok(adminDownload.responses['404']);
 });
