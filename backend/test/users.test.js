@@ -4,11 +4,17 @@ const express = require('express');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const { ObjectId } = require('mongodb');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 const db = require('../db/db');
 const app = require('../index');
 const createUsersRouter = require('../controllers/users');
 const User = require('../db/models/user');
 const RefreshToken = require('../db/models/refresh-token');
+const Association = require('../db/models/association');
+const Document = require('../db/models/document');
+const MedicalCertificate = require('../db/models/medical_certificate');
 const {
   signAccessToken,
   signRefreshToken,
@@ -39,10 +45,14 @@ describe('/users (avec un vrai mongod)', () => {
   let alanId;
   let adaToken;
   let adaRefreshToken;
+  let documentsDir;
+  const previousDocumentsDir = process.env.DOCUMENTS_DIR;
   const previousJwtSecret = process.env.JWT_SECRET;
 
   before(async () => {
     process.env.JWT_SECRET = 'users-test-secret-with-at-least-32-bytes';
+    documentsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'rekor-users-test-'));
+    process.env.DOCUMENTS_DIR = documentsDir;
     mongod = await MongoMemoryServer.create();
     await db.connect({ uri: mongod.getUri(), dbName: 'users-test' });
   });
@@ -50,6 +60,12 @@ describe('/users (avec un vrai mongod)', () => {
   after(async () => {
     await db.close();
     await mongod.stop();
+    await fs.rm(documentsDir, { recursive: true, force: true });
+    if (previousDocumentsDir === undefined) {
+      delete process.env.DOCUMENTS_DIR;
+    } else {
+      process.env.DOCUMENTS_DIR = previousDocumentsDir;
+    }
     if (previousJwtSecret === undefined) {
       delete process.env.JWT_SECRET;
     } else {
@@ -59,6 +75,9 @@ describe('/users (avec un vrai mongod)', () => {
 
   beforeEach(async () => {
     clearRevokedSessions();
+    await Promise.all([Document.deleteMany({}), MedicalCertificate.deleteMany({})]);
+    await Association.deleteMany({});
+    await Association.create({ name: association.name, address: '1 rue des Sports' });
     const collection = db.getDb().collection('users');
     await collection.deleteMany({});
     adaId = new ObjectId('000000000000000000000001');
@@ -423,6 +442,117 @@ describe('/users (avec un vrai mongod)', () => {
       rightOfPublicity: true,
     });
     assert.strictEqual('password' in res.body, false);
+  });
+
+  it('GET /users/me/certificate liste les certificats du compte authentifié', async () => {
+    const unauthenticated = await request(app).get('/users/me/certificate');
+    assert.strictEqual(unauthenticated.status, 401);
+
+    const empty = await request(app)
+      .get('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(empty.status, 200);
+    assert.deepStrictEqual(empty.body, []);
+
+    const uploaded = await request(app)
+      .post('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`)
+      .field('certificateDate', '2025-03-15')
+      .attach('file', Buffer.from('medical certificate'), {
+        filename: 'certificat.pdf',
+        contentType: 'application/pdf',
+      });
+    assert.strictEqual(uploaded.status, 201);
+
+    const response = await request(app)
+      .get('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.body.length, 1);
+    assert.match(response.body[0].id, /^[0-9a-f]{24}$/);
+    assert.strictEqual(response.body[0].filename, 'certificat.pdf');
+    assert.strictEqual(response.body[0].certificate_date, '2025-03-15');
+    assert.ok(Number.isFinite(Date.parse(response.body[0].upload_date)));
+  });
+
+  it('GET /users/me/certificate/:id télécharge le certificat du compte', async () => {
+    const uploaded = await request(app)
+      .post('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`)
+      .field('certificateDate', '2025-03-15')
+      .attach('file', Buffer.from('certificate contents'), {
+        filename: 'certificat.pdf',
+        contentType: 'application/pdf',
+      });
+    assert.strictEqual(uploaded.status, 201);
+
+    const [certificate] = await MedicalCertificate.find({});
+    const response = await request(app)
+      .get(`/users/me/certificate/${certificate._id}`)
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(response.status, 200);
+    assert.match(response.headers['content-type'], /application\/pdf/);
+    assert.deepStrictEqual(response.body, Buffer.from('certificate contents'));
+  });
+
+  it('DELETE /users/me/certificate/:id supprime le certificat et son fichier', async () => {
+    const uploaded = await request(app)
+      .post('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`)
+      .field('certificateDate', '2025-03-15')
+      .attach('file', Buffer.from('certificate contents'), {
+        filename: 'certificat.pdf',
+        contentType: 'application/pdf',
+      });
+    assert.strictEqual(uploaded.status, 201);
+
+    const [certificate] = await MedicalCertificate.find({}).populate('document');
+    const filePath = certificate.document.filePath;
+    const response = await request(app)
+      .delete(`/users/me/certificate/${certificate._id}`)
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(response.status, 204);
+    assert.strictEqual(await MedicalCertificate.countDocuments({}), 0);
+    assert.strictEqual(await Document.countDocuments({}), 0);
+    await assert.rejects(fs.access(filePath), { code: 'ENOENT' });
+  });
+
+  it('GET /users/:id/certificate/:certificate_id télécharge le certificat comme administrateur', async () => {
+    const uploaded = await request(app)
+      .post('/users/me/certificate')
+      .set('Authorization', `Bearer ${adaToken}`)
+      .field('certificateDate', '2025-03-15')
+      .attach('file', Buffer.from('certificate contents'), {
+        filename: 'certificat.pdf',
+        contentType: 'application/pdf',
+      });
+    assert.strictEqual(uploaded.status, 201);
+
+    const adminId = new ObjectId('000000000000000000000003');
+    await db
+      .getDb()
+      .collection('users')
+      .insertOne({
+        _id: adminId,
+        name: 'Babbage',
+        firstName: 'Charles',
+        email: 'charles@exemple.fr',
+        password: await hashPassword('mot-de-passe'),
+        role: USER_ROLE.ADMINISTRATEUR,
+        pronoun: 'Il',
+      });
+    const adminToken = signAccessToken(
+      { _id: adminId, role: USER_ROLE.ADMINISTRATEUR },
+      association,
+    );
+    const [certificate] = await MedicalCertificate.find({});
+
+    const response = await request(app)
+      .get(`/users/${adaId}/certificate/${certificate._id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.strictEqual(response.status, 200);
+    assert.match(response.headers['content-type'], /application\/pdf/);
+    assert.deepStrictEqual(response.body, Buffer.from('certificate contents'));
   });
 
   it('GET /users/me renvoie 404 si le compte du token a été supprimé', async () => {

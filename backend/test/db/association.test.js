@@ -64,8 +64,12 @@ describe('collections association.js', () => {
   describe('document', () => {
     beforeEach(() => Document.deleteMany({}));
 
-    const valid = () => ({
-      fileName: 'contrat.pdf',
+    const valid = (fileName = 'contrat.pdf') => ({
+      fileName,
+      filePath: `/documents/${fileName}`,
+      originalName: fileName,
+      mimetype: 'application/pdf',
+      size: 1024,
       type: DOCUMENT_TYPE.FACTURE,
       association: new ObjectId(),
     });
@@ -74,7 +78,15 @@ describe('collections association.js', () => {
       await assert.doesNotReject(Document.create(valid()));
     });
 
-    for (const field of ['fileName', 'type', 'association']) {
+    for (const field of [
+      'fileName',
+      'filePath',
+      'originalName',
+      'mimetype',
+      'size',
+      'type',
+      'association',
+    ]) {
       it(`refuse sans ${field}`, async () => {
         const doc = valid();
         delete doc[field];
@@ -91,9 +103,7 @@ describe('collections association.js', () => {
 
     it('accepte chaque type de document défini par l’enum', async () => {
       for (const [index, type] of Object.values(DOCUMENT_TYPE).entries()) {
-        await assert.doesNotReject(
-          Document.create({ ...valid(), fileName: `document-${index}.pdf`, type }),
-        );
+        await assert.doesNotReject(Document.create({ ...valid(`document-${index}.pdf`), type }));
       }
     });
 

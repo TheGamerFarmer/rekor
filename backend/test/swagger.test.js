@@ -107,6 +107,50 @@ test('GET /api-docs.json documente les routes d’administration des utilisateur
   assert.ok(validateUser.responses['404']);
 });
 
+test('GET /api-docs.json documente la gestion des certificats médicaux', async () => {
+  const res = await request(app).get('/api-docs.json');
+  assert.strictEqual(res.status, 200);
+
+  const certificates = res.body.paths['/users/me/certificate'];
+  assert.strictEqual(certificates.get.operationId, 'listMyMedicalCertificates');
+  assert.deepStrictEqual(certificates.get.security, [{ BearerAuth: [] }]);
+  assert.strictEqual(
+    certificates.get.responses['200'].content['application/json'].schema.items.$ref,
+    '#/components/schemas/MedicalCertificate',
+  );
+  assert.deepStrictEqual(res.body.components.schemas.MedicalCertificate.required, [
+    'id',
+    'filename',
+    'upload_date',
+    'certificate_date',
+  ]);
+
+  const upload = certificates.post;
+  assert.strictEqual(upload.operationId, 'uploadMyMedicalCertificate');
+  assert.deepStrictEqual(upload.security, [{ BearerAuth: [] }]);
+  assert.deepStrictEqual(upload.requestBody.content['multipart/form-data'].schema.required, [
+    'file',
+    'certificateDate',
+  ]);
+  assert.strictEqual(
+    upload.requestBody.content['multipart/form-data'].schema.properties.file.format,
+    'binary',
+  );
+  assert.ok(upload.responses['201']);
+  assert.ok(upload.responses['400']);
+
+  const download = res.body.paths['/users/me/certificate/{certificate_id}'].get;
+  assert.strictEqual(download.operationId, 'downloadMyMedicalCertificate');
+  assert.ok(download.responses['200'].content['application/pdf']);
+  assert.ok(download.responses['404']);
+  assert.ok(res.body.paths['/users/me/certificate/{certificate_id}'].delete.responses['204']);
+
+  const adminDownload = res.body.paths['/users/{id}/certificate/{certificate_id}'].get;
+  assert.strictEqual(adminDownload.operationId, 'downloadUserMedicalCertificate');
+  assert.ok(adminDownload.responses['403']);
+  assert.ok(adminDownload.responses['404']);
+});
+
 test("GET /api-docs/ sert l'interface swagger UI", async () => {
   const res = await request(app).get('/api-docs/');
   assert.strictEqual(res.status, 200);
