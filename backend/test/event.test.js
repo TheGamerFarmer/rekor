@@ -547,14 +547,15 @@ describe('/event (avec un vrai mongod)', () => {
     assert.strictEqual(updated.duration, 120);
   });
 
-  it('PATCH /event/:id returns 400 when group is omitted', async () => {
+  it('PATCH /event/:id succeeds when group is omitted', async () => {
     const res = await request(app)
       .patch(`/event/${eventId}`)
       .set('Authorization', `Bearer ${entraineurToken}`)
       .send({ name: 'Nom sans groupe' });
 
-    assert.strictEqual(res.status, 400);
-    assert.strictEqual(res.body.message, 'Groupe invalide');
+    assert.strictEqual(res.status, 204);
+    const updated = await db.getDb().collection('event').findOne({ _id: eventId });
+    assert.strictEqual(updated.name, 'Nom sans groupe');
   });
 
   it('PATCH /event/:id returns 404 when the group does not exist', async () => {
@@ -565,6 +566,78 @@ describe('/event (avec un vrai mongod)', () => {
 
     assert.strictEqual(res.status, 404);
     assert.strictEqual(res.body.message, 'Groupe introuvable');
+  });
+
+  // ── PATCH field type validation (direct router) ──────────────────────────────
+
+  it('PATCH /event/:id returns 400 when date is not a string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ date: 12345 });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Date invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when duration is not a number (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ duration: 'not-a-number' });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Duration invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when place is not a string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ place: 123 });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Place invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when type is not a string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ type: 123 });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Type invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when name is not a string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ name: 123 });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Name invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when description is not a string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ description: 123 });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Description invalide');
+  });
+
+  it('PATCH /event/:id returns 400 when group is not a valid ObjectId (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/event/${eventId}`)
+      .set('Authorization', `Bearer ${entraineurToken}`)
+      .send({ group: 'pas-un-id' });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Groupe invalide');
   });
 
   // ── DELETE /event/:id cascade (participants supprimés) ─────────────────────

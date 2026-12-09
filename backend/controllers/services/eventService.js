@@ -78,16 +78,18 @@ async function createEvent({ date, duration, place, type, name, description }, u
  */
 async function updateEvent(id, { date, duration, place, type, name, description, group }) {
   const changes = {};
-  if (date) changes.date = new Date(`${date}`);
+  if (date) changes.date = date;
   if (duration) changes.duration = duration;
   if (place) changes.place = place;
   if (type) changes.type = type;
   if (name) changes.name = name;
   if (description) changes.description = description;
-  changes.group = group;
+  if (group) {
+    changes.group = group;
 
-  const groupResult = await groupService.getGroupById(group);
-  if (!groupResult) return { error: 'GROUP_NOT_FOUND' };
+    const groupResult = await groupService.getGroupById(group);
+    if (!groupResult) return { error: 'GROUP_NOT_FOUND' };
+  }
 
   const result = await Event.updateOne({ _id: id }, { $set: changes });
   if (result.matchedCount === 0) return { error: 'EVENT_NOT_FOUND' };
