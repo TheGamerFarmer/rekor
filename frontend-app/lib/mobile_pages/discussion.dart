@@ -16,6 +16,7 @@ class DiscussionPage extends StatefulWidget {
     required this.onSupprimerMessage,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
+    required this.onParticipantRetire,
     required this.onRenommer,
   });
 
@@ -36,6 +37,7 @@ class DiscussionPage extends StatefulWidget {
 
   // Appelée quand on ajoute des personnes au groupe
   final void Function(Set<String> ids) onParticipantsAjoutes;
+  final Future<void> Function(String id) onParticipantRetire;
 
   @override
   State<DiscussionPage> createState() => _DiscussionPageState();
@@ -223,6 +225,10 @@ class _DiscussionPageState extends State<DiscussionPage> {
             // On retient les nouveaux participants ici aussi
             _participantIds.addAll(ids);
             widget.onParticipantsAjoutes(ids);
+          },
+          onRetirer: (id) async {
+            await widget.onParticipantRetire(id);
+            _participantIds.remove(id);
           },
           onRenommer: (nom) async {
             await widget.onRenommer(nom);

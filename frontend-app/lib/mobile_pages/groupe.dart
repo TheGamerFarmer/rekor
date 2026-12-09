@@ -185,6 +185,16 @@ class _GroupesPageState extends State<GroupesPage> {
     }
   }
 
+  Future<void> _retirerParticipant(Groupe groupe, String id) async {
+    await _service.retirerMembre(groupe.id, id);
+    _remplacerGroupe(
+      groupe,
+      (ancien) => ancien.copyWith(
+        participantIds: {...ancien.participantIds}..remove(id),
+      ),
+    );
+  }
+
   // Enlève la pastille bleue d'un groupe (local pour l'instant)
   // Retient jusqu'à quel message on a lu
   void _marquerCommeLu(Groupe groupe) {
@@ -268,6 +278,7 @@ class _GroupesPageState extends State<GroupesPage> {
           onQuitter: () => _quitterGroupe(groupe),
           onRenommer: (nom) => _renommerGroupe(groupe, nom),
           onParticipantsAjoutes: (ids) => _ajouterParticipants(groupe, ids),
+          onParticipantRetire: (id) => _retirerParticipant(groupe, id),
         ),
       ),
     );

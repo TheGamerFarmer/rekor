@@ -541,6 +541,7 @@ void main() {
           ],
           participantIds: const {'1'},
           onAjouter: (_) {},
+          onRetirer: (_) async {},
           onRenommer: (_) async {},
         ),
       );
@@ -548,6 +549,8 @@ void main() {
       expect(find.text('Participants (1)'), findsOneWidget);
       expect(find.text('Léa Martin'), findsOneWidget);
       expect(find.text('Créé le 01/01/2026'), findsOneWidget);
+      expect(find.byIcon(Icons.person_remove), findsNothing);
+      expect(find.text('Quitter le groupe'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Quitter le groupe'));
       await tester.tap(find.text('Quitter le groupe'));
@@ -555,6 +558,53 @@ void main() {
       expect(find.text('Quitter le groupe'), findsWidgets);
       await tester.tap(find.text('Annuler').first);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('seul le propriétaire peut retirer un autre participant', (
+      tester,
+    ) async {
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+      String? participantRetire;
+      final groupe = Groupe(
+        id: '6955b9000000000000000000',
+        nom: 'Aigles',
+        proprietaireId: '1',
+        participantIds: const {'1', '2'},
+      );
+
+      await afficher(
+        tester,
+        GroupeDetailsPage(
+          groupe: groupe,
+          utilisateurs: const [
+            Utilisateur(id: '1', nom: 'Propriétaire', prenom: 'Alex'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
+          ],
+          participantIds: const {'1', '2'},
+          onAjouter: (_) {},
+          onRetirer: (id) async {
+            participantRetire = id;
+          },
+          onRenommer: (_) async {},
+        ),
+      );
+
+      expect(find.byTooltip('Retirer Tom Durand du groupe'), findsOneWidget);
+      expect(
+        find.byTooltip('Retirer Alex Propriétaire du groupe'),
+        findsNothing,
+      );
+      expect(find.text('Quitter le groupe'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Retirer Tom Durand du groupe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retirer'));
+      await tester.pumpAndSettle();
+
+      expect(participantRetire, '2');
+      expect(find.text('Participants (1)'), findsOneWidget);
+      expect(find.text('Tom Durand'), findsNothing);
+      expect(find.text('Quitter le groupe'), findsOneWidget);
     });
 
     testWidgets('ouvre le choix des personnes à ajouter', (tester) async {
@@ -575,6 +625,7 @@ void main() {
           ],
           participantIds: const {'1'},
           onAjouter: (_) {},
+          onRetirer: (_) async {},
           onRenommer: (_) async {},
         ),
       );
@@ -602,6 +653,7 @@ void main() {
           ],
           participantIds: const {'1'},
           onAjouter: (_) {},
+          onRetirer: (_) async {},
           onRenommer: (_) async {},
         ),
       );

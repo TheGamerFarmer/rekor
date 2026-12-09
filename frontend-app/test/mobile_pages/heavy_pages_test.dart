@@ -83,6 +83,7 @@ void main() {
         onSupprimerMessage: (_) async => [],
         onQuitter: () {},
         onParticipantsAjoutes: (_) {},
+        onParticipantRetire: (_) async {},
         onRenommer: (_) async {},
       ),
     );
@@ -123,6 +124,7 @@ void main() {
         ],
         participantIds: const {'1'},
         onAjouter: (_) {},
+        onRetirer: (_) async {},
         onRenommer: (_) async {},
       ),
     );

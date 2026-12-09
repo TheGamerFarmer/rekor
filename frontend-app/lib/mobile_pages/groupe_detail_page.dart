@@ -13,6 +13,7 @@ class GroupeDetailsPage extends StatefulWidget {
     required this.utilisateurs,
     required this.participantIds,
     required this.onAjouter,
+    required this.onRetirer,
     required this.onRenommer,
   });
 
@@ -27,6 +28,7 @@ class GroupeDetailsPage extends StatefulWidget {
 
   // Appelée quand on ajoute des personnes, pour que les autres pages le gardent
   final void Function(Set<String> ids) onAjouter;
+  final Future<void> Function(String id) onRetirer;
 
   @override
   State<GroupeDetailsPage> createState() => _GroupeDetailsPageState();
@@ -115,6 +117,44 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
 
     setState(() => _ids.addAll(choisis));
     widget.onAjouter(choisis);
+  }
+
+  Future<void> _retirerPersonne(Utilisateur utilisateur) async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1C1E),
+        title: const Text(
+          'Retirer ce participant ?',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          '${utilisateur.nomComplet} ne fera plus partie de ce groupe.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true) return;
+
+    try {
+      await widget.onRetirer(utilisateur.id);
+      if (mounted) setState(() => _ids.remove(utilisateur.id));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   // Demande confirmation, puis renvoie "true" à la page de discussion
@@ -273,6 +313,17 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
                           u.nomComplet,
                           style: const TextStyle(color: Colors.white),
                         ),
+                        trailing:
+                            _estProprietaire && u.id != ApiClient.instance.moiId
+                            ? IconButton(
+                                tooltip: 'Retirer ${u.nomComplet} du groupe',
+                                onPressed: () => _retirerPersonne(u),
+                                icon: const Icon(
+                                  Icons.person_remove,
+                                  color: Colors.redAccent,
+                                ),
+                              )
+                            : null,
                       ),
 
                   // Quitter le groupe
