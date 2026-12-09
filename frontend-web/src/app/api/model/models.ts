@@ -1,6 +1,7 @@
 export * from './adminUpdateProfileInput';
 export * from './association';
 export * from './changePasswordInput';
+export * from './deleteMyMedicalCertificateRequest';
 export * from './errorResponse';
 export * from './eventDetails';
 export * from './eventGroupInput';
@@ -13,6 +14,7 @@ export * from './groupPatchInput';
 export * from './healthResponse';
 export * from './loginInput';
 export * from './loginResponse';
+export * from './medicalCertificate';
 export * from './messageDetails';
 export * from './messageInput';
 export * from './participantListItem';
