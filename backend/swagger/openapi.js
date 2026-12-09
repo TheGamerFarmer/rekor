@@ -255,7 +255,7 @@ const EventPatchInput = z
     type: EventType.optional(),
     name: z.string().min(1).optional().openapi({ example: 'Entraînement du lundi' }),
     description: z.string().min(1).optional().openapi({ example: 'Entraînement hebdomadaire' }),
-    group: EventId,
+    group: EventId.optional(),
   })
   .openapi('EventPatchInput');
 
