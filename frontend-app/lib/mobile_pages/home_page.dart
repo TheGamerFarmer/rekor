@@ -19,7 +19,6 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   static const _jaune = Color(0xFFFFD60A);
   static const _bleu = Color(0xFF2556C4);
-  static const _maxEvenements = 3;
 
   // Chargement des évènements depuis l'API (une seule fois)
   late final Future<void> _futur;
@@ -27,7 +26,7 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     super.initState();
-    _futur = evenements.isEmpty ? chargerEvenements() : Future.value();
+    _futur = chargerEvenements(); // plus de test sur isEmpty
   }
 
   bool _estMatch(Evenement e) => e.type.toLowerCase().contains('match');
@@ -71,21 +70,25 @@ class _MyHomePageState extends State<MyHomePage> {
                     evenements.where((e) => !e.estTermine).toList()
                       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
 
-                // Jours de match pour le calendrier
-                final matchs = evenements
-                    .where(_estMatch)
-                    .map(
-                      (e) => DateTime(
-                        e.dateTime.year,
-                        e.dateTime.month,
-                        e.dateTime.day,
-                      ),
-                    )
-                    .toSet();
+                // Uniquement les évènements où l'utilisateur est présent
+                final mesEvenements = evenements.where(
+                  (e) => e.estPresent(utilisateurActuel),
+                );
 
+                DateTime jourSeul(Evenement e) =>
+                    DateTime(e.dateTime.year, e.dateTime.month, e.dateTime.day);
+
+                final matchs = mesEvenements
+                    .where(_estMatch)
+                    .map(jourSeul)
+                    .toSet();
+                final autres = mesEvenements
+                    .where((e) => !_estMatch(e))
+                    .map(jourSeul)
+                    .toSet();
                 return Column(
                   children: [
-                    Calendrier(matchs: matchs),
+                    Calendrier(matchs: matchs, entrainements: autres),
                     const SizedBox(height: 24),
                     const Text(
                       'PROCHAIN ÉVÈNEMENT',
@@ -104,7 +107,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       ),
 
                     // On affiche les prochains évènements
-                    for (final e in prochains.take(_maxEvenements))
+                    for (final e in prochains)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: EvenementCard(
@@ -136,9 +139,15 @@ class _MyHomePageState extends State<MyHomePage> {
                                   !present,
                                 ),
                               );
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(SnackBar(content: Text('$err')));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    err.toString().contains('403')
+                                        ? 'Tu ne peux pas participer à cet évènement avec ton rôle.'
+                                        : '$err',
+                                  ),
+                                ),
+                              );
                             }
                           },
                         ),
