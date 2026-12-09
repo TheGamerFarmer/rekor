@@ -261,14 +261,6 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  router.get(
-    '/',
-    wrapAsync(async (req, res) => {
-      const users = await User.find({}).sort({ _id: 1 });
-      res.json(users.map(toEssentialPublicUser));
-    }),
-  );
-
   router.get('/roles', authenticate, authorize(USER_ROLE.ADMINISTRATEUR), (req, res) => {
     return res.json(Object.values(USER_ROLE));
   });
