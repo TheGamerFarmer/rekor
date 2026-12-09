@@ -10,6 +10,6 @@ const publicationSchema = new Schema(
   { collection: 'publication', versionKey: false },
 );
 
-publicationSchema.index({ title: 1, corps: 1, body: 1, association: 1 }, { unique: true });
+publicationSchema.index({ title: 1, summary: 1, body: 1, association: 1 }, { unique: true });
 
 module.exports = model('Publication', publicationSchema);

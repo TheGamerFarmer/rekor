@@ -1,39 +1,40 @@
 const Publication = require('../../db/models/publication');
 
 /**
- * Retrieves all groups.
- * @returns {Promise<Array<Document>>} List of Mongoose group documents.
+ * Retrieves all publications.
+ * @returns {Promise<Array<Document>>} List of Mongoose publication documents.
  */
 async function getAllPublications() {
   return await Publication.find();
 }
 
 /**
- * Retrieves a group by its identifier.
- * @param {string} id - The group ObjectId.
- * @returns {Promise<Document|null>} The Mongoose group document, or null if not found.
+ * Retrieves a publication by its identifier.
+ * @param {string} id - The publication ObjectId.
+ * @returns {Promise<Document|null>} The Mongoose publication document, or null if not found.
  */
 async function getPublicationById(id) {
   return await Publication.findOne({ _id: { $eq: id } });
 }
 
 /**
- * Creates a new group with an owner and optional members.
- * Checks that the owner and all members exist before creation.
+ * Creates a new publication.
+ * The `created_by` field is set automatically by the audit plugin.
  * @param {Object} params
- * @param {string} params.name - Group name.
- * @param {string} params.owner - Owner ObjectId.
- * @param {string[]} [params.members] - ObjectIds of members to add.
- * @returns {Promise<{success: boolean, group: Document}|{error: string}>}
- *   Possible errors: USER_NOT_FOUND, MEMBER_NOT_FOUND, DUPLICATE.
+ * @param {string} params.title - Publication title.
+ * @param {string} params.summary - Publication summary.
+ * @param {string} params.body - Publication body text.
+ * @param {import('mongoose').Document} params.association - Association document.
+ * @returns {Promise<{success: boolean, publication: Document}|{error: string}>}
+ *   Possible errors: DUPLICATE.
  */
 async function createPublication({ title, summary, body, association }) {
   let publication;
   try {
     publication = await Publication.create({
-      title: title,
-      summary: summary,
-      body: body,
+      title,
+      summary,
+      body,
       association: association._id,
     });
   } catch (error) {
@@ -41,19 +42,19 @@ async function createPublication({ title, summary, body, association }) {
     throw error;
   }
 
-  return { success: true, group: publication };
+  return { success: true, publication };
 }
 
 /**
- * Partially updates a group. Only provided fields are applied.
- * Only the owner can update the group.
- * @param {string} id - Group ObjectId.
- * @param {string} userId - ObjectId of the requesting user.
+ * Partially updates a publication. Only provided fields are applied.
+ * @param {string} id - Publication ObjectId.
  * @param {Object} params
- * @param {string} [params.name] - New group name.
- * @param {string} [params.owner] - ObjectId of the new owner.
+ * @param {string} [params.title] - New title.
+ * @param {string} [params.summary] - New summary.
+ * @param {string} [params.body] - New body.
+ * @param {import('mongoose').Document} [params.association] - New association document.
  * @returns {Promise<{success: boolean}|{error: string}>}
- *   Possible errors: GROUP_NOT_FOUND, USER_NOT_OWNER, USER_NOT_FOUND.
+ *   Possible errors: PUBLICATION_NOT_FOUND.
  */
 async function updatePublication(id, { title, summary, body, association }) {
   const changes = {};
@@ -70,12 +71,10 @@ async function updatePublication(id, { title, summary, body, association }) {
 }
 
 /**
- * Deletes a group and all its associated members.
- * Only the owner can delete the group.
- * @param {string} id - Group ObjectId.
- * @param {string} senderId - ObjectId of the requesting user.
+ * Deletes a publication.
+ * @param {string} id - Publication ObjectId.
  * @returns {Promise<{success: boolean}|{error: string}>}
- *   Possible errors: GROUP_NOT_FOUND, USER_NOT_OWNER, CANNOT_DELETE_AN_EVENT_GROUP.
+ *   Possible errors: PUBLICATION_NOT_FOUND.
  */
 async function deletePublication(id) {
   const result = await Publication.deleteOne({ _id: id });

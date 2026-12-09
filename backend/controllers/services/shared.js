@@ -129,6 +129,11 @@ const toPublicMessage = (message) => ({
   date: message.created_at.toString(),
 });
 
+/**
+ * Serialises a Mongoose publication document to a public-facing object.
+ *
+ * @param {import('../../db/models/publication')} publication
+ */
 const toPublicPublication = (publication) => ({
   id: publication._id.toString(),
   title: publication.title,

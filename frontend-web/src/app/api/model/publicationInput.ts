@@ -9,12 +9,10 @@
  */
 
 
-export interface Publication { 
-    _id: string;
-    titre: string;
+export interface PublicationInput { 
+    title: string;
     summary: string;
-    corps: string;
-    date: string;
+    body: string;
     association: string;
 }
 

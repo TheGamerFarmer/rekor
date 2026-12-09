@@ -9,18 +9,17 @@ const Association = require('../db/models/association');
 const { USER_ROLE } = require('../db/enums');
 
 /**
- * Creates and returns an Express router that handles message-related endpoints
- * nested under `/group/:groupId/messages`.
+ * Creates and returns an Express router that handles publication-related endpoints
+ * mounted at `/publication`.
  * All routes are rate-limited. The controller validates inputs and delegates
- * business logic to messageService. Group membership is enforced by the
- * verifyGroup middleware.
+ * business logic to publicationService.
  *
  * Routes:
- * - `GET    /`      — List all messages in the group (requires authentication + membership)
- * - `GET    /:id`   — Get a message by its MongoDB ObjectId (requires authentication + membership)
- * - `POST   /`      — Create a new message (requires authentication + membership)
- * - `PATCH  /:id`   — Update a message (requires authentication + membership, must be author)
- * - `DELETE /:id`   — Delete a message (requires authentication + membership, must be author or admin)
+ * - `GET    /`      — List all publications
+ * - `GET    /:id`   — Get a publication by its MongoDB ObjectId
+ * - `POST   /`      — Create a new publication (requires Entraineur role or above)
+ * - `PATCH  /:id`   — Update a publication (requires Entraineur role or above)
+ * - `DELETE /:id`   — Delete a publication (requires Entraineur role or above)
  *
  * @param {{ limit?: number, windowMs?: number }} [options]
  * @param {number} [options.limit=100]    Max requests per window per IP.
@@ -40,8 +39,8 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  // Returns all messages in the group.
-  // Response: array of { id, body, author, date }.
+  // Returns all publications.
+  // Response: array of { id, title, summary, body, association, date }.
   router.get(
     '/',
     wrapAsync(async (req, res) => {
@@ -50,9 +49,9 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  // Returns a single message identified by its MongoDB ObjectId.
+  // Returns a single publication identified by its MongoDB ObjectId.
   // Returns 400 for a malformed id, 404 if not found.
-  // Response: { id, body, author, date }.
+  // Response: { id, title, summary, body, association, date }.
   router.get(
     '/:id',
     wrapAsync(async (req, res) => {
@@ -66,9 +65,9 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  // Creates a new message in the group from the request body.
-  // The body field is required.
-  // Returns 201 on success, 409 if an identical message already exists.
+  // Creates a new publication from the request body.
+  // The title, summary, body, and association fields are required.
+  // Returns 201 on success, 409 if an identical publication already exists.
   router.post(
     '/',
     authenticate,
@@ -77,11 +76,11 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       let { title, summary, body, association } = req.body;
 
       if (typeof title !== 'string' || !title)
-        return res.status(400).json({ message: 'Title invalide' });
+        return res.status(400).json({ message: 'Titre invalide' });
       if (typeof summary !== 'string' || !summary)
-        return res.status(400).json({ message: 'Summary invalide' });
+        return res.status(400).json({ message: 'Résumé invalide' });
       if (typeof body !== 'string' || !body)
-        return res.status(400).json({ message: 'Body invalide' });
+        return res.status(400).json({ message: 'Corps invalide' });
       if (!isValidObjectId(association))
         return res.status(400).json({ message: 'Association invalide' });
 
@@ -96,14 +95,14 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       });
 
       if (result.error === 'DUPLICATE')
-        return res.status(409).json({ message: 'Ce message existe déjà' });
+        return res.status(409).json({ message: 'Cette publication existe déjà' });
 
       res.status(201).end();
     }),
   );
 
-  // Updates the body of an existing message. Only the author can update it.
-  // Returns 204 on success, 403 if not author, 404 if the message is not found.
+  // Partially updates a publication.
+  // Returns 204 on success, 404 if the publication is not found.
   router.patch(
     '/:id',
     authenticate,
@@ -114,17 +113,19 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       let { title, summary, body, association } = req.body;
 
-      if (typeof title !== 'string' || !title)
-        return res.status(400).json({ message: 'Title invalide' });
-      if (typeof body !== 'string' || !body)
-        return res.status(400).json({ message: 'Body invalide' });
-      if (typeof summary !== 'string' || !summary)
-        return res.status(400).json({ message: 'Summary invalide' });
-      if (!isValidObjectId(association))
-        return res.status(400).json({ message: 'Association invalide' });
+      if (title !== undefined && (typeof title !== 'string' || !title))
+        return res.status(400).json({ message: 'Titre invalide' });
+      if (summary !== undefined && (typeof summary !== 'string' || !summary))
+        return res.status(400).json({ message: 'Résumé invalide' });
+      if (body !== undefined && (typeof body !== 'string' || !body))
+        return res.status(400).json({ message: 'Corps invalide' });
+      if (association !== undefined) {
+        if (!isValidObjectId(association))
+          return res.status(400).json({ message: 'Association invalide' });
 
-      association = await Association.findOne({ _id: { $eq: association } });
-      if (!association) return res.status(404).json({ message: 'Association introuvable' });
+        association = await Association.findOne({ _id: { $eq: association } });
+        if (!association) return res.status(404).json({ message: 'Association introuvable' });
+      }
 
       const result = await publicationService.updatePublication(req.params.id, {
         title,
@@ -133,17 +134,15 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         association,
       });
 
-      if (result.error === 'USER_NOT_OWNER')
-        return res.status(403).json({ message: "Vous n'êtes pas l'auteur de ce message" });
-      if (result.error === 'MESSAGE_NOT_FOUND')
-        return res.status(404).json({ message: 'Message introuvable' });
+      if (result.error === 'PUBLICATION_NOT_FOUND')
+        return res.status(404).json({ message: 'Publication introuvable' });
 
       res.status(204).end();
     }),
   );
 
-  // Deletes a message. Only the author or an administrator can delete it.
-  // Returns 204 on success, 403 if not author/admin, 404 if not found.
+  // Deletes a publication.
+  // Returns 204 on success, 404 if not found.
   router.delete(
     '/:id',
     authenticate,
@@ -154,10 +153,8 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
 
       const result = await publicationService.deletePublication(req.params.id);
 
-      if (result.error === 'USER_NOT_OWNER')
-        return res.status(403).json({ message: "Vous n'êtes pas l'auteur de ce message" });
-      if (result.error === 'MESSAGE_NOT_FOUND')
-        return res.status(404).json({ message: 'Message introuvable' });
+      if (result.error === 'PUBLICATION_NOT_FOUND')
+        return res.status(404).json({ message: 'Publication introuvable' });
 
       res.status(204).end();
     }),

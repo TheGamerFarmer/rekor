@@ -73,6 +73,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   // description are required. A group is automatically created with the event name
   // and the authenticated user as owner and first member.
   // Returns 201 on success, 409 if an identical event already exists.
+  // TODO: changer les entraineur en capitaine
   router.post(
     '/',
     authenticate,
