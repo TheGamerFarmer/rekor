@@ -124,11 +124,23 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const { date, duration, place, type, name, description, group } = req.body;
+      let { date, duration, place, type, name, description, group } = req.body;
 
-      if (!group || !isValidObjectId(group)) {
+      if (date && typeof date !== 'string')
+        return res.status(400).json({ message: 'Date invalide' });
+      if (date) date = new Date(date);
+      if (duration && typeof duration !== 'number')
+        return res.status(400).json({ message: 'Duration invalide' });
+      if (place && typeof place !== 'string')
+        return res.status(400).json({ message: 'Place invalide' });
+      if (type && typeof type !== 'string')
+        return res.status(400).json({ message: 'Type invalide' });
+      if (name && typeof name !== 'string')
+        return res.status(400).json({ message: 'Name invalide' });
+      if (description && typeof description !== 'string')
+        return res.status(400).json({ message: 'Description invalide' });
+      if (group && !isValidObjectId(group))
         return res.status(400).json({ message: 'Groupe invalide' });
-      }
 
       const result = await eventService.updateEvent(req.params.event_id, {
         date,
