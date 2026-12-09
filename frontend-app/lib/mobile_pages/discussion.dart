@@ -12,6 +12,7 @@ class DiscussionPage extends StatefulWidget {
     required this.groupe,
     required this.utilisateurs,
     required this.onEnvoyer,
+    required this.onModifierMessage,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
     required this.onRenommer,
@@ -26,6 +27,8 @@ class DiscussionPage extends StatefulWidget {
 
   // Appelée à chaque message envoyé, pour que la page des groupes le garde
   final Future<List<Message>> Function(String texte) onEnvoyer;
+  final Future<List<Message>> Function(String id, String texte)
+      onModifierMessage;
   // Appelée quand l'utilisateur quitte le groupe
   final VoidCallback onQuitter;
 
@@ -109,6 +112,58 @@ class _DiscussionPageState extends State<DiscussionPage> {
           .showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       _envoiEnCours = false;
+    }
+  }
+
+  Future<void> _modifierMessage(Message message) async {
+    var texteModifie = message.corps;
+    final texte = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF2C2C2E),
+        title: const Text(
+          'Modifier le message',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: TextFormField(
+          initialValue: message.corps,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 5,
+          style: const TextStyle(color: Colors.white),
+          onChanged: (valeur) => texteModifie = valeur,
+          decoration: const InputDecoration(
+            hintText: 'Votre message',
+            hintStyle: TextStyle(color: Colors.white54),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, texteModifie.trim()),
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+    if (texte == null || texte.isEmpty || texte == message.corps) return;
+
+    try {
+      final messages = await widget.onModifierMessage(message.id, texte);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -246,13 +301,31 @@ class _DiscussionPageState extends State<DiscussionPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                message.auteur,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    message.auteur,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (message.auteur == 'Moi')
+                    IconButton(
+                      tooltip: 'Modifier le message',
+                      onPressed: () => _modifierMessage(message),
+                      icon: const Icon(Icons.edit, size: 16),
+                      color: Colors.white70,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(message.corps, style: const TextStyle(color: Colors.white)),

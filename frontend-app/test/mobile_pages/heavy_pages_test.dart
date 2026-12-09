@@ -49,7 +49,7 @@ void main() {
     expect(find.text('MODIFIER'), findsOneWidget);
   });
 
-  testWidgets('DiscussionPage envoie un message', (tester) async {
+  testWidgets('DiscussionPage envoie et modifie un message', (tester) async {
     final groupe = Groupe(
       id: '6955b9000000000000000000',
       nom: 'Aigles',
@@ -77,6 +77,14 @@ void main() {
             date: DateTime.now(),
           ),
         ],
+        onModifierMessage: (id, texte) async => [
+          Message(
+            id: id,
+            corps: texte,
+            auteur: 'Moi',
+            date: DateTime.now(),
+          ),
+        ],
         onQuitter: () {},
         onParticipantsAjoutes: (_) {},
         onRenommer: (_) async {},
@@ -88,6 +96,13 @@ void main() {
     await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
     expect(find.text('Nouveau message'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Message modifié');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Message modifié'), findsOneWidget);
   });
 
   testWidgets('GroupeDetailsPage affiche les participants', (tester) async {

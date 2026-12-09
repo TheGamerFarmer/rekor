@@ -113,6 +113,19 @@ class GroupeService {
     );
   }
 
+  Future<void> modifierMessage(
+    String groupeId,
+    String messageId,
+    String texte,
+  ) async {
+    await _appeler(
+      'PATCH',
+      '/group/$groupeId/messages/$messageId',
+      corps: {'body': texte},
+      attendu: 204,
+    );
+  }
+
   Future<void> renommer(String groupeId, String nom) async {
     await _appeler(
       'PATCH',

@@ -60,11 +60,9 @@ class _GroupesPageState extends State<GroupesPage> {
       _utilisateurs = await _service.utilisateurs().timeout(
         const Duration(seconds: 10),
       );
-      debugPrint('1. appel lister()');
       final recus = await _service.lister().timeout(
         const Duration(seconds: 10),
       );
-      debugPrint('2. ${recus.length} groupes reçus');
 
       final complets = await Future.wait(
         recus.map((g) async {
@@ -116,6 +114,23 @@ class _GroupesPageState extends State<GroupesPage> {
         messages: messages,
         dernierMessage: messages.lastOrNull,
         derniereLecture: DateTime.now(),
+      ),
+    );
+    return messages;
+  }
+
+  Future<List<Message>> _modifierMessage(
+    Groupe groupe,
+    String messageId,
+    String texte,
+  ) async {
+    await _service.modifierMessage(groupe.id, messageId, texte);
+    final messages = await _chargerMessages(groupe.id);
+    _remplacerGroupe(
+      groupe,
+      (ancien) => ancien.copyWith(
+        messages: messages,
+        dernierMessage: messages.lastOrNull,
       ),
     );
     return messages;
@@ -231,6 +246,8 @@ class _GroupesPageState extends State<GroupesPage> {
           groupe: groupe,
           utilisateurs: _utilisateurs,
           onEnvoyer: (texte) => _envoyerMessage(groupe, texte),
+          onModifierMessage: (id, texte) =>
+              _modifierMessage(groupe, id, texte),
           onQuitter: () => _quitterGroupe(groupe),
           onRenommer: (nom) => _renommerGroupe(groupe, nom),
           onParticipantsAjoutes: (ids) => _ajouterParticipants(groupe, ids),
