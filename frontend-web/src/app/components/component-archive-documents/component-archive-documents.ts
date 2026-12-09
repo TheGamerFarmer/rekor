@@ -12,13 +12,13 @@ import { Button } from '../component-button/button';
   templateUrl: './component-archive-documents.html',
 })
 export class ComponentArchiveDocuments {
-  protected mockDocumentService = inject(MockDocumentService);
-  protected dateService = inject(DateService);
-  protected readonly documentsModel = signal<DocumentInterface[]>([]);
-  protected readonly monthPerDocumentsModel = signal<Record<number, string>>({});
-  protected readonly docsResultatModel = signal<DocumentInterface[]>([]);
-  protected readonly docsReunionModel = signal<DocumentInterface[]>([]);
-  protected readonly docsDiversModel = signal<DocumentInterface[]>([]);
+  private mockDocumentService = inject(MockDocumentService);
+  private dateService = inject(DateService);
+  readonly documentsModel = signal<DocumentInterface[]>([]);
+  readonly monthPerDocumentsModel = signal<Record<number, string>>({});
+  readonly docsResultatModel = signal<DocumentInterface[]>([]);
+  readonly docsReunionModel = signal<DocumentInterface[]>([]);
+  readonly docsDiversModel = signal<DocumentInterface[]>([]);
 
   ngOnInit() {
     this.mockDocumentService.getDocuments().subscribe((documents) => {
