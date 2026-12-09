@@ -58,12 +58,12 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     '/:event_id',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.event_id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const result = await eventService.getEventById(req.params.id);
-      if (!result) return res.status(404).json({ message: 'Utilisateur introuvable' });
+      const result = await eventService.getEventById(req.params.event_id);
+      if (!result) return res.status(404).json({ message: 'Évènement introuvable' });
 
       res.json(toPublicEvent(result));
     }),
@@ -120,7 +120,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     authenticate,
     authorize(USER_ROLE.CAPITAINE),
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.event_id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
@@ -130,7 +130,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Groupe invalide' });
       }
 
-      const result = await eventService.updateEvent(req.params.id, {
+      const result = await eventService.updateEvent(req.params.event_id, {
         date,
         duration,
         place,
@@ -156,11 +156,11 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     authenticate,
     authorize(USER_ROLE.CAPITAINE),
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.event_id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const result = await eventService.deleteEvent(req.params.id, req.auth.sub);
+      const result = await eventService.deleteEvent(req.params.event_id, req.auth.sub);
 
       if (result.error === 'USER_NOT_OWNER')
         return res.status(403).json({ message: "Vous n'êtes pas propriétaire de ce groupe" });
@@ -182,7 +182,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     '/:event_id/register',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.event_id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
@@ -194,7 +194,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       participate = participate === 'true';
 
       const result = await eventService.registerParticipation(
-        req.params.id,
+        req.params.event_id,
         participate,
         req.auth.sub,
       );
@@ -221,7 +221,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     '/:event_id/register',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id))
+      if (!isValidObjectId(req.params.event_id))
         return res.status(400).json({ message: 'Identifiant invalide' });
 
       let { participate } = req.body;
@@ -232,7 +232,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       participate = participate === 'true';
 
       const result = await eventService.updateParticipation(
-        req.params.id,
+        req.params.event_id,
         participate,
         req.auth.sub,
       );
@@ -255,11 +255,11 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     '/:event_id/participants',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidObjectId(req.params.id)) {
+      if (!isValidObjectId(req.params.event_id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const result = await eventService.getEventParticipants(req.params.id);
+      const result = await eventService.getEventParticipants(req.params.event_id);
 
       if (result.error === 'EVENT_NOT_FOUND')
         return res.status(404).json({ message: 'Évènement introuvable' });
