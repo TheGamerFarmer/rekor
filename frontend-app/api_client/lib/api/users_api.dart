@@ -67,20 +67,19 @@ class UsersApi {
   ///
   /// Parameters:
   ///
-  /// * [String] certificateId (required):
-  Future<Response> deleteMyMedicalCertificateWithHttpInfo(String certificateId, { Future<void>? abortTrigger, }) async {
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<Response> deleteMyMedicalCertificateWithHttpInfo(DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
-    final path = r'/users/me/certificate/{certificate_id}'
-      .replaceAll('{certificate_id}', certificateId);
+    final path = r'/users/me/certificate';
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = deleteMyMedicalCertificateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -99,9 +98,9 @@ class UsersApi {
   ///
   /// Parameters:
   ///
-  /// * [String] certificateId (required):
-  Future<void> deleteMyMedicalCertificate(String certificateId, { Future<void>? abortTrigger, }) async {
-    final response = await deleteMyMedicalCertificateWithHttpInfo(certificateId, abortTrigger: abortTrigger,);
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<void> deleteMyMedicalCertificate(DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
+    final response = await deleteMyMedicalCertificateWithHttpInfo(deleteMyMedicalCertificateRequest, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -154,25 +153,24 @@ class UsersApi {
   ///
   /// Parameters:
   ///
-  /// * [String] certificateId (required):
-  Future<Response> downloadMyMedicalCertificateWithHttpInfo(String certificateId, { Future<void>? abortTrigger, }) async {
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<Response> downloadMyMedicalCertificateWithHttpInfo(DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
-    final path = r'/users/me/certificate/{certificate_id}'
-      .replaceAll('{certificate_id}', certificateId);
+    final path = r'/users/me/certificate/download';
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = deleteMyMedicalCertificateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
       path,
-      'GET',
+      'POST',
       queryParams,
       postBody,
       headerParams,
@@ -186,9 +184,9 @@ class UsersApi {
   ///
   /// Parameters:
   ///
-  /// * [String] certificateId (required):
-  Future<MultipartFile?> downloadMyMedicalCertificate(String certificateId, { Future<void>? abortTrigger, }) async {
-    final response = await downloadMyMedicalCertificateWithHttpInfo(certificateId, abortTrigger: abortTrigger,);
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<MultipartFile?> downloadMyMedicalCertificate(DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
+    final response = await downloadMyMedicalCertificateWithHttpInfo(deleteMyMedicalCertificateRequest, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -210,26 +208,25 @@ class UsersApi {
   ///
   /// * [String] id (required):
   ///
-  /// * [String] certificateId (required):
-  Future<Response> downloadUserMedicalCertificateWithHttpInfo(String id, String certificateId, { Future<void>? abortTrigger, }) async {
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<Response> downloadUserMedicalCertificateWithHttpInfo(String id, DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
-    final path = r'/users/{id}/certificate/{certificate_id}'
-      .replaceAll('{id}', id)
-      .replaceAll('{certificate_id}', certificateId);
+    final path = r'/users/{id}/certificate/download'
+      .replaceAll('{id}', id);
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = deleteMyMedicalCertificateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
       path,
-      'GET',
+      'POST',
       queryParams,
       postBody,
       headerParams,
@@ -245,9 +242,9 @@ class UsersApi {
   ///
   /// * [String] id (required):
   ///
-  /// * [String] certificateId (required):
-  Future<MultipartFile?> downloadUserMedicalCertificate(String id, String certificateId, { Future<void>? abortTrigger, }) async {
-    final response = await downloadUserMedicalCertificateWithHttpInfo(id, certificateId, abortTrigger: abortTrigger,);
+  /// * [DeleteMyMedicalCertificateRequest] deleteMyMedicalCertificateRequest (required):
+  Future<MultipartFile?> downloadUserMedicalCertificate(String id, DeleteMyMedicalCertificateRequest deleteMyMedicalCertificateRequest, { Future<void>? abortTrigger, }) async {
+    final response = await downloadUserMedicalCertificateWithHttpInfo(id, deleteMyMedicalCertificateRequest, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

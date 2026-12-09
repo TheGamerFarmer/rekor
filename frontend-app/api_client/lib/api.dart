@@ -41,6 +41,7 @@ part 'api/users_api.dart';
 part 'model/admin_update_profile_input.dart';
 part 'model/association.dart';
 part 'model/change_password_input.dart';
+part 'model/delete_my_medical_certificate_request.dart';
 part 'model/error_response.dart';
 part 'model/event_details.dart';
 part 'model/event_group_input.dart';

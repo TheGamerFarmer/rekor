@@ -1586,55 +1586,41 @@
             }
           }
         }
-      }
-    },
-    "/users/me/certificate/{certificate_id}": {
-      "get": {
-        "operationId": "downloadMyMedicalCertificate",
+      },
+      "delete": {
+        "operationId": "deleteMyMedicalCertificate",
         "tags": [
           "Users"
         ],
-        "summary": "Télécharge un certificat médical du compte authentifié",
+        "summary": "Supprime un certificat médical du compte authentifié",
         "security": [
           {
             "BearerAuth": []
           }
         ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{24}$",
-              "example": "6ac8c78e50318b28d457048f"
-            },
-            "required": true,
-            "name": "certificate_id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Le fichier du certificat médical",
-            "content": {
-              "application/pdf": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/png": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "certificate_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$",
+                    "example": "6ac8c78e50318b28d457048f"
+                  }
+                },
+                "required": [
+                  "certificate_id"
+                ]
               }
             }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Certificat médical supprimé, sans contenu de réponse"
           },
           "400": {
             "description": "Identifiant invalide",
@@ -1697,33 +1683,63 @@
             }
           }
         }
-      },
-      "delete": {
-        "operationId": "deleteMyMedicalCertificate",
+      }
+    },
+    "/users/me/certificate/download": {
+      "post": {
+        "operationId": "downloadMyMedicalCertificate",
         "tags": [
           "Users"
         ],
-        "summary": "Supprime un certificat médical du compte authentifié",
+        "summary": "Télécharge un certificat médical du compte authentifié",
         "security": [
           {
             "BearerAuth": []
           }
         ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{24}$",
-              "example": "6ac8c78e50318b28d457048f"
-            },
-            "required": true,
-            "name": "certificate_id",
-            "in": "path"
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "certificate_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$",
+                    "example": "6ac8c78e50318b28d457048f"
+                  }
+                },
+                "required": [
+                  "certificate_id"
+                ]
+              }
+            }
           }
-        ],
+        },
         "responses": {
-          "204": {
-            "description": "Certificat médical supprimé, sans contenu de réponse"
+          "200": {
+            "description": "Le fichier du certificat médical",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "Identifiant invalide",
@@ -2081,8 +2097,8 @@
         }
       }
     },
-    "/users/{id}/certificate/{certificate_id}": {
-      "get": {
+    "/users/{id}/certificate/download": {
+      "post": {
         "operationId": "downloadUserMedicalCertificate",
         "tags": [
           "Users"
@@ -2103,18 +2119,28 @@
             "required": true,
             "name": "id",
             "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{24}$",
-              "example": "6ac8c78e50318b28d457048f"
-            },
-            "required": true,
-            "name": "certificate_id",
-            "in": "path"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "certificate_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{24}$",
+                    "example": "6ac8c78e50318b28d457048f"
+                  }
+                },
+                "required": [
+                  "certificate_id"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Le fichier du certificat médical",

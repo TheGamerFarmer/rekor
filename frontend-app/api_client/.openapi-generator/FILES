@@ -20,6 +20,7 @@ lib/auth/oauth.dart
 lib/model/admin_update_profile_input.dart
 lib/model/association.dart
 lib/model/change_password_input.dart
+lib/model/delete_my_medical_certificate_request.dart
 lib/model/error_response.dart
 lib/model/event_details.dart
 lib/model/event_group_input.dart

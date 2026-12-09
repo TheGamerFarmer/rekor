@@ -495,13 +495,18 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  method: 'get',
-  path: '/users/me/certificate/{certificate_id}',
+  method: 'post',
+  path: '/users/me/certificate/download',
   operationId: 'downloadMyMedicalCertificate',
   tags: ['Users'],
   summary: 'Télécharge un certificat médical du compte authentifié',
   security: [{ BearerAuth: [] }],
-  request: { params: z.object({ certificate_id: Id }) },
+  request: {
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
   responses: {
     200: {
       description: 'Le fichier du certificat médical',
@@ -522,12 +527,17 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'delete',
-  path: '/users/me/certificate/{certificate_id}',
+  path: '/users/me/certificate',
   operationId: 'deleteMyMedicalCertificate',
   tags: ['Users'],
   summary: 'Supprime un certificat médical du compte authentifié',
   security: [{ BearerAuth: [] }],
-  request: { params: z.object({ certificate_id: Id }) },
+  request: {
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
   responses: {
     204: { description: 'Certificat médical supprimé, sans contenu de réponse' },
     400: failure('Identifiant invalide'),
@@ -600,13 +610,19 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  method: 'get',
-  path: '/users/{id}/certificate/{certificate_id}',
+  method: 'post',
+  path: '/users/{id}/certificate/download',
   operationId: 'downloadUserMedicalCertificate',
   tags: ['Users'],
   summary: 'Télécharge le certificat médical d’un utilisateur',
   security: [{ BearerAuth: [] }],
-  request: { params: z.object({ id: Id, certificate_id: Id }) },
+  request: {
+    params: z.object({ id: Id }),
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
   responses: {
     200: {
       description: 'Le fichier du certificat médical',

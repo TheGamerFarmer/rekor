@@ -16,6 +16,7 @@ index.ts
 model/adminUpdateProfileInput.ts
 model/association.ts
 model/changePasswordInput.ts
+model/deleteMyMedicalCertificateRequest.ts
 model/errorResponse.ts
 model/eventDetails.ts
 model/eventGroupInput.ts

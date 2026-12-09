@@ -189,6 +189,8 @@ class ApiClient {
           return Association.fromJson(value);
         case 'ChangePasswordInput':
           return ChangePasswordInput.fromJson(value);
+        case 'DeleteMyMedicalCertificateRequest':
+          return DeleteMyMedicalCertificateRequest.fromJson(value);
         case 'ErrorResponse':
           return ErrorResponse.fromJson(value);
         case 'EventDetails':

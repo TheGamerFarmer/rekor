@@ -1,6 +1,7 @@
 export * from './adminUpdateProfileInput';
 export * from './association';
 export * from './changePasswordInput';
+export * from './deleteMyMedicalCertificateRequest';
 export * from './errorResponse';
 export * from './eventDetails';
 export * from './eventGroupInput';

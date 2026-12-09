@@ -21,6 +21,8 @@ import { AdminUpdateProfileInput } from '../model/adminUpdateProfileInput';
 // @ts-ignore
 import { ChangePasswordInput } from '../model/changePasswordInput';
 // @ts-ignore
+import { DeleteMyMedicalCertificateRequest } from '../model/deleteMyMedicalCertificateRequest';
+// @ts-ignore
 import { ErrorResponse } from '../model/errorResponse';
 // @ts-ignore
 import { MedicalCertificate } from '../model/medicalCertificate';
@@ -118,18 +120,18 @@ export class UsersService extends BaseService {
 
     /**
      * Supprime un certificat médical du compte authentifié
-     * @endpoint delete /users/me/certificate/{certificate_id}
-     * @param certificateId 
+     * @endpoint delete /users/me/certificate
+     * @param deleteMyMedicalCertificateRequest 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public deleteMyMedicalCertificate(certificateId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any>;
-    public deleteMyMedicalCertificate(certificateId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
-    public deleteMyMedicalCertificate(certificateId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
-    public deleteMyMedicalCertificate(certificateId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        if (certificateId === null || certificateId === undefined) {
-            throw new Error('Required parameter certificateId was null or undefined when calling deleteMyMedicalCertificate.');
+    public deleteMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public deleteMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public deleteMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public deleteMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (deleteMyMedicalCertificateRequest === null || deleteMyMedicalCertificateRequest === undefined) {
+            throw new Error('Required parameter deleteMyMedicalCertificateRequest was null or undefined when calling deleteMyMedicalCertificate.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -149,6 +151,15 @@ export class UsersService extends BaseService {
         const localVarTransferCache: boolean = options?.transferCache ?? true;
 
 
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
         let responseType_: 'text' | 'json' | 'blob' = 'json';
         if (localVarHttpHeaderAcceptSelected) {
             if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
@@ -160,11 +171,12 @@ export class UsersService extends BaseService {
             }
         }
 
-        let localVarPath = `/users/me/certificate/${this.configuration.encodeParam({name: "certificateId", value: certificateId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        let localVarPath = `/users/me/certificate`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<any>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                body: deleteMyMedicalCertificateRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -233,18 +245,18 @@ export class UsersService extends BaseService {
 
     /**
      * Télécharge un certificat médical du compte authentifié
-     * @endpoint get /users/me/certificate/{certificate_id}
-     * @param certificateId 
+     * @endpoint post /users/me/certificate/download
+     * @param deleteMyMedicalCertificateRequest 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public downloadMyMedicalCertificate(certificateId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Blob>;
-    public downloadMyMedicalCertificate(certificateId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Blob>>;
-    public downloadMyMedicalCertificate(certificateId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Blob>>;
-    public downloadMyMedicalCertificate(certificateId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        if (certificateId === null || certificateId === undefined) {
-            throw new Error('Required parameter certificateId was null or undefined when calling downloadMyMedicalCertificate.');
+    public downloadMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Blob>;
+    public downloadMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Blob>>;
+    public downloadMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Blob>>;
+    public downloadMyMedicalCertificate(deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (deleteMyMedicalCertificateRequest === null || deleteMyMedicalCertificateRequest === undefined) {
+            throw new Error('Required parameter deleteMyMedicalCertificateRequest was null or undefined when calling downloadMyMedicalCertificate.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -267,11 +279,21 @@ export class UsersService extends BaseService {
         const localVarTransferCache: boolean = options?.transferCache ?? true;
 
 
-        let localVarPath = `/users/me/certificate/${this.configuration.encodeParam({name: "certificateId", value: certificateId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let localVarPath = `/users/me/certificate/download`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                body: deleteMyMedicalCertificateRequest,
                 responseType: "blob",
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -284,22 +306,22 @@ export class UsersService extends BaseService {
 
     /**
      * Télécharge le certificat médical d’un utilisateur
-     * @endpoint get /users/{id}/certificate/{certificate_id}
+     * @endpoint post /users/{id}/certificate/download
      * @param id 
-     * @param certificateId 
+     * @param deleteMyMedicalCertificateRequest 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public downloadUserMedicalCertificate(id: string, certificateId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Blob>;
-    public downloadUserMedicalCertificate(id: string, certificateId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Blob>>;
-    public downloadUserMedicalCertificate(id: string, certificateId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Blob>>;
-    public downloadUserMedicalCertificate(id: string, certificateId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public downloadUserMedicalCertificate(id: string, deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Blob>;
+    public downloadUserMedicalCertificate(id: string, deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Blob>>;
+    public downloadUserMedicalCertificate(id: string, deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Blob>>;
+    public downloadUserMedicalCertificate(id: string, deleteMyMedicalCertificateRequest: DeleteMyMedicalCertificateRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling downloadUserMedicalCertificate.');
         }
-        if (certificateId === null || certificateId === undefined) {
-            throw new Error('Required parameter certificateId was null or undefined when calling downloadUserMedicalCertificate.');
+        if (deleteMyMedicalCertificateRequest === null || deleteMyMedicalCertificateRequest === undefined) {
+            throw new Error('Required parameter deleteMyMedicalCertificateRequest was null or undefined when calling downloadUserMedicalCertificate.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -322,11 +344,21 @@ export class UsersService extends BaseService {
         const localVarTransferCache: boolean = options?.transferCache ?? true;
 
 
-        let localVarPath = `/users/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/certificate/${this.configuration.encodeParam({name: "certificateId", value: certificateId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let localVarPath = `/users/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/certificate/download`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                body: deleteMyMedicalCertificateRequest,
                 responseType: "blob",
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
