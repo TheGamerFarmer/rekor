@@ -61,6 +61,7 @@ class Groupe {
   Groupe copyWith({
     String? nom,
     Message? dernierMessage,
+    bool effacerDernierMessage = false,
     List<Message>? messages,
     Set<String>? participantIds,
     DateTime? derniereLecture,
@@ -69,7 +70,9 @@ class Groupe {
       id: id,
       nom: nom ?? this.nom,
       proprietaireId: proprietaireId,
-      dernierMessage: dernierMessage ?? this.dernierMessage,
+      dernierMessage: effacerDernierMessage
+          ? null
+          : dernierMessage ?? this.dernierMessage,
       image: image,
       imageLocale: imageLocale,
       participantIds: participantIds ?? this.participantIds,

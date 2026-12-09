@@ -126,6 +126,14 @@ class GroupeService {
     );
   }
 
+  Future<void> supprimerMessage(String groupeId, String messageId) async {
+    await _appeler(
+      'DELETE',
+      '/group/$groupeId/messages/$messageId',
+      attendu: 204,
+    );
+  }
+
   Future<void> renommer(String groupeId, String nom) async {
     await _appeler(
       'PATCH',

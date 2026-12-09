@@ -78,13 +78,9 @@ void main() {
           ),
         ],
         onModifierMessage: (id, texte) async => [
-          Message(
-            id: id,
-            corps: texte,
-            auteur: 'Moi',
-            date: DateTime.now(),
-          ),
+          Message(id: id, corps: texte, auteur: 'Moi', date: DateTime.now()),
         ],
+        onSupprimerMessage: (_) async => [],
         onQuitter: () {},
         onParticipantsAjoutes: (_) {},
         onRenommer: (_) async {},
@@ -103,6 +99,12 @@ void main() {
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(find.text('Message modifié'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Message modifié'), findsNothing);
   });
 
   testWidgets('GroupeDetailsPage affiche les participants', (tester) async {

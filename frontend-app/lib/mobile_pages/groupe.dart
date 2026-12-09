@@ -136,6 +136,23 @@ class _GroupesPageState extends State<GroupesPage> {
     return messages;
   }
 
+  Future<List<Message>> _supprimerMessage(
+    Groupe groupe,
+    String messageId,
+  ) async {
+    await _service.supprimerMessage(groupe.id, messageId);
+    final messages = await _chargerMessages(groupe.id);
+    _remplacerGroupe(
+      groupe,
+      (ancien) => ancien.copyWith(
+        messages: messages,
+        dernierMessage: messages.lastOrNull,
+        effacerDernierMessage: messages.isEmpty,
+      ),
+    );
+    return messages;
+  }
+
   void _afficherErreur(Object e) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -246,8 +263,8 @@ class _GroupesPageState extends State<GroupesPage> {
           groupe: groupe,
           utilisateurs: _utilisateurs,
           onEnvoyer: (texte) => _envoyerMessage(groupe, texte),
-          onModifierMessage: (id, texte) =>
-              _modifierMessage(groupe, id, texte),
+          onModifierMessage: (id, texte) => _modifierMessage(groupe, id, texte),
+          onSupprimerMessage: (id) => _supprimerMessage(groupe, id),
           onQuitter: () => _quitterGroupe(groupe),
           onRenommer: (nom) => _renommerGroupe(groupe, nom),
           onParticipantsAjoutes: (ids) => _ajouterParticipants(groupe, ids),

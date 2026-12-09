@@ -13,6 +13,7 @@ class DiscussionPage extends StatefulWidget {
     required this.utilisateurs,
     required this.onEnvoyer,
     required this.onModifierMessage,
+    required this.onSupprimerMessage,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
     required this.onRenommer,
@@ -28,7 +29,8 @@ class DiscussionPage extends StatefulWidget {
   // Appelée à chaque message envoyé, pour que la page des groupes le garde
   final Future<List<Message>> Function(String texte) onEnvoyer;
   final Future<List<Message>> Function(String id, String texte)
-      onModifierMessage;
+  onModifierMessage;
+  final Future<List<Message>> Function(String id) onSupprimerMessage;
   // Appelée quand l'utilisateur quitte le groupe
   final VoidCallback onQuitter;
 
@@ -143,8 +145,7 @@ class _DiscussionPageState extends State<DiscussionPage> {
             child: const Text('Annuler'),
           ),
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, texteModifie.trim()),
+            onPressed: () => Navigator.pop(dialogContext, texteModifie.trim()),
             child: const Text('Enregistrer'),
           ),
         ],
@@ -154,6 +155,48 @@ class _DiscussionPageState extends State<DiscussionPage> {
 
     try {
       final messages = await widget.onModifierMessage(message.id, texte);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _supprimerMessage(Message message) async {
+    final confirmer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF2C2C2E),
+        title: const Text(
+          'Supprimer ce message ?',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Cette action est irréversible.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmer != true) return;
+
+    try {
+      final messages = await widget.onSupprimerMessage(message.id);
       if (!mounted) return;
       setState(() {
         _messages
@@ -318,6 +361,18 @@ class _DiscussionPageState extends State<DiscussionPage> {
                       tooltip: 'Modifier le message',
                       onPressed: () => _modifierMessage(message),
                       icon: const Icon(Icons.edit, size: 16),
+                      color: Colors.white70,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                    ),
+                  if (message.auteur == 'Moi')
+                    IconButton(
+                      tooltip: 'Supprimer le message',
+                      onPressed: () => _supprimerMessage(message),
+                      icon: const Icon(Icons.delete_outline, size: 16),
                       color: Colors.white70,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
