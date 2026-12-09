@@ -57,15 +57,22 @@ test('GET /api-docs.json documente les associations et leur usage en authentific
 test('GET /api-docs.json documente le résumé des publications', async () => {
   const res = await request(app).get('/api-docs.json');
   assert.strictEqual(res.status, 200);
-  assert.deepStrictEqual(res.body.components.schemas.Publication.required, [
-    '_id',
-    'titre',
+  assert.deepStrictEqual(res.body.components.schemas.PublicationDetails.required, [
+    'id',
+    'title',
     'summary',
-    'corps',
+    'body',
     'date',
-    'association',
   ]);
-  assert.strictEqual(res.body.components.schemas.Publication.properties.summary.type, 'string');
+  assert.strictEqual(
+    res.body.components.schemas.PublicationDetails.properties.summary.type,
+    'string',
+  );
+  assert.ok(res.body.paths['/publication'].get);
+  assert.ok(res.body.paths['/publication/{id}'].get);
+  assert.ok(res.body.paths['/publication'].post);
+  assert.ok(res.body.paths['/publication/{id}'].patch);
+  assert.ok(res.body.paths['/publication/{id}'].delete);
 });
 
 test('GET /api-docs.json documente les routes d’administration des utilisateurs', async () => {
