@@ -229,7 +229,9 @@ class _DiscussionPageState extends State<DiscussionPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: message.auteur == 'Moi'
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
         child: Container(
           // La bulle ne dépasse pas 75 % de la largeur de l'écran
           constraints: BoxConstraints(

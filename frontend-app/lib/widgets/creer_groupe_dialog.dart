@@ -263,8 +263,8 @@ class _CreerGroupeDialogState extends State<CreerGroupeDialog> {
                           ),
                         )
                       : ListView(
-                            primary: false,
-                            children: [
+                          primary: false,
+                          children: [
                             for (final u in filtres)
                               CheckboxListTile(
                                 value: _selection.contains(u.id),
