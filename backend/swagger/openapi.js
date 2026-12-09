@@ -238,7 +238,7 @@ const GroupPatchInput = z
 
 const EventInput = z
   .object({
-    date: z.iso.date().openapi({ example: '2025-03-15' }),
+    date: z.iso.datetime().openapi({ example: '2025-03-15T00:00:00.000Z' }),
     duration: z.number().openapi({ example: 90 }),
     place: z.string().min(1).openapi({ example: 'Gymnase municipal' }),
     type: EventType,
@@ -249,7 +249,7 @@ const EventInput = z
 
 const EventPatchInput = z
   .object({
-    date: z.iso.date().optional().openapi({ example: '2025-03-15' }),
+    date: z.iso.datetime().optional().openapi({ example: '2025-03-15T00:00:00.000Z' }),
     duration: z.number().optional().openapi({ example: 90 }),
     place: z.string().min(1).optional().openapi({ example: 'Gymnase municipal' }),
     type: EventType.optional(),

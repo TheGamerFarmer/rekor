@@ -468,8 +468,8 @@
         "properties": {
           "date": {
             "type": "string",
-            "format": "date",
-            "example": "2025-03-15"
+            "format": "date-time",
+            "example": "2025-03-15T00:00:00.000Z"
           },
           "duration": {
             "type": "number",
@@ -516,8 +516,8 @@
         "properties": {
           "date": {
             "type": "string",
-            "format": "date",
-            "example": "2025-03-15"
+            "format": "date-time",
+            "example": "2025-03-15T00:00:00.000Z"
           },
           "duration": {
             "type": "number",
