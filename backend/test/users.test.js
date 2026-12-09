@@ -23,6 +23,19 @@ const {
 const { hashPassword, verifyPassword } = require('../controllers/services/password');
 const { clearRevokedSessions } = require('./helpers/redis');
 const { USER_ROLE } = require('../db/enums');
+const { userContext } = require('../db/plugins/audit');
+
+function buildDirectUsersApp() {
+  const usersApp = express();
+  usersApp.use(express.json());
+  usersApp.use((req, res, next) => userContext.run({}, next));
+  usersApp.use('/users', createUsersRouter({ limit: 1000 }));
+  // eslint-disable-next-line no-unused-vars
+  usersApp.use((error, req, res, next) => {
+    res.status(error.status || 500).json({ message: error.message });
+  });
+  return usersApp;
+}
 
 const ada = {
   name: 'Lovelace',
@@ -75,6 +88,7 @@ describe('/users (avec un vrai mongod)', () => {
 
   beforeEach(async () => {
     clearRevokedSessions();
+    await fs.rm(documentsDir, { recursive: true, force: true });
     await Promise.all([Document.deleteMany({}), MedicalCertificate.deleteMany({})]);
     await Association.deleteMany({});
     await Association.create({ name: association.name, address: '1 rue des Sports' });
@@ -106,6 +120,17 @@ describe('/users (avec un vrai mongod)', () => {
       expiresAt: refresh.expiresAt,
     });
   });
+
+  async function uploadCertificate(token = adaToken) {
+    return request(app)
+      .post('/users/me/certificate')
+      .set('Authorization', `Bearer ${token}`)
+      .field('certificateDate', '2025-03-15')
+      .attach('file', Buffer.from('certificate contents'), {
+        filename: 'certificat.pdf',
+        contentType: 'application/pdf',
+      });
+  }
 
   it('GET /users liste les profils essentiels sans données privées', async () => {
     const res = await request(app).get('/users');
@@ -475,15 +500,118 @@ describe('/users (avec un vrai mongod)', () => {
     assert.ok(Number.isFinite(Date.parse(response.body[0].upload_date)));
   });
 
-  it('GET /users/me/certificate/:id télécharge le certificat du compte', async () => {
-    const uploaded = await request(app)
+  it('POST /users/me/certificate renvoie 400 si aucun fichier n’est fourni', async () => {
+    const response = await request(buildDirectUsersApp())
       .post('/users/me/certificate')
       .set('Authorization', `Bearer ${adaToken}`)
-      .field('certificateDate', '2025-03-15')
-      .attach('file', Buffer.from('certificate contents'), {
-        filename: 'certificat.pdf',
-        contentType: 'application/pdf',
+      .field('certificateDate', '2025-03-15');
+
+    assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.body, 'Fichier manquant');
+  });
+
+  it('GET et DELETE /users/me/certificate refusent les identifiants invalides ou inconnus', async () => {
+    const directApp = buildDirectUsersApp();
+    const invalidDownload = await request(directApp)
+      .get('/users/me/certificate/pas-un-id')
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(invalidDownload.status, 400);
+
+    const unknownDownload = await request(directApp)
+      .get(`/users/me/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(unknownDownload.status, 404);
+
+    const invalidDelete = await request(directApp)
+      .delete('/users/me/certificate/pas-un-id')
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(invalidDelete.status, 400);
+
+    const unknownDelete = await request(directApp)
+      .delete(`/users/me/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${adaToken}`);
+    assert.strictEqual(unknownDelete.status, 404);
+  });
+
+  it('les routes personnelles de certificats refusent un identifiant utilisateur invalide', async () => {
+    const invalidUserToken = signAccessToken(
+      { _id: { toString: () => 'pas-un-identifiant-mongo' }, role: USER_ROLE.ADHERENT },
+      association,
+    );
+    const directApp = buildDirectUsersApp();
+
+    const list = await request(directApp)
+      .get('/users/me/certificate')
+      .set('Authorization', `Bearer ${invalidUserToken}`);
+    assert.strictEqual(list.status, 400);
+
+    const download = await request(directApp)
+      .get(`/users/me/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${invalidUserToken}`);
+    assert.strictEqual(download.status, 400);
+
+    const remove = await request(directApp)
+      .delete(`/users/me/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${invalidUserToken}`);
+    assert.strictEqual(remove.status, 400);
+  });
+
+  it('DELETE /users/me/certificate renvoie 404 si le certificat disparaît pendant sa suppression', async () => {
+    const uploaded = await uploadCertificate();
+    assert.strictEqual(uploaded.status, 201);
+    const [certificate] = await MedicalCertificate.find({});
+    const originalDeleteOne = MedicalCertificate.deleteOne;
+    MedicalCertificate.deleteOne = async () => ({ deletedCount: 0 });
+
+    try {
+      const response = await request(buildDirectUsersApp())
+        .delete(`/users/me/certificate/${certificate._id}`)
+        .set('Authorization', `Bearer ${adaToken}`);
+      assert.strictEqual(response.status, 404);
+      assert.strictEqual(response.body.message, 'Certificat médical non trouvé');
+    } finally {
+      MedicalCertificate.deleteOne = originalDeleteOne;
+    }
+  });
+
+  it('GET /users/:id/certificate refuse les identifiants invalides et renvoie 404 sans certificat', async () => {
+    const adminId = new ObjectId('000000000000000000000003');
+    await db
+      .getDb()
+      .collection('users')
+      .insertOne({
+        _id: adminId,
+        name: 'Babbage',
+        firstName: 'Charles',
+        email: 'charles@exemple.fr',
+        password: await hashPassword('mot-de-passe'),
+        role: USER_ROLE.ADMINISTRATEUR,
+        pronoun: 'Il',
       });
+    const adminToken = signAccessToken(
+      { _id: adminId, role: USER_ROLE.ADMINISTRATEUR },
+      association,
+    );
+    const directApp = buildDirectUsersApp();
+
+    const invalidUserId = await request(directApp)
+      .get(`/users/pas-un-id/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.strictEqual(invalidUserId.status, 400);
+
+    const invalidCertificateId = await request(directApp)
+      .get(`/users/${adaId}/certificate/pas-un-id`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.strictEqual(invalidCertificateId.status, 400);
+
+    const missingCertificate = await request(directApp)
+      .get(`/users/${adaId}/certificate/${UNKNOWN_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.strictEqual(missingCertificate.status, 404);
+  });
+
+  it('GET /users/me/certificate/:id télécharge le certificat du compte', async () => {
+    const uploaded = await uploadCertificate();
     assert.strictEqual(uploaded.status, 201);
 
     const [certificate] = await MedicalCertificate.find({});
@@ -496,14 +624,7 @@ describe('/users (avec un vrai mongod)', () => {
   });
 
   it('DELETE /users/me/certificate/:id supprime le certificat et son fichier', async () => {
-    const uploaded = await request(app)
-      .post('/users/me/certificate')
-      .set('Authorization', `Bearer ${adaToken}`)
-      .field('certificateDate', '2025-03-15')
-      .attach('file', Buffer.from('certificate contents'), {
-        filename: 'certificat.pdf',
-        contentType: 'application/pdf',
-      });
+    const uploaded = await uploadCertificate();
     assert.strictEqual(uploaded.status, 201);
 
     const [certificate] = await MedicalCertificate.find({}).populate('document');
@@ -518,14 +639,7 @@ describe('/users (avec un vrai mongod)', () => {
   });
 
   it('GET /users/:id/certificate/:certificate_id télécharge le certificat comme administrateur', async () => {
-    const uploaded = await request(app)
-      .post('/users/me/certificate')
-      .set('Authorization', `Bearer ${adaToken}`)
-      .field('certificateDate', '2025-03-15')
-      .attach('file', Buffer.from('certificate contents'), {
-        filename: 'certificat.pdf',
-        contentType: 'application/pdf',
-      });
+    const uploaded = await uploadCertificate();
     assert.strictEqual(uploaded.status, 201);
 
     const adminId = new ObjectId('000000000000000000000003');
