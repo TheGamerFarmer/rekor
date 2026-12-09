@@ -23,6 +23,18 @@ async function getGroupById(id) {
 }
 
 /**
+ * Retrieves all groups a user belongs to.
+ * @param {string} userId - The user ObjectId.
+ * @returns {Promise<Array<Promise<Document|null>>>} List of promises resolving to group documents.
+ */
+async function getGroupsOfUser(userId) {
+  const groupMembers = await GroupMember.find({ user: { $eq: userId } });
+  let groupsId = groupMembers.map((groupMember) => groupMember.group);
+
+  return await Group.find({ _id: { $in: groupsId } });
+}
+
+/**
  * Creates a new group with an owner and optional members.
  * Checks that the owner and all members exist before creation.
  * @param {Object} params
@@ -132,12 +144,7 @@ async function deleteGroup(id, senderId) {
 
   await EventGroup.deleteMany({ group: id });
 
-  const messages = await messageService.getAllMessagesOfGroup(id);
-  for (let message of messages) {
-    const messageResult = await messageService.deleteMessage(id, message._id, message.created_by);
-
-    if (messageResult?.error) return { error: messageResult?.error };
-  }
+  await messageService.deleteAllMessagesOfGroup(id);
 
   await Group.deleteOne({ _id: id });
 
@@ -169,7 +176,7 @@ async function getGroupMembers(id) {
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: GROUP_NOT_FOUND, USER_NOT_FOUND, USER_NOT_OWNER, DUPLICATE.
  */
-async function addMemberToGroup(groupId, userId, senderId) {
+async function addUserToGroup(groupId, userId, senderId) {
   const groupResult = await Group.findOne({ _id: { $eq: groupId } });
   const userResult = await User.findOne({ _id: { $eq: userId } });
 
@@ -199,7 +206,7 @@ async function addMemberToGroup(groupId, userId, senderId) {
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: GROUP_NOT_FOUND, USER_NOT_FOUND, USER_NOT_OWNER, MEMBERSHIP_NOT_FOUND.
  */
-async function removeMemberFromGroup(groupId, userId, senderId) {
+async function removeUserFromGroup(groupId, userId, senderId) {
   const group = await getGroupById(groupId);
   const userResult = await User.findOne({ _id: { $eq: userId } });
 
@@ -255,6 +262,25 @@ async function changeOwnerFromGroup(groupId) {
   }
 }
 
+/**
+ * Removes a user from all groups they belong to.
+ * Transfers ownership if the user is a group owner and soft-deletes
+ * their messages in each group.
+ * @param {string} userId - The user ObjectId.
+ * @returns {Promise<void>}
+ */
+async function removeUserFromAllGroups(userId) {
+  const groups = await getGroupsOfUser(userId);
+  await GroupMember.deleteMany({ user: userId });
+
+  for (const group of groups) {
+    if (userId.toString() === group.owner.toString()) await changeOwnerFromGroup(group._id);
+
+    const messages = await messageService.getAllMessagesOfGroup(group._id);
+    messages.forEach((message) => messageService.deleteMessage(group._id, message, userId));
+  }
+}
+
 module.exports = {
   getAllGroups,
   getGroupById,
@@ -262,7 +288,9 @@ module.exports = {
   updateGroup,
   deleteGroup,
   getGroupMembers,
-  addMemberToGroup,
-  removeMemberFromGroup,
+  addUserToGroup,
+  removeUserFromGroup,
   changeOwnerFromGroup,
+  removeUserFromAllGroups,
+  isOwner,
 };

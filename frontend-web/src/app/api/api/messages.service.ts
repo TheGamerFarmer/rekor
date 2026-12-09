@@ -113,7 +113,7 @@ export class MessagesService extends BaseService {
     }
 
     /**
-     * Deletes a message (requires authentication + group membership, must be author or admin)
+     * Deletes a message (requires authentication + group membership, must be author, group owner, or admin)
      * @endpoint delete /group/{groupId}/messages/{id}
      * @param groupId 
      * @param id 

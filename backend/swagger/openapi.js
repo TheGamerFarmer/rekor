@@ -985,14 +985,14 @@ registry.registerPath({
   operationId: 'deleteGroupMessage',
   tags: ['Messages'],
   summary:
-    'Deletes a message (requires authentication + group membership, must be author or admin)',
+    'Deletes a message (requires authentication + group membership, must be author, group owner, or admin)',
   security: [{ BearerAuth: [] }],
   request: { params: z.object({ groupId: GroupId, id: MessageId }) },
   responses: {
     204: { description: 'Message deleted, no response content' },
     400: failure('Invalid identifier'),
     401: failure('Authentication required or invalid token'),
-    403: failure('Not a member of the group or not the message author'),
+    403: failure('Not a member of the group, or not the message author/group owner/admin'),
     404: failure('Group or message not found'),
     429: failure('Too many requests'),
     500: failure('Internal server error'),

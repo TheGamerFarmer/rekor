@@ -19,7 +19,7 @@ const groupService = require('./services/groupService');
  * - `GET    /:id`   — Get a message by its MongoDB ObjectId (requires authentication + membership)
  * - `POST   /`      — Create a new message (requires authentication + membership)
  * - `PATCH  /:id`   — Update a message (requires authentication + membership, must be author)
- * - `DELETE /:id`   — Delete a message (requires authentication + membership, must be author or admin)
+ * - `DELETE /:id`   — Delete a message (requires authentication + membership, must be author, group owner, or admin)
  *
  * @param {{ limit?: number, windowMs?: number }} [options]
  * @param {number} [options.limit=100]    Max requests per window per IP.
@@ -140,8 +140,8 @@ function createMessagesRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  // Deletes a message. Only the author or an administrator can delete it.
-  // Returns 204 on success, 403 if not author/admin, 404 if not found.
+  // Soft-deletes a message. The author, the group owner, or an administrator can delete it.
+  // Returns 204 on success, 403 if not author/owner/admin, 404 if not found.
   router.delete(
     '/:id',
     authenticate,
