@@ -145,7 +145,7 @@ describe('ComponentEvenement', () => {
       ...createTestEvenements(),
       ...createTestEvenements().map((event, index) => ({
         ...event,
-        id: event.id + 10 + index,
+        id: `pagination-${index}`,
         date: `${dateRelativeToToday(14)}T20:00:00`,
       })),
     ]);
