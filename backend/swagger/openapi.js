@@ -617,7 +617,7 @@ registry.registerPath({
   path: '/event',
   operationId: 'createEvent',
   tags: ['Events'],
-  summary: 'Creates a new event with an auto-created group (requires Entraineur role or above)',
+  summary: 'Creates a new event with an auto-created group (requires Capitaine role or above)',
   security: [{ BearerAuth: [] }],
   request: {
     body: { required: true, content: json(EventInput) },
@@ -638,7 +638,7 @@ registry.registerPath({
   path: '/event/{id}',
   operationId: 'updateEvent',
   tags: ['Events'],
-  summary: 'Partially updates an event (requires Entraineur role or above)',
+  summary: 'Partially updates an event (requires Capitaine role or above)',
   security: [{ BearerAuth: [] }],
   request: {
     params: z.object({ id: EventId }),
@@ -660,8 +660,7 @@ registry.registerPath({
   path: '/event/{id}',
   operationId: 'deleteEvent',
   tags: ['Events'],
-  summary:
-    'Deletes an event and its group (requires Entraineur role or above, must be group owner)',
+  summary: 'Deletes an event and its group (requires Capitaine role or above, must be group owner)',
   security: [{ BearerAuth: [] }],
   request: { params: z.object({ id: EventId }) },
   responses: {
