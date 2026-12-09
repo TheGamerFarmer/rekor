@@ -161,9 +161,8 @@ describe('ComponentCompte', () => {
     date.dispatchEvent(new Event('input', { bubbles: true }));
     expect(date.value).toBe('2026-11-24');
     expect(submit?.disabled).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain(
-      'Le dépôt du certificat depuis votre compte n’est pas encore disponible.',
-    );
+    expect(fixture.nativeElement.textContent).not.toContain('n’est pas encore disponible');
+    expect(fixture.nativeElement.textContent).not.toContain('Le certificat n’a pas été transmis.');
   });
 
   it('requires consent before attempting to transmit a certificate', () => {

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Subject, of, throwError } from 'rxjs';
 import { ComponentEvenementsAdmin } from './component-evenements-admin';
 import { EvenementService } from '../../services/evenement.service';
 import { type Evenement } from '../component-evenement/evenements.data';
@@ -11,17 +12,35 @@ import {
 describe('ComponentEvenementsAdmin', () => {
   let fixture: ComponentFixture<ComponentEvenementsAdmin>;
   let remove: ReturnType<typeof vi.fn>;
+  let getParticipants: ReturnType<typeof vi.fn>;
+  let loading = signal(false);
+  let error = signal<string | null>(null);
   let events = signal(createTestEvenements());
 
   beforeEach(async () => {
     events = signal(createTestEvenements());
-    remove = vi.fn();
+    loading = signal(false);
+    error = signal<string | null>(null);
+    remove = vi.fn(() => of(undefined));
+    getParticipants = vi.fn(() =>
+      of([
+        { id: 'p1', event: 'event', participe: true, user: 'user1' },
+        { id: 'p2', event: 'event', participe: false, user: 'user2' },
+      ]),
+    );
     await TestBed.configureTestingModule({
       imports: [ComponentEvenementsAdmin],
       providers: [
         {
           provide: EvenementService,
-          useValue: { evenements: events, remove },
+          useValue: {
+            evenements: events,
+            loading,
+            error,
+            load: vi.fn(),
+            getParticipants,
+            remove,
+          },
         },
       ],
     }).compileComponents();
@@ -46,29 +65,31 @@ describe('ComponentEvenementsAdmin', () => {
     const deleteButton = fixture.nativeElement.querySelector('.delete-action') as HTMLButtonElement;
     deleteButton.click();
 
-    expect(remove).toHaveBeenCalledWith(expect.any(Number));
+    expect(remove).toHaveBeenCalledWith(expect.any(String));
   });
 
-  it('displays participants grouped by attendance status', () => {
+  it('displays the event duration', () => {
+    events.set([
+      { ...createTestEvenements()[0], date: `${dateRelativeToToday(1)}T20:00`, duration: 75 },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-date').textContent).toContain(
+      'Durée : 75 min',
+    );
+  });
+
+  it('displays participation counts returned by the API', () => {
     const eventWithParticipants: Evenement = {
       ...createTestEvenements()[0],
       date: `${dateRelativeToToday(1)}T20:00:00`,
-      participants: [
-        { id: 1, name: 'Alice Martin', status: 'present' },
-        { id: 2, name: 'Bob Durand', status: 'absent' },
-        { id: 3, name: 'Chloé Bernard', status: 'pending' },
-      ],
     };
     events.set([eventWithParticipants]);
     fixture.detectChanges();
 
     const participants = fixture.nativeElement.querySelector('.event-participants');
-    expect(participants.textContent).toContain('Présents (1)');
-    expect(participants.textContent).toContain('Alice Martin');
-    expect(participants.textContent).toContain('Absents (1)');
-    expect(participants.textContent).toContain('Bob Durand');
-    expect(participants.textContent).toContain('En attente (1)');
-    expect(participants.textContent).toContain('Chloé Bernard');
+    expect(participants.textContent).toContain('Présents : 1');
+    expect(participants.textContent).toContain('Absents : 1');
   });
 
   it('filters the administration list by event status', () => {
@@ -86,6 +107,24 @@ describe('ComponentEvenementsAdmin', () => {
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
   });
 
+  it('filters by UTC calendar day when offsets cross midnight', () => {
+    const [first, second] = createTestEvenements();
+    events.set([
+      { ...first, name: 'Jour précédent', date: `${dateRelativeToToday(0)}T00:30:00+02:00` },
+      { ...second, name: 'Jour courant', date: `${dateRelativeToToday(-1)}T23:30:00-02:00` },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Jour courant');
+    expect(fixture.nativeElement.textContent).toContain('01:30 UTC');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour précédent');
+
+    fixture.nativeElement.querySelectorAll('.event-filters button')[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Jour précédent');
+    expect(fixture.nativeElement.textContent).not.toContain('Jour courant');
+  });
+
   it('shows an empty state when no events match the filter', () => {
     events.set([]);
     fixture.detectChanges();
@@ -93,5 +132,71 @@ describe('ComponentEvenementsAdmin', () => {
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
       'Aucun événement',
     );
+  });
+
+  it('displays the event loading and error states', () => {
+    loading.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+      'Chargement des événements',
+    );
+    expect(fixture.nativeElement.querySelector('.event-table')).toBeNull();
+
+    loading.set(false);
+    error.set('Liste indisponible');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Liste indisponible',
+    );
+    expect(fixture.nativeElement.querySelector('.event-table')).toBeNull();
+  });
+
+  it('displays participant loading and counts after the request completes', () => {
+    const participants = new Subject<
+      { id: string; event: string; participe: boolean; user: string }[]
+    >();
+    getParticipants.mockReturnValue(participants);
+    events.set([createTestEvenements()[2]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Chargement',
+    );
+    participants.next([{ id: 'p1', event: 'event', participe: true, user: 'user1' }]);
+    participants.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Présents : 1',
+    );
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Absents : 0',
+    );
+  });
+
+  it('displays participant errors and defaults counts to zero', () => {
+    getParticipants.mockReturnValue(throwError(() => new Error('Participants indisponibles')));
+    events.set([createTestEvenements()[2]]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Participants indisponibles',
+    );
+    expect(fixture.nativeElement.querySelector('.event-participants')?.textContent).toContain(
+      'Présents : 0',
+    );
+  });
+
+  it('displays deletion errors and clears them on a subsequent attempt', () => {
+    remove.mockReturnValueOnce(throwError(() => new Error('Suppression impossible')));
+    const button = fixture.nativeElement.querySelector('.delete-action') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Suppression impossible',
+    );
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });

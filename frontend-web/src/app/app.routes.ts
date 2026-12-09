@@ -18,7 +18,11 @@ import { ComponentPolitique } from './components/component-inscription/politique
 import { ComponentReglement } from './components/component-inscription/reglement';
 import { ComponentCredits } from './components/component-credits/component-credits';
 import { ComponentTresorerie } from './components/component-tresorerie/component-tresorerie';
-import { administratorGuard, eventManagementGuard } from './services/role.guard';
+import {
+  administratorGuard,
+  eventManagementGuard,
+  publicationManagementGuard,
+} from './services/role.guard';
 import { ComponentFaq } from './components/component-faq/component-faq';
 
 export const routes: Routes = [
@@ -30,7 +34,7 @@ export const routes: Routes = [
   {
     path: 'admin/actualites/nouveau',
     component: ComponentActualiteAdmin,
-    canActivate: [administratorGuard],
+    canActivate: [publicationManagementGuard],
   },
   { path: 'inscription', component: ComponentInscription },
   { path: 'politique-confidentialite', component: ComponentPolitique },

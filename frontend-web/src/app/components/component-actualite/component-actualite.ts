@@ -1,10 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { UserDetails } from '../../api/model/userDetails';
 import { AuthService } from '../../services/auth.service';
 import { ActualiteService } from '../../services/actualite.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { type Actualite } from './actualites.data';
 
 const PAGE_SIZE = 2;
 
@@ -20,13 +19,15 @@ export class ComponentActualite {
   protected readonly canCreateNews = computed(
     () =>
       this.authService.isAuthenticated() &&
-      this.authService.role() === UserDetails.RoleEnum.Administrateur,
+      (this.authService.role() === UserDetails.RoleEnum.Administrateur ||
+        this.authService.role() === UserDetails.RoleEnum.Entraineur),
   );
-  protected readonly actualites = input<readonly Actualite[] | undefined>(undefined);
-  protected readonly news = computed(() => this.actualites() ?? this.actualiteService.actualites());
+  protected readonly actualites = this.actualiteService.actualites;
+  protected readonly loading = this.actualiteService.loading;
+  protected readonly loadError = this.actualiteService.error;
   protected readonly currentPage = signal(1);
   protected readonly pageCount = computed(() =>
-    Math.max(1, Math.ceil(this.news().length / PAGE_SIZE)),
+    Math.max(1, Math.ceil(this.actualites().length / PAGE_SIZE)),
   );
   protected readonly activePage = computed(() => Math.min(this.currentPage(), this.pageCount()));
   protected readonly visiblePages = computed(() => {
@@ -38,8 +39,12 @@ export class ComponentActualite {
   });
   protected readonly visibleActualites = computed(() => {
     const start = (this.activePage() - 1) * PAGE_SIZE;
-    return this.news().slice(start, start + PAGE_SIZE);
+    return this.actualites().slice(start, start + PAGE_SIZE);
   });
+
+  constructor() {
+    this.actualiteService.load();
+  }
 
   /** Moves to a valid page and keeps pagination inside its available range. */
   protected goToPage(page: number): void {

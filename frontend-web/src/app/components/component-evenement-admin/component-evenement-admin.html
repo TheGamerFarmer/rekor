@@ -10,6 +10,10 @@
 
 <main class="admin-event-page">
   <section class="admin-event-card" aria-labelledby="admin-event-title">
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+
     <form [formGroup]="eventForm" (ngSubmit)="save()" novalidate>
       <div class="form-grid">
         <label class="field field-wide" for="name">
@@ -29,25 +33,28 @@
           </select>
         </label>
 
-        <label class="field" for="group">
-          <span>Groupe <span class="required-marker" aria-hidden="true">*</span></span>
-          <input
-            id="group"
-            type="text"
-            formControlName="group"
-            placeholder="Ex. Seniors"
-            aria-required="true"
-          />
-        </label>
-
         <label class="field" for="date">
           <span>Date <span class="required-marker" aria-hidden="true">*</span></span>
           <input id="date" type="date" formControlName="date" aria-required="true" />
         </label>
 
         <label class="field" for="time">
-          <span>Heure <span class="required-marker" aria-hidden="true">*</span></span>
+          <span>Heure (UTC) <span class="required-marker" aria-hidden="true">*</span></span>
           <input id="time" type="time" formControlName="time" aria-required="true" />
+        </label>
+
+        <label class="field" for="duration">
+          <span>Durée (minutes) <span class="required-marker" aria-hidden="true">*</span></span>
+          <input
+            id="duration"
+            type="number"
+            min="1"
+            formControlName="duration"
+            aria-required="true"
+          />
+          @if (eventForm.controls.duration.invalid && eventForm.controls.duration.touched) {
+            <small>La durée doit être supérieure à zéro.</small>
+          }
         </label>
 
         <label class="field field-wide" for="place">
@@ -67,12 +74,21 @@
             <small>La description doit contenir au moins 10 caractères.</small>
           }
         </label>
+
+        @if (isEditing() && currentEventGroup()) {
+          <p class="field field-wide">Groupe associé : {{ currentEventGroup() }}</p>
+        } @else if (!isEditing()) {
+          <p class="field field-wide">
+            Un groupe sera créé automatiquement avec le nom de l’événement.
+          </p>
+        }
       </div>
 
       <div class="actions">
         <app-button variant="secondary" href="/evenements" text="Annuler"></app-button>
         <app-button
           type="submit"
+          [disabled]="isSaving()"
           [text]="isEditing() ? 'Enregistrer les modifications' : 'Enregistrer l’événement'"
         ></app-button>
       </div>

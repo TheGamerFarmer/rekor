@@ -288,6 +288,29 @@ export class ComponentAdherentsAdmin {
       });
   }
 
+  protected removeMemberFromList(member: UserDetails): void {
+    if (
+      !this.isCurrentSession(this.generation) ||
+      member.id === this.currentUserId() ||
+      this.saving() ||
+      this.validatingId() ||
+      this.editingId()
+    )
+      return;
+
+    const name = [member.firstName, member.name].filter(Boolean).join(' ');
+    if (
+      !globalThis.confirm(
+        `Retirer ${name} de cette liste ? Le compte ne sera pas supprimé et réapparaîtra à l’actualisation.`,
+      )
+    )
+      return;
+
+    this.members.update((entries) => entries.filter((entry) => entry.summary.id !== member.id));
+    this.actionError.set(null);
+    this.actionSuccess.set(`${name} a été retiré de la liste. Le compte est toujours actif.`);
+  }
+
   private isCurrentSession(generation: number): boolean {
     return (
       this.generation === generation &&

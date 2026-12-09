@@ -1,65 +1,99 @@
-import { Injectable, signal } from '@angular/core';
-import { actualites, type Actualite } from '../components/component-actualite/actualites.data';
-
-const NEWS_STORAGE_KEY = 'rekor-actualites';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, finalize, map, switchMap, tap } from 'rxjs';
+import { AssociationsService } from '../api/api/associations.service';
+import { PublicationsService } from '../api/api/publications.service';
+import type { PublicationDetails } from '../api/model/publicationDetails';
+import { ASSOCIATION_NAME } from '../constants';
+import {
+  type Actualite,
+  type ActualiteInput,
+  DEFAULT_ACTUALITE_IMAGE,
+} from '../components/component-actualite/actualites.data';
 
 @Injectable({ providedIn: 'root' })
 export class ActualiteService {
-  private readonly storageError = signal(false);
-  private readonly news = signal<Actualite[]>(this.readActualites());
+  private readonly publicationsApi = inject(PublicationsService);
+  private readonly associationsApi = inject(AssociationsService);
+  private readonly news = signal<Actualite[]>([]);
   readonly actualites = this.news.asReadonly();
-  readonly hasStorageError = this.storageError.asReadonly();
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
-  add(values: Omit<Actualite, 'id'>): void {
-    if (this.storageError() || typeof localStorage === 'undefined') {
-      throw new Error('Le stockage des actualités est indisponible.');
-    }
-
-    const id = Math.max(0, ...this.news().map((actualite) => actualite.id)) + 1;
-    const news = [{ id, ...values }, ...this.news()];
-    localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(news));
-    this.news.set(news);
+  /** Loads publications from the backend and exposes any request failure to the UI. */
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.refresh()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        error: (error: unknown) => this.error.set(getActualiteApiErrorMessage(error)),
+      });
   }
 
-  findById(id: number): Actualite | undefined {
-    return this.news().find((actualite) => actualite.id === id);
+  /** Fetches the publication list and replaces the current view with the API response. */
+  refresh(): Observable<void> {
+    return this.publicationsApi.listPublications().pipe(
+      map((publications) =>
+        publications
+          .map(toActualite)
+          .sort((first, second) => Date.parse(second.date) - Date.parse(first.date)),
+      ),
+      tap((actualites) => {
+        this.news.set(actualites);
+        this.error.set(null);
+      }),
+      map(() => undefined),
+    );
   }
 
-  private readActualites(): Actualite[] {
-    if (typeof localStorage === 'undefined') {
-      return [...actualites];
-    }
+  /** Creates a publication using the configured club association. */
+  add(values: ActualiteInput): Observable<void> {
+    return this.associationsApi.listAssociations().pipe(
+      switchMap((associations) => {
+        const association = associations.find(({ name }) => name === ASSOCIATION_NAME);
+        if (!association) {
+          throw new Error(`L'association « ${ASSOCIATION_NAME} » est introuvable sur le serveur.`);
+        }
 
-    try {
-      const stored = localStorage.getItem(NEWS_STORAGE_KEY);
-      if (stored === null) {
-        return [...actualites];
-      }
-      const parsed: unknown = JSON.parse(stored);
-      if (!Array.isArray(parsed) || !parsed.every(isActualite)) {
-        throw new Error('Les actualités enregistrées sont invalides.');
-      }
-      return parsed;
-    } catch (error) {
-      console.error('Impossible de charger les actualités enregistrées.', error);
-      this.storageError.set(true);
-      return [...actualites];
-    }
+        return this.publicationsApi
+          .createPublication({
+            title: values.titre,
+            summary: values.summary,
+            body: values.corps,
+            association: association._id,
+          })
+          .pipe(map(() => undefined));
+      }),
+    );
+  }
+
+  /** Retrieves a publication directly so deep links work without first loading the list. */
+  getById(id: string): Observable<Actualite> {
+    return this.publicationsApi.getPublication(id).pipe(map(toActualite));
   }
 }
 
-function isActualite(value: unknown): value is Actualite {
-  if (!value || typeof value !== 'object') {
-    return false;
+function toActualite(publication: PublicationDetails): Actualite {
+  return {
+    id: publication.id,
+    titre: publication.title,
+    summary: publication.summary,
+    image: DEFAULT_ACTUALITE_IMAGE,
+    date: publication.date,
+    corps: publication.body,
+  };
+}
+
+export function getActualiteApiErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const message = error.error?.message;
+    return typeof message === 'string'
+      ? message
+      : 'Impossible de communiquer avec le serveur des actualités.';
   }
-  const news = value as Record<string, unknown>;
-  return (
-    Number.isSafeInteger(news['id']) &&
-    typeof news['titre'] === 'string' &&
-    typeof news['summary'] === 'string' &&
-    typeof news['image'] === 'string' &&
-    typeof news['date'] === 'string' &&
-    typeof news['association'] === 'string' &&
-    typeof news['corps'] === 'string'
-  );
+
+  return error instanceof Error
+    ? error.message
+    : 'Une erreur inattendue est survenue pendant la gestion des actualités.';
 }

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
@@ -58,7 +59,23 @@ export class ComponentConnexion {
     const { associationName, email, password } = this.loginForm.getRawValue();
     this.authService.login({ associationName, email, password }).subscribe({
       next: () => void this.router.navigate(['/compte']),
-      error: () => this.loginError.set('E-mail ou mot de passe incorrect.'),
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse) {
+          if (error.status === 401) {
+            this.loginError.set('E-mail ou mot de passe incorrect.');
+            return;
+          }
+          if (error.status === 404) {
+            this.loginError.set('Cette association n’est plus disponible. Veuillez réessayer.');
+            return;
+          }
+          if (error.status === 429) {
+            this.loginError.set('Trop de tentatives de connexion. Veuillez réessayer plus tard.');
+            return;
+          }
+        }
+        this.loginError.set('Impossible de se connecter au serveur. Veuillez réessayer.');
+      },
     });
   }
 }

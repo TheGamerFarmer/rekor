@@ -35,6 +35,14 @@
   color: #c62828;
 }
 
+.form-error {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #c62828 10%, transparent);
+  color: #a31919;
+}
+
 .field-wide {
   grid-column: 1 / -1;
 }

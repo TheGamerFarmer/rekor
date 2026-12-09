@@ -1,55 +1,125 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { ActualiteService } from './actualite.service';
-import { actualites } from '../components/component-actualite/actualites.data';
+import { of, throwError } from 'rxjs';
+import { AssociationsService } from '../api/api/associations.service';
+import { PublicationsService } from '../api/api/publications.service';
+import { ASSOCIATION_NAME } from '../constants';
+import { ActualiteService, getActualiteApiErrorMessage } from './actualite.service';
 
 describe('ActualiteService', () => {
-  const values = {
-    titre: 'Nouvelle actualité',
+  const publication = {
+    id: '507f1f77bcf86cd799439011',
+    title: 'Nouvelle actualité',
     summary: 'Résumé',
-    image: '/images/volley2.jpg',
-    date: '2026-12-01',
-    association: 'Gières Volley-Ball',
-    corps: 'Contenu',
+    body: 'Contenu',
+    date: '2026-12-01T10:00:00.000Z',
   };
+  const listPublications = vi.fn();
+  const getPublication = vi.fn();
+  const createPublication = vi.fn();
+  const listAssociations = vi.fn();
 
   beforeEach(() => {
-    localStorage.removeItem('rekor-actualites');
-  });
-
-  afterEach(() => {
-    localStorage.removeItem('rekor-actualites');
-  });
-
-  it('adds news before the defaults and restores it with its identifier', () => {
-    const service = TestBed.inject(ActualiteService);
-    service.add(values);
-    expect(service.actualites()[0]).toEqual({ id: 5, ...values });
-    expect(service.actualites()).toHaveLength(actualites.length + 1);
-    TestBed.resetTestingModule();
-    const restored = TestBed.inject(ActualiteService);
-    expect(restored.findById(5)).toEqual({ id: 5, ...values });
-    restored.add(values);
-    expect(restored.actualites()[0].id).toBe(6);
-  });
-
-  it('reports invalid stored data and refuses to overwrite it', () => {
-    localStorage.setItem('rekor-actualites', '{invalid');
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const service = TestBed.inject(ActualiteService);
-    expect(service.hasStorageError()).toBe(true);
-    expect(service.actualites()).toEqual(actualites);
-    expect(() => service.add(values)).toThrow();
-    expect(localStorage.getItem('rekor-actualites')).toBe('{invalid');
-    consoleError.mockRestore();
-  });
-
-  it('does not publish the news when persistence fails', () => {
-    const service = TestBed.inject(ActualiteService);
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('Storage full');
+    listPublications.mockReset().mockReturnValue(of([publication]));
+    getPublication.mockReset().mockReturnValue(of(publication));
+    createPublication.mockReset().mockReturnValue(of(undefined));
+    listAssociations
+      .mockReset()
+      .mockReturnValue(of([{ _id: '507f1f77bcf86cd799439022', name: ASSOCIATION_NAME }]));
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PublicationsService,
+          useValue: { listPublications, getPublication, createPublication },
+        },
+        { provide: AssociationsService, useValue: { listAssociations } },
+      ],
     });
-    expect(() => service.add(values)).toThrow();
-    expect(service.actualites()).toEqual(actualites);
-    setItem.mockRestore();
+  });
+
+  it('loads and maps publications from the backend', () => {
+    const service = TestBed.inject(ActualiteService);
+
+    service.load();
+
+    expect(listPublications).toHaveBeenCalledOnce();
+    expect(service.actualites()).toEqual([
+      {
+        id: publication.id,
+        titre: publication.title,
+        summary: publication.summary,
+        image: '/images/volley2.jpg',
+        date: publication.date,
+        corps: publication.body,
+      },
+    ]);
+    expect(service.loading()).toBe(false);
+    expect(service.error()).toBeNull();
+  });
+
+  it('creates a publication using its association ID', async () => {
+    const service = TestBed.inject(ActualiteService);
+
+    await new Promise<void>((resolve, reject) => {
+      service
+        .add({
+          titre: 'Nouveau titre',
+          summary: 'Un résumé',
+          corps: 'Le contenu',
+        })
+        .subscribe({ complete: resolve, error: reject });
+    });
+
+    expect(listAssociations).toHaveBeenCalledOnce();
+    expect(createPublication).toHaveBeenCalledWith({
+      title: 'Nouveau titre',
+      summary: 'Un résumé',
+      body: 'Le contenu',
+      association: '507f1f77bcf86cd799439022',
+    });
+    expect(listPublications).not.toHaveBeenCalled();
+  });
+
+  it('does not send a publication when the configured association is unavailable', () => {
+    listAssociations.mockReturnValue(of([]));
+    const service = TestBed.inject(ActualiteService);
+    let error: unknown;
+
+    service
+      .add({ titre: 'Titre', summary: 'Résumé', corps: 'Contenu' })
+      .subscribe({ error: (requestError: unknown) => (error = requestError) });
+
+    expect(error).toEqual(
+      new Error(`L'association « ${ASSOCIATION_NAME} » est introuvable sur le serveur.`),
+    );
+    expect(createPublication).not.toHaveBeenCalled();
+  });
+
+  it('surfaces backend errors when loading publications', () => {
+    listPublications.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ error: { message: 'Serveur indisponible' } })),
+    );
+    const service = TestBed.inject(ActualiteService);
+
+    service.load();
+
+    expect(service.error()).toBe('Serveur indisponible');
+    expect(service.actualites()).toEqual([]);
+    expect(service.loading()).toBe(false);
+  });
+
+  it('loads an individual publication by its backend ID', () => {
+    const service = TestBed.inject(ActualiteService);
+    let loaded: unknown;
+
+    service.getById(publication.id).subscribe((actualite) => (loaded = actualite));
+
+    expect(getPublication).toHaveBeenCalledWith(publication.id);
+    expect(loaded).toMatchObject({ id: publication.id, titre: publication.title });
+  });
+
+  it('provides a fallback message for unexpected API failures', () => {
+    expect(getActualiteApiErrorMessage(new Error('Failure'))).toBe('Failure');
+    expect(getActualiteApiErrorMessage('Failure')).toContain('erreur inattendue');
   });
 });

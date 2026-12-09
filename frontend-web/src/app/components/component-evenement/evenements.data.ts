@@ -10,13 +10,15 @@ export interface Participant {
 }
 
 export interface Evenement {
-  id: number;
+  id: string | number;
   name: string;
   type: EvenementType;
   date: string;
+  duration: number;
   place: string;
   description: string;
   group: string;
+  groupId?: string;
   participants?: Participant[];
 }
 
@@ -25,18 +27,32 @@ export function getNomGymnase(adresse: string): string {
   return adresse.split(',')[0].trim();
 }
 
-/** Extracts the hour and minutes from an event date-time value. */
-export function getHeureEvenement(date: string): string {
-  return date.match(/(?:T|\s)(\d{2}:\d{2})/)?.[1] ?? '';
+/** Interprets timezone-less event dates as UTC, like event form values. */
+export function getDateTimeEvenement(date: string): Date {
+  const withTimezone = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(date)
+    ? `${date.replace(' ', 'T')}Z`
+    : date;
+  const parsed = new Date(withTimezone);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Date d'événement invalide : ${date}`);
+  }
+  return parsed;
 }
 
-/** Returns today's date in the format used by event date-time values. */
+/** Returns the UTC calendar date for an event. */
+export function getDateEvenement(date: string): string {
+  return getDateTimeEvenement(date).toISOString().slice(0, 10);
+}
+
+/** Returns the event hour and minutes in UTC. */
+export function getHeureEvenement(date: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+  return getDateTimeEvenement(date).toISOString().slice(11, 16);
+}
+
+/** Returns today's UTC calendar date. */
 export function getDateDuJour(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return new Date().toISOString().slice(0, 10);
 }
 
 export const defaultEvenements: readonly Evenement[] = [
@@ -45,6 +61,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Match amical - Gières vs Lyon',
     type: 'Match amical',
     date: '2026-10-10T18:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: "L'équipe A reçoit Lyon pour un match amical.",
     group: 'Equipe A',
@@ -54,6 +71,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Tournoi jeunes',
     type: 'Match compétitif',
     date: '2026-10-18T09:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Une matinée de compétition et de partage pour les équipes jeunes du club.',
     group: 'Jeunes',
@@ -63,6 +81,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement',
     type: 'Entraînement',
     date: '2026-10-20T20:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Séance collective hebdomadaire.',
     group: 'Tous',
@@ -72,6 +91,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement',
     type: 'Entraînement',
     date: '2026-11-17T20:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Séance collective hebdomadaire.',
     group: 'Tous',
@@ -81,6 +101,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Entraînement jeunes',
     type: 'Entraînement',
     date: '2026-11-21T10:00:00',
+    duration: 90,
     place: 'Gymnase de la Plaine des sports, 1 Rue des Sports, 38610 Gières',
     description: 'Une séance ludique pour progresser ensemble et préparer les tournois.',
     group: 'Jeunes',
@@ -90,6 +111,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Match - Gières vs Grenoble',
     type: 'Match compétitif',
     date: '2026-11-28T20:00:00',
+    duration: 90,
     place: 'Gymnase de Grenoble, 12 Avenue des Alpes, 38000 Grenoble',
     description: "L'équipe B rencontre Grenoble pour un match.",
     group: 'Equipe B',
@@ -99,6 +121,7 @@ export const defaultEvenements: readonly Evenement[] = [
     name: 'Goûter du club',
     type: 'Autre',
     date: '2026-12-05T17:00:00',
+    duration: 90,
     place: 'Salle polyvalente de Gières, 2 Place de la Mairie, 38610 Gières',
     description: 'Un moment convivial pour les licenciés, les familles et les bénévoles du club.',
     group: 'Tous',
