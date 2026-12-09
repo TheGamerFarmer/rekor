@@ -156,172 +156,177 @@ class _CreerGroupeDialogState extends State<CreerGroupeDialog> {
         constraints: const BoxConstraints(maxWidth: 500),
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Titre + croix de fermeture
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Nouveau groupe',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Titre + croix de fermeture
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Nouveau groupe',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
 
-              // Photo du groupe : un clic ouvre la galerie
-              Center(
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _choisirImage,
-                  child: Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Colors.white24,
-                        backgroundImage: _image != null
-                            ? MemoryImage(_image!)
-                            : null,
-                        child: _image == null
-                            ? const Icon(
-                                Icons.group,
-                                color: Colors.white,
-                                size: 32,
-                              )
-                            : null,
-                      ),
-                      // Petit appareil photo en bas à droite
-                      const Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: CircleAvatar(
-                          radius: 12,
-                          backgroundColor: _jaune,
-                          child: Icon(
-                            Icons.camera_alt,
-                            size: 14,
-                            color: Colors.black,
+                // Photo du groupe : un clic ouvre la galerie
+                Center(
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _choisirImage,
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 36,
+                          backgroundColor: Colors.white24,
+                          backgroundImage: _image != null
+                              ? MemoryImage(_image!)
+                              : null,
+                          child: _image == null
+                              ? const Icon(
+                                  Icons.group,
+                                  color: Colors.white,
+                                  size: 32,
+                                )
+                              : null,
+                        ),
+                        // Petit appareil photo en bas à droite
+                        const Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: CircleAvatar(
+                            radius: 12,
+                            backgroundColor: _jaune,
+                            child: Icon(
+                              Icons.camera_alt,
+                              size: 14,
+                              color: Colors.black,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Nom du groupe
-              TextField(
-                controller: _nomCtrl,
-                style: const TextStyle(color: Colors.white),
-                cursorColor: Colors.white,
-                onChanged: (_) => setState(() {}),
-                decoration: _champ('Nom du groupe'),
-              ),
-              const SizedBox(height: 20),
-
-              // Participants
-              Text(
-                'Participants (${_selection.length})',
-                style: const TextStyle(
-                  color: _jaune,
-                  fontWeight: FontWeight.bold,
+                // Nom du groupe
+                TextField(
+                  controller: _nomCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  cursorColor: Colors.white,
+                  onChanged: (_) => setState(() {}),
+                  decoration: _champ('Nom du groupe'),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                style: const TextStyle(color: Colors.white),
-                cursorColor: Colors.white,
-                onChanged: (texte) => setState(() => _recherche = texte),
-                decoration: _champ(
-                  'Chercher une personne...',
-                  icone: Icons.search,
-                ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 20),
 
-              // Liste à cocher : prend toute la place restante
-              Expanded(
-                child: filtres.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Aucune personne trouvée',
-                          style: TextStyle(color: Colors.white54),
-                        ),
-                      )
-                    : ListView(
-                        children: [
-                          for (final u in filtres)
-                            CheckboxListTile(
-                              value: _selection.contains(u.id),
-                              onChanged: (coche) => setState(() {
-                                if (coche == true) {
-                                  _selection.add(u.id);
-                                } else {
-                                  _selection.remove(u.id);
-                                }
-                              }),
-                              title: Text(
-                                u.nomComplet,
-                                style: const TextStyle(color: Colors.white),
+                // Participants
+                Text(
+                  'Participants (${_selection.length})',
+                  style: const TextStyle(
+                    color: _jaune,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  style: const TextStyle(color: Colors.white),
+                  cursorColor: Colors.white,
+                  onChanged: (texte) => setState(() => _recherche = texte),
+                  decoration: _champ(
+                    'Chercher une personne...',
+                    icone: Icons.search,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // Liste des personnes à cocher
+                SizedBox(
+                  height: 180,
+                  child: filtres.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Aucune personne trouvée',
+                            style: TextStyle(color: Colors.white54),
+                          ),
+                        )
+                      : ListView(
+                            primary: false,
+                            children: [
+                            for (final u in filtres)
+                              CheckboxListTile(
+                                value: _selection.contains(u.id),
+                                onChanged: (coche) => setState(() {
+                                  if (coche == true) {
+                                    _selection.add(u.id);
+                                  } else {
+                                    _selection.remove(u.id);
+                                  }
+                                }),
+                                title: Text(
+                                  u.nomComplet,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                                activeColor: _jaune,
+                                checkColor: Colors.black,
+                                side: const BorderSide(color: Colors.white54),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: EdgeInsets.zero,
                               ),
-                              activeColor: _jaune,
-                              checkColor: Colors.black,
-                              side: const BorderSide(color: Colors.white54),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                        ],
-                      ),
-              ),
+                          ],
+                        ),
+                ),
 
-              // Avertissement si un groupe identique existe déjà
-              if (existeDeja)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    '⚠ Un groupe avec exactement ces personnes existe déjà',
-                    style: TextStyle(color: _jaune, fontSize: 12),
+                // Avertissement si un groupe identique existe déjà
+                if (existeDeja)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      '⚠ Un groupe avec exactement ces personnes existe déjà',
+                      style: TextStyle(color: _jaune, fontSize: 12),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+
+                // Premier message (facultatif)
+                TextField(
+                  controller: _messageCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  cursorColor: Colors.white,
+                  minLines: 1,
+                  maxLines: 3,
+                  decoration: _champ('Premier message (facultatif)'),
+                ),
+                const SizedBox(height: 16),
+
+                // Bouton de validation
+                FilledButton(
+                  onPressed: peutCreer ? _valider : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _jaune,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: const Text(
+                    'Créer le groupe',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-              const SizedBox(height: 12),
-
-              // Premier message (facultatif)
-              TextField(
-                controller: _messageCtrl,
-                style: const TextStyle(color: Colors.white),
-                cursorColor: Colors.white,
-                minLines: 1,
-                maxLines: 3,
-                decoration: _champ('Premier message (facultatif)'),
-              ),
-              const SizedBox(height: 16),
-
-              // Bouton de validation
-              FilledButton(
-                onPressed: peutCreer ? _valider : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _jaune,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  'Créer le groupe',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

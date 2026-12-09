@@ -14,7 +14,9 @@ import 'package:frontend_app/mobile_pages/creationconvoiturage.dart';
 import 'package:frontend_app/models/groupe.dart';
 import 'package:frontend_app/models/equipe.dart';
 import 'package:frontend_app/models/fiche_presence.dart';
+import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/utilisateur.dart';
+import 'package:frontend_app/services/groupe_service.dart';
 import 'package:rekor_api/api.dart' as generated;
 
 void main() {
@@ -76,6 +78,7 @@ void main() {
 
     setUp(() {
       apiClientProfil = _ApiClientProfilFictif();
+      apiClientProfil.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
       ApiClient.instance = apiClientProfil;
     });
 
@@ -319,18 +322,18 @@ void main() {
           equipe: const Equipe(
             id: 1,
             nom: 'Aigles',
-            capitaineId: 1,
-            membres: {1: Poste.passeur},
+            capitaineId: '1',
+            membres: {'1': Poste.passeur},
           ),
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
           ],
           fiches: [
             FichePresence(
               id: 1,
               equipeId: 1,
               date: DateTime(2026, 12, 6),
-              presences: const {1: false},
+              presences: const {'1': false},
             ),
           ],
           onFicheAjoutee: (_) {},
@@ -354,12 +357,12 @@ void main() {
           equipe: const Equipe(
             id: 1,
             nom: 'Aigles',
-            capitaineId: 1,
-            membres: {1: Poste.passeur, 2: Poste.libero},
+            capitaineId: '1',
+            membres: {'1': Poste.passeur, '2': Poste.libero},
           ),
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
           fiches: const [],
           onFicheAjoutee: (_) {},
@@ -474,15 +477,22 @@ void main() {
   });
 
   group('GroupesPage', () {
-    testWidgets('filtre les groupes puis ouvre une discussion', (tester) async {
-      await afficher(tester, const GroupesPage());
+    setUp(() {
+      FlutterSecureStorage.setMockInitialValues({});
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+    });
 
-      await tester.enterText(find.byType(TextField), 'Club');
-      await tester.pump();
-      expect(find.text('Club'), findsWidgets);
+    tearDown(() {
+      ApiClient.instance = apiClientOriginal;
+    });
+
+    testWidgets('filtre les groupes puis ouvre une discussion', (tester) async {
+      await afficher(tester, GroupesPage(service: _GroupeServiceFictif()));
+      await tester.pump(const Duration(seconds: 1));
 
       await tester.enterText(find.byType(TextField), 'Equipe');
       await tester.pump();
+      expect(find.text('Equipe Groupe 3'), findsOneWidget);
       await tester.tap(find.text('Equipe Groupe 3'));
       await tester.pumpAndSettle();
       expect(find.text('Equipe Groupe 3'), findsOneWidget);
@@ -491,7 +501,7 @@ void main() {
     testWidgets('ouvre puis ferme le formulaire de nouveau groupe', (
       tester,
     ) async {
-      await afficher(tester, const GroupesPage());
+      await afficher(tester, GroupesPage(service: _GroupeServiceFictif()));
 
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
@@ -503,14 +513,22 @@ void main() {
   });
 
   group('GroupeDetailsPage', () {
+    setUp(() {
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+    });
+
+    tearDown(() {
+      ApiClient.instance = apiClientOriginal;
+    });
+
     testWidgets('affiche les participants et ouvre le dialogue départ', (
       tester,
     ) async {
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: 'owner',
+        participantIds: const {'1'},
       );
 
       await afficher(
@@ -518,11 +536,12 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1'},
           onAjouter: (_) {},
+          onRenommer: (_) async {},
         ),
       );
 
@@ -540,10 +559,10 @@ void main() {
 
     testWidgets('ouvre le choix des personnes à ajouter', (tester) async {
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: 'owner',
+        participantIds: const {'1'},
       );
 
       await afficher(
@@ -551,11 +570,12 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1'},
           onAjouter: (_) {},
+          onRenommer: (_) async {},
         ),
       );
 
@@ -567,10 +587,10 @@ void main() {
 
     testWidgets('confirme le départ du groupe', (tester) async {
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: 'owner',
+        participantIds: const {'1'},
       );
 
       await afficher(
@@ -578,10 +598,11 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1'},
           onAjouter: (_) {},
+          onRenommer: (_) async {},
         ),
       );
 
@@ -681,4 +702,40 @@ class _ApiClientProfilFictif extends ApiClient {
 
   @override
   Future<void> logout() async {}
+}
+
+class _GroupeServiceFictif extends GroupeService {
+  static const _groupeId = '6955b9000000000000000000';
+
+  @override
+  Future<List<Utilisateur>> utilisateurs() async => const [
+    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+    Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
+  ];
+
+  @override
+  Future<List<Groupe>> lister() async => const [
+    Groupe(
+      id: _groupeId,
+      nom: 'Equipe Groupe 3',
+      proprietaireId: '1',
+      participantIds: {'1', '2'},
+    ),
+    Groupe(
+      id: '6955b9010000000000000000',
+      nom: 'Club',
+      proprietaireId: '1',
+      participantIds: {'1'},
+    ),
+  ];
+
+  @override
+  Future<Set<String>> membres(String groupeId) async => {'1', '2'};
+
+  @override
+  Future<List<Message>> messages(
+    String groupeId, {
+    required String moiId,
+    required Map<String, String> noms,
+  }) async => [];
 }

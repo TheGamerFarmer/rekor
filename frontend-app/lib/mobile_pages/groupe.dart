@@ -16,7 +16,9 @@ import '../widgets/groupe_tile.dart';
 
 //Page de discussion
 class GroupesPage extends StatefulWidget {
-  const GroupesPage({super.key});
+  const GroupesPage({super.key, this.service});
+
+  final GroupeService? service;
 
   @override
   State<GroupesPage> createState() => _GroupesPageState();
@@ -25,7 +27,7 @@ class GroupesPage extends StatefulWidget {
 class _GroupesPageState extends State<GroupesPage> {
   static const _jaune = Color(0xFFFFD60A);
 
-  final _service = GroupeService();
+  late final _service = widget.service ?? GroupeService();
   final _moiId = ApiClient.instance.moiId;
 
   static const _stockage = FlutterSecureStorage();

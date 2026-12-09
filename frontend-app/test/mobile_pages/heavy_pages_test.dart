@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend_app/api/api_client.dart';
 import 'package:frontend_app/mobile_pages/creationconvoiturage.dart';
 import 'package:frontend_app/mobile_pages/discussion.dart';
 import 'package:frontend_app/mobile_pages/evenement_detail_page.dart';
@@ -10,11 +11,18 @@ import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/utilisateur.dart';
 
 void main() {
+  final apiClientOriginal = ApiClient.instance;
+
   Future<void> afficher(WidgetTester tester, Widget page) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
+    ApiClient.instance.setAccessToken('e30.eyJzdWIiOiJvd25lciJ9.sig');
     await tester.pumpWidget(MaterialApp(home: page));
     await tester.pump();
   }
+
+  tearDown(() {
+    ApiClient.instance = apiClientOriginal;
+  });
 
   testWidgets('CreationCovoiturage affiche le formulaire', (tester) async {
     await afficher(tester, const CreationCovoituragePage());
@@ -43,11 +51,11 @@ void main() {
 
   testWidgets('DiscussionPage envoie un message', (tester) async {
     final groupe = Groupe(
-      id: 1,
+      id: '6955b9000000000000000000',
       nom: 'Aigles',
-      dateCreation: DateTime(2026, 1, 1),
+      proprietaireId: 'owner',
       dernierMessage: Message(
-        id: 1,
+        id: 'message-1',
         corps: 'Bonjour',
         auteur: 'Léa',
         date: DateTime.now(),
@@ -58,10 +66,20 @@ void main() {
       tester,
       DiscussionPage(
         groupe: groupe,
-        utilisateurs: const [Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa')],
-        onMessageEnvoye: (_) {},
+        utilisateurs: const [
+          Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+        ],
+        onEnvoyer: (texte) async => [
+          Message(
+            id: 'message-2',
+            corps: texte,
+            auteur: 'Moi',
+            date: DateTime.now(),
+          ),
+        ],
         onQuitter: () {},
         onParticipantsAjoutes: (_) {},
+        onRenommer: (_) async {},
       ),
     );
 
@@ -77,17 +95,18 @@ void main() {
       tester,
       GroupeDetailsPage(
         groupe: Groupe(
-          id: 1,
+          id: '6955b9000000000000000000',
           nom: 'Aigles',
-          dateCreation: DateTime(2026, 1, 1),
-          participantIds: const {1},
+          proprietaireId: 'owner',
+          participantIds: const {'1'},
         ),
         utilisateurs: const [
-          Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-          Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+          Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+          Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
         ],
-        participantIds: const {1},
+        participantIds: const {'1'},
         onAjouter: (_) {},
+        onRenommer: (_) async {},
       ),
     );
 
