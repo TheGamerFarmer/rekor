@@ -24,17 +24,19 @@ async function getPublicationById(id) {
  * @param {string} params.title - Publication title.
  * @param {string} params.summary - Publication summary.
  * @param {string} params.body - Publication body text.
+ * @param {Date} params.date - Publication date.
  * @param {import('mongoose').Document} params.association - Association document.
  * @returns {Promise<{success: boolean, publication: Document}|{error: string}>}
  *   Possible errors: DUPLICATE.
  */
-async function createPublication({ title, summary, body, association }) {
+async function createPublication({ title, summary, body, date, association }) {
   let publication;
   try {
     publication = await Publication.create({
       title,
       summary,
       body,
+      date,
       association: association._id,
     });
   } catch (error) {
@@ -52,15 +54,17 @@ async function createPublication({ title, summary, body, association }) {
  * @param {string} [params.title] - New title.
  * @param {string} [params.summary] - New summary.
  * @param {string} [params.body] - New body.
+ * @param {Date} [params.date] - New publication date.
  * @param {import('mongoose').Document} [params.association] - New association document.
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: PUBLICATION_NOT_FOUND.
  */
-async function updatePublication(id, { title, summary, body, association }) {
+async function updatePublication(id, { title, summary, body, date, association }) {
   const changes = {};
   if (title) changes.title = title;
   if (summary) changes.summary = summary;
   if (body) changes.body = body;
+  if (date) changes.date = date;
   if (association) changes.association = association._id;
 
   const result = await Publication.updateOne({ _id: id }, { $set: changes });

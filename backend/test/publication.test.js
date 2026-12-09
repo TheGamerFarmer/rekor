@@ -122,6 +122,7 @@ describe('/publication (avec un vrai mongod)', () => {
       title: 'Publication de test',
       summary: 'Résumé de test',
       body: 'Corps de la publication',
+      date: new Date('2025-03-15T10:30:00.000Z'),
       association: associationId,
       created_by: authorId,
       created_at: new Date('2025-03-15T10:30:00.000Z'),
@@ -189,6 +190,7 @@ describe('/publication (avec un vrai mongod)', () => {
         title: 'Nouvelle publication',
         summary: 'Nouveau résumé',
         body: 'Nouveau corps',
+        date: '2025-04-01T00:00:00.000Z',
         association: associationId.toString(),
       });
 
@@ -210,6 +212,7 @@ describe('/publication (avec un vrai mongod)', () => {
         title: 'Audit test',
         summary: 'Résumé audit',
         body: 'Corps audit',
+        date: '2025-04-01T00:00:00.000Z',
         association: associationId.toString(),
       });
 
@@ -224,7 +227,12 @@ describe('/publication (avec un vrai mongod)', () => {
     const res = await request(directApp)
       .post('/publication')
       .set('Authorization', `Bearer ${authorToken}`)
-      .send({ summary: 'Résumé', body: 'Corps', association: associationId.toString() });
+      .send({
+        summary: 'Résumé',
+        body: 'Corps',
+        date: '2025-04-01T00:00:00.000Z',
+        association: associationId.toString(),
+      });
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Titre invalide');
@@ -234,7 +242,12 @@ describe('/publication (avec un vrai mongod)', () => {
     const res = await request(directApp)
       .post('/publication')
       .set('Authorization', `Bearer ${authorToken}`)
-      .send({ title: 'Titre', body: 'Corps', association: associationId.toString() });
+      .send({
+        title: 'Titre',
+        body: 'Corps',
+        date: '2025-04-01T00:00:00.000Z',
+        association: associationId.toString(),
+      });
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Résumé invalide');
@@ -244,17 +257,43 @@ describe('/publication (avec un vrai mongod)', () => {
     const res = await request(directApp)
       .post('/publication')
       .set('Authorization', `Bearer ${authorToken}`)
-      .send({ title: 'Titre', summary: 'Résumé', association: associationId.toString() });
+      .send({
+        title: 'Titre',
+        summary: 'Résumé',
+        date: '2025-04-01T00:00:00.000Z',
+        association: associationId.toString(),
+      });
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Corps invalide');
+  });
+
+  it('POST /publication returns 400 when date is missing (direct router)', async () => {
+    const res = await request(directApp)
+      .post('/publication')
+      .set('Authorization', `Bearer ${authorToken}`)
+      .send({
+        title: 'Titre',
+        summary: 'Résumé',
+        body: 'Corps',
+        association: associationId.toString(),
+      });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Date invalide');
   });
 
   it('POST /publication returns 400 when association is invalid (direct router)', async () => {
     const res = await request(directApp)
       .post('/publication')
       .set('Authorization', `Bearer ${authorToken}`)
-      .send({ title: 'Titre', summary: 'Résumé', body: 'Corps', association: 'pas-un-id' });
+      .send({
+        title: 'Titre',
+        summary: 'Résumé',
+        body: 'Corps',
+        date: '2025-04-01T00:00:00.000Z',
+        association: 'pas-un-id',
+      });
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Association invalide');
@@ -268,6 +307,7 @@ describe('/publication (avec un vrai mongod)', () => {
         title: 'Titre',
         summary: 'Résumé',
         body: 'Corps',
+        date: '2025-04-01T00:00:00.000Z',
         association: UNKNOWN_ID,
       });
 
@@ -280,6 +320,7 @@ describe('/publication (avec un vrai mongod)', () => {
       title: 'Titre',
       summary: 'Résumé',
       body: 'Corps',
+      date: '2025-04-01T00:00:00.000Z',
       association: associationId.toString(),
     });
 
@@ -294,6 +335,7 @@ describe('/publication (avec un vrai mongod)', () => {
         title: 'Titre',
         summary: 'Résumé',
         body: 'Corps',
+        date: '2025-04-01T00:00:00.000Z',
         association: associationId.toString(),
       });
 
@@ -316,6 +358,7 @@ describe('/publication (avec un vrai mongod)', () => {
           title: 'Duplicate',
           summary: 'Résumé',
           body: 'Corps',
+          date: '2025-04-01T00:00:00.000Z',
           association: associationId.toString(),
         });
 
@@ -342,6 +385,7 @@ describe('/publication (avec un vrai mongod)', () => {
           title: 'Error',
           summary: 'Résumé',
           body: 'Corps',
+          date: '2025-04-01T00:00:00.000Z',
           association: associationId.toString(),
         });
 
@@ -458,6 +502,29 @@ describe('/publication (avec un vrai mongod)', () => {
 
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.message, 'Corps invalide');
+  });
+
+  it('PATCH /publication/:id updates only the date', async () => {
+    const res = await request(directApp)
+      .patch(`/publication/${publicationId}`)
+      .set('Authorization', `Bearer ${authorToken}`)
+      .send({ date: '2025-06-01T00:00:00.000Z' });
+
+    assert.strictEqual(res.status, 204);
+
+    const updated = await db.getDb().collection('publication').findOne({ _id: publicationId });
+    assert.deepStrictEqual(updated.date, new Date('2025-06-01T00:00:00.000Z'));
+    assert.strictEqual(updated.title, 'Publication de test');
+  });
+
+  it('PATCH /publication/:id returns 400 when date is empty string (direct router)', async () => {
+    const res = await request(directApp)
+      .patch(`/publication/${publicationId}`)
+      .set('Authorization', `Bearer ${authorToken}`)
+      .send({ date: '' });
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.message, 'Date invalide');
   });
 
   it('PATCH /publication/:id returns 400 when association is invalid (direct router)', async () => {

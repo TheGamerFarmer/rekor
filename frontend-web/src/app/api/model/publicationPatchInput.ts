@@ -13,6 +13,7 @@ export interface PublicationPatchInput {
     title?: string;
     summary?: string;
     body?: string;
+    date?: string;
     association?: string;
 }
 

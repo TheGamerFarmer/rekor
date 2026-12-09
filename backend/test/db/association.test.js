@@ -148,6 +148,7 @@ describe('collections association.js', () => {
       title: 'Tournoi',
       summary: 'Présentation du prochain tournoi',
       body: 'Infos...',
+      date: '2026-12-09T15:12:22Z',
       association: new ObjectId(),
     });
 
