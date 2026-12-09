@@ -10,8 +10,8 @@ const STORAGE_TYPE = {
 
 function multerStorage(storageType) {
   return multer.diskStorage({
-    destination: (req, file, cb) => {
-      const association = getAssociationByName(req.auth.association);
+    destination: async (req, file, cb) => {
+      const association = await getAssociationByName(req.auth.association);
 
       if (!req.auth.sub) {
         return cb('AUTH_REQUIRED', null);
