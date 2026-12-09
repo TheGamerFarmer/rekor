@@ -76,7 +76,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   router.post(
     '/',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.CAPITAINE),
     wrapAsync(async (req, res) => {
       const { date, duration, place, type, name, description } = req.body;
 
@@ -118,7 +118,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   router.patch(
     '/:id',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.CAPITAINE),
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
@@ -154,7 +154,7 @@ function createEventsRouter({ limit = 100, windowMs = 60_000 } = {}) {
   router.delete(
     '/:id',
     authenticate,
-    authorize(USER_ROLE.ENTRAINEUR),
+    authorize(USER_ROLE.CAPITAINE),
     wrapAsync(async (req, res) => {
       if (!isValidObjectId(req.params.id)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
