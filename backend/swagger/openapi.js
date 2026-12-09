@@ -112,17 +112,42 @@ const Association = z
   })
   .openapi('Association');
 
-const Publication = z
+const PublicationId = z
+  .string()
+  .regex(/^[0-9a-f]{24}$/)
+  .openapi({ example: '6ac8c78e50318b28d457048f' });
+
+const PublicationDetails = z
   .object({
-    _id: Id,
-    titre: z.string(),
-    summary: z.string(),
-    corps: z.string(),
-    date: z.iso.datetime(),
-    association: Id,
+    id: PublicationId,
+    title: z.string().openapi({ example: 'Tournoi inter-clubs' }),
+    summary: z.string().openapi({ example: 'Résumé du tournoi à venir' }),
+    body: z.string().openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
+    date: z.string().openapi({ example: '2025-03-15T10:30:00.000Z' }),
   })
-  .openapi('Publication');
-registry.register('Publication', Publication);
+  .openapi('PublicationDetails');
+
+const PublicationInput = z
+  .object({
+    title: z.string().min(1).openapi({ example: 'Tournoi inter-clubs' }),
+    summary: z.string().min(1).openapi({ example: 'Résumé du tournoi à venir' }),
+    body: z.string().min(1).openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
+    association: Id.openapi({ example: '6ac8c78e50318b28d457048f' }),
+  })
+  .openapi('PublicationInput');
+
+const PublicationPatchInput = z
+  .object({
+    title: z.string().min(1).optional().openapi({ example: 'Tournoi inter-clubs' }),
+    summary: z.string().min(1).optional().openapi({ example: 'Résumé du tournoi à venir' }),
+    body: z
+      .string()
+      .min(1)
+      .optional()
+      .openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
+    association: Id.optional().openapi({ example: '6ac8c78e50318b28d457048f' }),
+  })
+  .openapi('PublicationPatchInput');
 
 const LoginResponse = z
   .object({
@@ -592,7 +617,7 @@ registry.registerPath({
   path: '/event',
   operationId: 'createEvent',
   tags: ['Events'],
-  summary: 'Creates a new event with an auto-created group (requires Entraineur role or above)',
+  summary: 'Creates a new event with an auto-created group (requires Capitaine role or above)',
   security: [{ BearerAuth: [] }],
   request: {
     body: { required: true, content: json(EventInput) },
@@ -613,7 +638,7 @@ registry.registerPath({
   path: '/event/{id}',
   operationId: 'updateEvent',
   tags: ['Events'],
-  summary: 'Partially updates an event (requires Entraineur role or above)',
+  summary: 'Partially updates an event (requires Capitaine role or above)',
   security: [{ BearerAuth: [] }],
   request: {
     params: z.object({ id: EventId }),
@@ -635,8 +660,7 @@ registry.registerPath({
   path: '/event/{id}',
   operationId: 'deleteEvent',
   tags: ['Events'],
-  summary:
-    'Deletes an event and its group (requires Entraineur role or above, must be group owner)',
+  summary: 'Deletes an event and its group (requires Capitaine role or above, must be group owner)',
   security: [{ BearerAuth: [] }],
   request: { params: z.object({ id: EventId }) },
   responses: {
@@ -1138,6 +1162,100 @@ registry.registerPath({
     404: failure('Groupe, utilisateur ou appartenance introuvable'),
     429: failure('Trop de requêtes'),
     500: failure('Erreur interne du serveur'),
+  },
+});
+
+// ---------- Publications ----------
+
+registry.registerPath({
+  method: 'get',
+  path: '/publication',
+  operationId: 'listPublications',
+  tags: ['Publications'],
+  summary: 'Lists all publications',
+  responses: {
+    200: { description: 'The publications', content: json(z.array(PublicationDetails)) },
+    429: failure('Too many requests'),
+    500: failure('Internal server error'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/publication/{id}',
+  operationId: 'getPublication',
+  tags: ['Publications'],
+  summary: 'Retrieves a publication by its identifier',
+  request: { params: z.object({ id: PublicationId }) },
+  responses: {
+    200: { description: 'The publication', content: json(PublicationDetails) },
+    400: failure('Invalid identifier'),
+    404: failure('Publication not found'),
+    429: failure('Too many requests'),
+    500: failure('Internal server error'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/publication',
+  operationId: 'createPublication',
+  tags: ['Publications'],
+  summary: 'Creates a new publication (requires Entraineur role or above)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    body: { required: true, content: json(PublicationInput) },
+  },
+  responses: {
+    201: { description: 'Publication created, no response content' },
+    400: failure('Invalid request body'),
+    401: failure('Authentication required or invalid token'),
+    403: failure('Insufficient permissions'),
+    404: failure('Association not found'),
+    409: failure('Duplicate publication'),
+    429: failure('Too many requests'),
+    500: failure('Internal server error'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/publication/{id}',
+  operationId: 'updatePublication',
+  tags: ['Publications'],
+  summary: 'Partially updates a publication (requires Entraineur role or above)',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: z.object({ id: PublicationId }),
+    body: { required: true, content: json(PublicationPatchInput) },
+  },
+  responses: {
+    204: { description: 'Publication updated, no response content' },
+    400: failure('Invalid identifier or request body'),
+    401: failure('Authentication required or invalid token'),
+    403: failure('Insufficient permissions'),
+    404: failure('Publication not found'),
+    429: failure('Too many requests'),
+    500: failure('Internal server error'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/publication/{id}',
+  operationId: 'deletePublication',
+  tags: ['Publications'],
+  summary: 'Deletes a publication (requires Entraineur role or above)',
+  security: [{ BearerAuth: [] }],
+  request: { params: z.object({ id: PublicationId }) },
+  responses: {
+    204: { description: 'Publication deleted, no response content' },
+    400: failure('Invalid identifier'),
+    401: failure('Authentication required or invalid token'),
+    403: failure('Insufficient permissions'),
+    404: failure('Publication not found'),
+    429: failure('Too many requests'),
+    500: failure('Internal server error'),
   },
 });
 

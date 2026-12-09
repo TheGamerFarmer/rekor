@@ -219,8 +219,12 @@ class ApiClient {
           return MessageInput.fromJson(value);
         case 'ParticipantListItem':
           return ParticipantListItem.fromJson(value);
-        case 'Publication':
-          return Publication.fromJson(value);
+        case 'PublicationDetails':
+          return PublicationDetails.fromJson(value);
+        case 'PublicationInput':
+          return PublicationInput.fromJson(value);
+        case 'PublicationPatchInput':
+          return PublicationPatchInput.fromJson(value);
         case 'RefreshTokenInput':
           return RefreshTokenInput.fromJson(value);
         case 'RegisterInput':

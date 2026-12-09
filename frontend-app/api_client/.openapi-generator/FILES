@@ -7,6 +7,7 @@ lib/api/events_api.dart
 lib/api/groups_api.dart
 lib/api/health_api.dart
 lib/api/messages_api.dart
+lib/api/publications_api.dart
 lib/api/users_api.dart
 lib/api_client.dart
 lib/api_exception.dart
@@ -34,7 +35,9 @@ lib/model/login_response.dart
 lib/model/message_details.dart
 lib/model/message_input.dart
 lib/model/participant_list_item.dart
-lib/model/publication.dart
+lib/model/publication_details.dart
+lib/model/publication_input.dart
+lib/model/publication_patch_input.dart
 lib/model/refresh_token_input.dart
 lib/model/register_input.dart
 lib/model/register_participation_input.dart
