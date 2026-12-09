@@ -78,7 +78,7 @@ async function createEvent({ date, duration, place, type, name, description }, u
  */
 async function updateEvent(id, { date, duration, place, type, name, description, group }) {
   const changes = {};
-  if (date) changes.date = new Date(`${date}T00:00:00.000Z`);
+  if (date) changes.date = new Date(`${date}`);
   if (duration) changes.duration = duration;
   if (place) changes.place = place;
   if (type) changes.type = type;
