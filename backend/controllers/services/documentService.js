@@ -3,6 +3,7 @@ const MedicalCertificate = require('../../db/models/medical_certificate');
 const { DOCUMENT_TYPE, USER_ROLE } = require('../../db/enums');
 const BankOperationDocument = require('../../db/models/bank_operation_document');
 const User = require('../../db/models/user');
+const fs = require('node:fs/promises');
 
 async function createMedicalCertificate(file, association, certificateDate) {
   const document = await Document.create({
@@ -23,6 +24,10 @@ async function createMedicalCertificate(file, association, certificateDate) {
 
 async function getUserDocuments(userId) {
   return await Document.find({ created_by: userId });
+}
+
+async function getUserDocument(userId, documentId) {
+  return await Document.findOne({ created_by: { $eq: userId }, _id: { $eq: documentId } });
 }
 
 async function getUserCertificates(userId) {
@@ -98,6 +103,9 @@ async function deleteUserCertificate(userId, certificateId) {
 }
 
 async function deleteUserDocument(userId, documentId) {
+  const document = await getUserDocument(userId, documentId);
+  await fs.rm(document.filePath);
+
   const result = await Document.deleteOne({
     _id: { $eq: documentId },
     created_by: { $eq: userId },
