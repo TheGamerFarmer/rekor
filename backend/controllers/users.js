@@ -193,6 +193,7 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
       return res.json(
         certificates.map((certificate) => {
           return {
+            id: certificate._id.toString(),
             filename: certificate.document.originalName,
             upload_date: certificate.document.created_at,
             certificate_date: certificate.date,
