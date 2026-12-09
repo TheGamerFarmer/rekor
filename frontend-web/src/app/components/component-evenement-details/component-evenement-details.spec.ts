@@ -54,7 +54,11 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
     expect(fixture.nativeElement.textContent).toContain('28/11/2026');
     expect(fixture.nativeElement.textContent).toContain('20:00');
-    expect(fixture.nativeElement.textContent).toContain('Durée : 90 min');
+    expect(fixture.nativeElement.textContent).toContain('Durée : 1 h 30 min');
+    const time = fixture.nativeElement.querySelector('img[src="/icons/horloge.png"]').parentElement;
+    const duration = time.nextElementSibling;
+    expect(duration.textContent).toContain('Durée : 1 h 30 min');
+    expect(duration.querySelector('img[src="/icons/sablier.svg"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Gymnase de Grenoble');
     expect(fixture.nativeElement.querySelector('.back-button a')?.getAttribute('href')).toBe(
       '/evenements',
@@ -62,6 +66,21 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('2 présent(s) · 1 absent(s)');
     expect(fixture.nativeElement.textContent).not.toContain('Je participe');
     expect(fixture.nativeElement.textContent).not.toContain('Je ne participe pas');
+  });
+
+  it.each([
+    [0, '0 min'],
+    [59, '59 min'],
+    [60, '1 h'],
+    [61, '1 h 01 min'],
+    [90, '1 h 30 min'],
+    [120, '2 h'],
+  ])('formats a duration of %i minutes as %s', (minutes, expected) => {
+    params.next(convertToParamMap({ id: 'pending' }));
+    pendingEvent.next({ ...defaultEvenements[0], duration: minutes });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(`Durée : ${expected}`);
   });
 
   it('shows a fallback for an unknown event ID', () => {
@@ -72,12 +91,13 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('Cet événement est introuvable.');
   });
 
-  it('displays the UTC date and time for an event with an offset', () => {
+  it('displays the date and time without a timezone label for an event with an offset', () => {
     params.next(convertToParamMap({ id: 'offset' }));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('12/11/2026');
-    expect(fixture.nativeElement.textContent).toContain('23:30 UTC');
+    expect(fixture.nativeElement.textContent).toContain('23:30');
+    expect(fixture.nativeElement.textContent).not.toContain('UTC');
   });
 
   it('shows a fallback when the route has no ID parameter', () => {

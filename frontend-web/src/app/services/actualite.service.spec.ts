@@ -66,6 +66,8 @@ describe('ActualiteService', () => {
           titre: 'Nouveau titre',
           summary: 'Un résumé',
           corps: 'Le contenu',
+          date: '2026-12-09',
+          image: '/images/volley2.jpg',
         })
         .subscribe({ complete: resolve, error: reject });
     });
@@ -76,6 +78,7 @@ describe('ActualiteService', () => {
       summary: 'Un résumé',
       body: 'Le contenu',
       association: '507f1f77bcf86cd799439022',
+      date: '2026-12-09',
     });
     expect(listPublications).not.toHaveBeenCalled();
   });
@@ -86,7 +89,13 @@ describe('ActualiteService', () => {
     let error: unknown;
 
     service
-      .add({ titre: 'Titre', summary: 'Résumé', corps: 'Contenu' })
+      .add({
+        titre: 'Titre',
+        summary: 'Résumé',
+        corps: 'Contenu',
+        date: '2026-12-09',
+        image: '/images/volley2.jpg',
+      })
       .subscribe({ error: (requestError: unknown) => (error = requestError) });
 
     expect(error).toEqual(

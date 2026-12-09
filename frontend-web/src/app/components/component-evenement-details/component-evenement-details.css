@@ -10,10 +10,17 @@
   font-family: var(--font-family-base);
 }
 
+.detail-description {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  text-align: justify;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .detail-description > p {
   margin: 0 0 28px;
-  font-size: 17px;
-  line-height: 1.7;
 }
 
 .event-attendance {

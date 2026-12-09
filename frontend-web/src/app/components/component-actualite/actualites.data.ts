@@ -7,6 +7,6 @@ export interface Actualite {
   corps: string;
 }
 
-export type ActualiteInput = Pick<Actualite, 'titre' | 'summary' | 'corps'>;
+export type ActualiteInput = Pick<Actualite, 'titre' | 'summary' | 'corps' | 'date' | 'image'>;
 
 export const DEFAULT_ACTUALITE_IMAGE = '/images/volley2.jpg';

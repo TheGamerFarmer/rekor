@@ -41,7 +41,7 @@
 
 .event-row {
   display: grid;
-  grid-template-columns: 130px minmax(180px, 1fr) minmax(360px, 2fr) auto;
+  grid-template-columns: minmax(190px, 1fr) minmax(180px, 1fr) minmax(300px, 2fr) auto;
   align-items: start;
   gap: 24px;
   padding: 18px 20px;
@@ -51,6 +51,7 @@
 
 .event-date {
   display: grid;
+  align-content: start;
   gap: 4px;
   color: var(--color-primary);
   font-size: 13px;
@@ -73,6 +74,37 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: 13px;
+}
+
+.event-date-item,
+.event-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.event-date-item img,
+.event-location img {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.event-location {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.event-information .event-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .event-participants {
