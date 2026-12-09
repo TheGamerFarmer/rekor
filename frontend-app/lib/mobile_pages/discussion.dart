@@ -11,25 +11,26 @@ class DiscussionPage extends StatefulWidget {
     super.key,
     required this.groupe,
     required this.utilisateurs,
-    required this.onMessageEnvoye,
+    required this.onEnvoyer,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
+    required this.onRenommer,
   });
 
   // Le groupe sur lequel on a cliqué dans la liste
   final Groupe groupe;
 
+  final Future<void> Function(String nom) onRenommer;
   // Toutes les personnes connues (pour retrouver les participants du groupe)
   final List<Utilisateur> utilisateurs;
 
   // Appelée à chaque message envoyé, pour que la page des groupes le garde
-  final void Function(Message message) onMessageEnvoye;
-
+  final Future<List<Message>> Function(String texte) onEnvoyer;
   // Appelée quand l'utilisateur quitte le groupe
   final VoidCallback onQuitter;
 
   // Appelée quand on ajoute des personnes au groupe
-  final void Function(Set<int> ids) onParticipantsAjoutes;
+  final void Function(Set<String> ids) onParticipantsAjoutes;
 
   @override
   State<DiscussionPage> createState() => _DiscussionPageState();
@@ -39,15 +40,14 @@ class _DiscussionPageState extends State<DiscussionPage> {
   static const _jaune = Color(0xFFFFD60A);
 
   // Raccourci : dans le State, le groupe reçu s'écrit "widget.groupe".
-  Groupe get _groupe => widget.groupe;
-
+  late Groupe _groupe = widget.groupe;
   // Copie modifiable des messages (on y ajoute ceux qu'on envoie)
   late final List<Message> _messages = List<Message>.from(
     _groupe.tousLesMessages,
   );
 
   // ids des participants (mis à jour quand on en ajoute)
-  late final Set<int> _participantIds = {..._groupe.participantIds};
+  late final Set<String> _participantIds = {..._groupe.participantIds};
 
   // Texte tapé dans la barre de saisie
   final _saisieCtrl = TextEditingController();
@@ -87,27 +87,29 @@ class _DiscussionPageState extends State<DiscussionPage> {
   }
 
   // Ajoute le message tapé à la liste
-  void _envoyer() {
+  bool _envoiEnCours = false;
+
+  Future<void> _envoyer() async {
     final texte = _saisieCtrl.text.trim();
-    if (texte.isEmpty) return;
-
-    final maintenant = DateTime.now();
-    final message = Message(
-      id: maintenant.millisecondsSinceEpoch,
-      auteur: 'Moi', // TODO : utilisateur connecté
-      corps: texte,
-      date: maintenant,
-    );
-    setState(() => _messages.add(message));
-    _saisieCtrl.clear();
-
-    // On prévient la page des groupes pour qu'elle garde le message
-    widget.onMessageEnvoye(message);
-
-    // TODO : envoyer le message à l'API
-
-    // On attend que le nouveau message soit affiché, puis on descend
-    WidgetsBinding.instance.addPostFrameCallback((_) => _allerEnBas());
+    if (texte.isEmpty || _envoiEnCours) return;
+    _envoiEnCours = true;
+    try {
+      final messages = await widget.onEnvoyer(texte);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+      _saisieCtrl.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _allerEnBas());
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      _envoiEnCours = false;
+    }
   }
 
   // Ouvre la page d'informations du groupe
@@ -123,6 +125,10 @@ class _DiscussionPageState extends State<DiscussionPage> {
             // On retient les nouveaux participants ici aussi
             _participantIds.addAll(ids);
             widget.onParticipantsAjoutes(ids);
+          },
+          onRenommer: (nom) async {
+            await widget.onRenommer(nom);
+            if (mounted) setState(() => _groupe = _groupe.copyWith(nom: nom));
           },
         ),
       ),

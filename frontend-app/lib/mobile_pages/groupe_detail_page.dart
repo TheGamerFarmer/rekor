@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../models/groupe.dart';
 import '../models/utilisateur.dart';
 import '../widgets/ajouter_personnes_dialog.dart';
@@ -12,18 +13,20 @@ class GroupeDetailsPage extends StatefulWidget {
     required this.utilisateurs,
     required this.participantIds,
     required this.onAjouter,
+    required this.onRenommer,
   });
 
   final Groupe groupe;
+  final Future<void> Function(String nom) onRenommer;
 
   // Toutes les personnes connues (pour retrouver les noms)
   final List<Utilisateur> utilisateurs;
 
   // ids des personnes qui sont déjà dans le groupe
-  final Set<int> participantIds;
+  final Set<String> participantIds;
 
   // Appelée quand on ajoute des personnes, pour que les autres pages le gardent
-  final void Function(Set<int> ids) onAjouter;
+  final void Function(Set<String> ids) onAjouter;
 
   @override
   State<GroupeDetailsPage> createState() => _GroupeDetailsPageState();
@@ -32,10 +35,48 @@ class GroupeDetailsPage extends StatefulWidget {
 class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
   static const _jaune = Color(0xFFFFD60A);
 
-  Groupe get _groupe => widget.groupe;
+  late Groupe _groupe = widget.groupe;
+
+  bool get _estProprietaire =>
+      _groupe.proprietaireId == ApiClient.instance.moiId;
+
+  Future<void> _modifierNom() async {
+    var saisie = _groupe.nom;
+    final nom = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Nom du groupe'),
+        content: TextFormField(
+          initialValue: saisie,
+          autofocus: true,
+          onChanged: (texte) => saisie = texte,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, saisie.trim()),
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+    if (nom == null || nom.isEmpty || nom == _groupe.nom || !mounted) return;
+
+    try {
+      await widget.onRenommer(nom);
+      if (mounted) setState(() => _groupe = _groupe.copyWith(nom: nom));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
   // Copie modifiable des participants (on y ajoute les nouveaux)
-  late final Set<int> _ids = {...widget.participantIds};
+  late final Set<String> _ids = {...widget.participantIds};
 
   // Les personnes dont l'id fait partie du groupe
   List<Utilisateur> get _participants =>
@@ -64,7 +105,7 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
         .where((u) => !_ids.contains(u.id))
         .toList();
 
-    final choisis = await showDialog<Set<int>>(
+    final choisis = await showDialog<Set<String>>(
       context: context,
       builder: (context) => AjouterPersonnesDialog(candidats: candidats),
     );
@@ -149,6 +190,17 @@ class _GroupeDetailsPageState extends State<GroupeDetailsPage> {
                           : null,
                     ),
                   ),
+                  if (_estProprietaire)
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _modifierNom,
+                        icon: const Icon(Icons.edit, color: _jaune),
+                        label: const Text(
+                          'Modifier le nom',
+                          style: TextStyle(color: _jaune),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 16),
 
                   // Nom du groupe

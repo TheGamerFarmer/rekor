@@ -18,7 +18,7 @@ class CreerGroupeDialog extends StatefulWidget {
   final List<Utilisateur> utilisateurs;
 
   // Dit si un groupe avec exactement ces personnes existe déjà
-  final bool Function(Set<int> ids) groupeExiste;
+  final bool Function(Set<String> ids) groupeExiste;
 
   @override
   State<CreerGroupeDialog> createState() => _CreerGroupeDialogState();
@@ -32,7 +32,7 @@ class _CreerGroupeDialogState extends State<CreerGroupeDialog> {
   final _messageCtrl = TextEditingController();
 
   // ids des personnes cochées
-  final Set<int> _selection = {};
+  final Set<String> _selection = {};
   String _recherche = '';
 
   // photo choisie pour le groupe (null = aucune)

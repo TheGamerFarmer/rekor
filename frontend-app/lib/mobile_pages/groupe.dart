@@ -1,11 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:frontend_app/mobile_pages/discussion.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../layouts/main_layout.dart';
 import '../models/groupe.dart';
 import '../models/message.dart';
 import '../models/nouveau_groupe.dart';
 import '../models/utilisateur.dart';
+import '../services/groupe_service.dart';
+import '../api/api_client.dart';
 import '../widgets/creer_groupe_dialog.dart';
 import '../widgets/groupe_tile.dart';
 
@@ -20,89 +25,106 @@ class GroupesPage extends StatefulWidget {
 class _GroupesPageState extends State<GroupesPage> {
   static const _jaune = Color(0xFFFFD60A);
 
-  // Personnes que l'on peut ajouter à un groupe (plus tard : table User)
-  final List<Utilisateur> _utilisateurs = const [
-    Utilisateur(id: 1, prenom: 'Lucie', nom: 'Loury'),
-    Utilisateur(id: 2, prenom: 'Guillaume', nom: 'Morel'),
-    Utilisateur(id: 3, prenom: 'Camille', nom: 'Chapuis'),
-    Utilisateur(id: 4, prenom: 'Thibault', nom: 'Verron'),
-    Utilisateur(id: 5, prenom: 'Sarah', nom: 'Bernard'),
-    Utilisateur(id: 6, prenom: 'Hugo', nom: 'Martin'),
-    Utilisateur(id: 7, prenom: 'Emma', nom: 'Petit'),
-  ];
+  final _service = GroupeService();
+  final _moiId = ApiClient.instance.moiId;
 
-  // Liste des groupes (plus tard : chargée depuis la BDD)
-  final List<Groupe> _groupes = [
-    Groupe(
-      id: 1,
-      nom: 'Equipe Groupe 3',
-      dateCreation: DateTime(2026, 9, 1),
-      image: 'public/img/volley_ball1.jpg',
-      dernierMessage: Message(
-        id: 1,
-        auteur: 'Lucie Loury',
-        corps: 'Le dernier cours c\'est bien passé? Désolé j\'ai pas pu être là, grosse grippe de dernière min 😅',
-        date: DateTime.now().subtract(const Duration(minutes: 1)),
-      ),
-      participantIds: {1, 2, 3, 4, 5},
-    ),
-    Groupe(
-      id: 2,
-      nom: 'Club',
-      dateCreation: DateTime(2026, 9, 1),
-      dernierMessage: Message(
-        id: 2,
-        auteur: 'Guillaume Morel',
-        corps: 'Rappel, samedi prochain on organise un gros after pour célébrer la victoire du match de dimanche dernier.',
-        date: DateTime.now().subtract(const Duration(hours: 10)),
-      ),
-      participantIds: {1, 2, 3},
-    ),
-    Groupe(
-      id: 3,
-      nom: 'Match 13 Janvier',
-      dateCreation: DateTime(2026, 10, 12),
-      dernierMessage: Message(
-        id: 3,
-        auteur: 'Guillaume Morel',
-        corps: 'Les qualifications auront lieu ce week end. Il nous manque encore 3 joueurs, donc si y\'en a qui veulent...',
-        date: DateTime.now().subtract(const Duration(hours: 10)),
-      ),
-      participantIds: {1, 5, 4, 3},
-      derniereLecture: DateTime.now(),
-    ),
-    Groupe(
-      id: 4,
-      nom: 'Camille',
-      dateCreation: DateTime(2026, 10, 20),
-      image: 'public/img/pdp_camille.png',
-      dernierMessage: Message(
-        id: 4,
-        auteur: 'Camille Chapuis',
-        corps: 'C\'était trop bien l\'entraînement, et je dit pas ça parce qu\'il n\'y avais pas lucie 😁',
-        date: DateTime.now().subtract(const Duration(days: 3)),
-      ),
-      participantIds: {3},
-      derniereLecture: DateTime.now(),
-    ),
-    // Groupe sans message
-    Groupe(
-      id: 5,
-      nom: 'Match 12 Août',
-      dateCreation: DateTime(2026, 8, 1),
-      participantIds: {1, 2, 5},
-    ),
-  ];
+  static const _stockage = FlutterSecureStorage();
+
+  // une date de lecture par utilisateur et par groupe
+  String _cleLecture(String groupeId) => 'lecture_${_moiId}_$groupeId';
+
+  // Personnes que l'on peut ajouter à un groupe (plus tard : GET /users)
+  // Les id doivent correspondre à de vrais utilisateurs en BDD
+  List<Utilisateur> _utilisateurs = [];
+
+  // Groupes chargés depuis l'API
+  List<Groupe> _groupes = [];
+  bool _chargement = true;
+  String? _erreur;
 
   String _recherche = '';
 
-  // Un groupe avec exactement ces personnes existe-t-il déjà ?
-  bool _groupeExiste(Set<int> ids) {
-    return _groupes.any(
-      (g) =>
-          g.participantIds.length == ids.length &&
-          g.participantIds.containsAll(ids),
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  // Groupes + membres depuis l'API ; messages et lecture restent fictifs
+  Future<void> _charger() async {
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+    try {
+      _utilisateurs = await _service.utilisateurs().timeout(
+        const Duration(seconds: 10),
+      );
+      debugPrint('1. appel lister()');
+      final recus = await _service.lister().timeout(
+        const Duration(seconds: 10),
+      );
+      debugPrint('2. ${recus.length} groupes reçus');
+
+      final complets = await Future.wait(
+        recus.map((g) async {
+          final membres = await _service
+              .membres(g.id)
+              .timeout(const Duration(seconds: 10));
+          // pas membre : on ignore (l'API refuserait les messages)
+          if (!membres.contains(_moiId)) return null;
+
+          final messages = await _chargerMessages(g.id);
+          final lecture = await _stockage.read(key: _cleLecture(g.id));
+          return g.copyWith(
+            participantIds: membres,
+            messages: messages,
+            dernierMessage: messages.lastOrNull,
+            derniereLecture: DateTime.tryParse(lecture ?? ''),
+          );
+        }),
+      );
+      if (!mounted) return;
+      setState(() {
+        _groupes = complets.nonNulls.toList();
+        _chargement = false;
+      });
+    } catch (e) {
+      debugPrint('ERREUR : $e');
+      if (!mounted) return;
+      setState(() {
+        _erreur = e.toString();
+        _chargement = false;
+      });
+    }
+  }
+
+  Future<List<Message>> _chargerMessages(String groupeId) => _service
+      .messages(
+        groupeId,
+        moiId: _moiId,
+        noms: {for (final u in _utilisateurs) u.id: u.nomComplet},
+      )
+      .timeout(const Duration(seconds: 10));
+
+  Future<List<Message>> _envoyerMessage(Groupe groupe, String texte) async {
+    await _service.envoyerMessage(groupe.id, texte);
+    final messages = await _chargerMessages(groupe.id);
+    _remplacerGroupe(
+      groupe,
+      (ancien) => ancien.copyWith(
+        messages: messages,
+        dernierMessage: messages.lastOrNull,
+        derniereLecture: DateTime.now(),
+      ),
     );
+    return messages;
+  }
+
+  void _afficherErreur(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(e.toString())));
   }
 
   // Remplace un groupe de la liste par sa version modifiée
@@ -115,79 +137,86 @@ class _GroupesPageState extends State<GroupesPage> {
     setState(() => _groupes[index] = modifier(_groupes[index]));
   }
 
-  // Garde un message envoyé depuis la page de discussion
-  void _ajouterMessage(Groupe groupe, Message message) {
-    _remplacerGroupe(
-      groupe,
-      (ancien) => ancien.copyWith(
-        messages: [...ancien.tousLesMessages, message],
-        dernierMessage: message,
-        derniereLecture:
-            DateTime.now(), // c'est nous qui écrivons : tout est lu
-      ),
-    );
+  // Ajoute des personnes à un groupe (API : POST /group/{id}/members/{userId})
+  Future<void> _ajouterParticipants(Groupe groupe, Set<String> ids) async {
+    try {
+      for (final id in ids) {
+        await _service.ajouterMembre(groupe.id, id);
+      }
+      _remplacerGroupe(
+        groupe,
+        (ancien) =>
+            ancien.copyWith(participantIds: {...ancien.participantIds, ...ids}),
+      );
+    } catch (e) {
+      _afficherErreur(e);
+    }
   }
 
-  // Ajoute des personnes à un groupe
-  void _ajouterParticipants(Groupe groupe, Set<int> ids) {
-    // TODO : prévenir l'API (association "fait-partie")
-    _remplacerGroupe(
-      groupe,
-      (ancien) =>
-          ancien.copyWith(participantIds: {...ancien.participantIds, ...ids}),
-    );
-  }
-
-  // Enlève la pastille bleue d'un groupe
+  // Enlève la pastille bleue d'un groupe (local pour l'instant)
+  // Retient jusqu'à quel message on a lu
   void _marquerCommeLu(Groupe groupe) {
-    // TODO : prévenir l'API (dernière lecture de l'utilisateur connecté)
+    final date = groupe.dernierMessage?.date ?? DateTime.now();
+    _stockage.write(key: _cleLecture(groupe.id), value: date.toIso8601String());
     _remplacerGroupe(
       groupe,
-      (ancien) => ancien.copyWith(derniereLecture: DateTime.now()),
+      (ancien) => ancien.copyWith(derniereLecture: date),
     );
   }
 
-  // Retire le groupe de la liste quand on le quitte
-  void _quitterGroupe(Groupe groupe) {
-    // TODO : prévenir l'API (supprimer l'association "fait-partie" de l'utilisateur connecté)
-    setState(() => _groupes.removeWhere((g) => g.id == groupe.id));
+  // Quitte le groupe (API : DELETE /group/{id}/members/{userId})
+  Future<void> _quitterGroupe(Groupe groupe) async {
+    try {
+      await _service.retirerMembre(groupe.id, _moiId);
+      if (!mounted) return;
+      setState(() => _groupes.removeWhere((g) => g.id == groupe.id));
+    } catch (e) {
+      _afficherErreur(e);
+    }
   }
 
-  // ouvre le popup, puis ajoute le groupe créé en haut de la liste
+  // ouvre le popup, puis crée le groupe via l'API
   Future<void> _creerGroupe() async {
     final resultat = await showDialog<NouveauGroupe>(
       context: context,
       builder: (context) => CreerGroupeDialog(
-        utilisateurs: _utilisateurs,
-        groupeExiste: _groupeExiste,
+        utilisateurs: _utilisateurs.where((u) => u.id != _moiId).toList(),
+        groupeExiste: (_) => false,
       ),
     );
 
     // null = popup fermé sans valider
     if (resultat == null || !mounted) return;
 
-    // TODO : envoyer à l'API (groupe + participants + premier message)
-    final maintenant = DateTime.now();
-    setState(() {
-      _groupes.insert(
-        0,
-        Groupe(
-          id: maintenant.millisecondsSinceEpoch,
-          nom: resultat.nom,
-          dateCreation: maintenant,
-          imageLocale: resultat.image,
-          participantIds: resultat.participants.map((u) => u.id).toSet(),
-          dernierMessage: resultat.premierMessage == null
-              ? null
-              : Message(
-                  id: maintenant.millisecondsSinceEpoch,
-                  auteur: 'Moi', // TODO : utilisateur connecté
-                  corps: resultat.premierMessage!,
-                  date: maintenant,
-                ),
-        ),
+    try {
+      // les groupes qu'on avait déjà, pour reconnaître le nouveau
+      final anciensIds = _groupes.map((g) => g.id).toSet();
+
+      await _service.creer(
+        nom: resultat.nom,
+        proprietaireId: _moiId,
+        membreIds: {_moiId, ...resultat.participants.map((u) => u.id)},
       );
-    });
+      await _charger();
+
+      final message = resultat.premierMessage;
+      if (message == null) return;
+
+      final nouveau = _groupes
+          .where((g) => !anciensIds.contains(g.id) && g.nom == resultat.nom)
+          .firstOrNull;
+      if (nouveau == null) {
+        throw Exception('Groupe créé, mais le message n\'a pas été envoyé');
+      }
+      await _envoyerMessage(nouveau, message);
+    } catch (e) {
+      _afficherErreur(e);
+    }
+  }
+
+  Future<void> _renommerGroupe(Groupe groupe, String nom) async {
+    await _service.renommer(groupe.id, nom);
+    _remplacerGroupe(groupe, (ancien) => ancien.copyWith(nom: nom));
   }
 
   // Ouvre la discussion d'un groupe
@@ -201,8 +230,9 @@ class _GroupesPageState extends State<GroupesPage> {
         builder: (context) => DiscussionPage(
           groupe: groupe,
           utilisateurs: _utilisateurs,
-          onMessageEnvoye: (message) => _ajouterMessage(groupe, message),
+          onEnvoyer: (texte) => _envoyerMessage(groupe, texte),
           onQuitter: () => _quitterGroupe(groupe),
+          onRenommer: (nom) => _renommerGroupe(groupe, nom),
           onParticipantsAjoutes: (ids) => _ajouterParticipants(groupe, ids),
         ),
       ),
@@ -286,14 +316,33 @@ class _GroupesPageState extends State<GroupesPage> {
             ),
             const SizedBox(height: 16),
 
-            // Liste des groupes, avec un trait entre chaque
-            for (int i = 0; i < liste.length; i++) ...[
-              if (i > 0) const Divider(color: Colors.white12, height: 1),
-              GroupeTile(
-                groupe: liste[i],
-                onTap: () => _ouvrirGroupe(liste[i]),
-              ),
-            ],
+            // Chargement / erreur / liste des groupes
+            if (_chargement)
+              const Center(child: CircularProgressIndicator())
+            else if (_erreur != null)
+              Column(
+                children: [
+                  Text(_erreur!, style: const TextStyle(color: Colors.white70)),
+                  TextButton(
+                    onPressed: _charger,
+                    child: const Text('Réessayer'),
+                  ),
+                ],
+              )
+            else if (liste.isEmpty)
+              const Text(
+                'Aucun groupe',
+                style: TextStyle(color: Colors.white54),
+              )
+            else
+              // Liste des groupes, avec un trait entre chaque
+              for (int i = 0; i < liste.length; i++) ...[
+                if (i > 0) const Divider(color: Colors.white12, height: 1),
+                GroupeTile(
+                  groupe: liste[i],
+                  onTap: () => _ouvrirGroupe(liste[i]),
+                ),
+              ],
             const SizedBox(height: 130),
           ],
         ),

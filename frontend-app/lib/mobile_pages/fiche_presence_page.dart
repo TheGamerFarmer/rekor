@@ -45,7 +45,7 @@ class _FichePresencePageState extends State<FichePresencePage> {
       .where((u) => widget.equipe.membres.containsKey(u.id))
       .toList();
 
-  void _basculerPresence(FichePresence f, int userId, bool present) {
+  void _basculerPresence(FichePresence f, String userId, bool present) {
     final modifiee = f.copyWith(presences: {...f.presences, userId: present});
     setState(() {
       _fiches[_fiches.indexWhere((x) => x.id == f.id)] = modifiee;
@@ -157,7 +157,7 @@ class _NouvelleFicheDialogState extends State<_NouvelleFicheDialog> {
   static const _jaune = Color(0xFFFFD60A);
 
   DateTime _date = DateTime.now();
-  final Set<int> _presents = {};
+  final Set<String> _presents = {};
 
   Future<void> _choisirDate() async {
     final jour = await showDatePicker(

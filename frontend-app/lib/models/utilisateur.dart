@@ -23,7 +23,7 @@ class Utilisateur {
     this.pronom,
   });
 
-  final int id;
+  final String id;
   final String nom;
   final String prenom;
   final String? mail;
