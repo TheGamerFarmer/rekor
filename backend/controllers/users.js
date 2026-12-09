@@ -221,15 +221,16 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  router.get(
-    '/me/certificate/:certificate_id',
+  router.post(
+    '/me/certificate/download',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidId(req.params.certificate_id) || !isValidId(req.auth.sub)) {
+      const { certificate_id } = req.body;
+      if (!isValidId(certificate_id) || !isValidId(req.auth.sub)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.auth.sub, req.params.certificate_id);
+      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
@@ -240,14 +241,15 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
   );
 
   router.delete(
-    '/me/certificate/:certificate_id',
+    '/me/certificate/',
     authenticate,
     wrapAsync(async (req, res) => {
-      if (!isValidId(req.params.certificate_id) || !isValidId(req.auth.sub)) {
+      const { certificate_id } = req.body;
+      if (!isValidId(certificate_id) || !isValidId(req.auth.sub)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.auth.sub, req.params.certificate_id);
+      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
@@ -338,16 +340,17 @@ function createUsersRouter({ limit = 100, windowMs = 60_000 } = {}) {
     }),
   );
 
-  router.get(
-    '/:id/certificate/:certificate_id',
+  router.post(
+    '/:id/certificate/download',
     authenticate,
     authorize(USER_ROLE.ADMINISTRATEUR),
     wrapAsync(async (req, res) => {
-      if (!isValidId(req.params.certificate_id) || !isValidId(req.params.id)) {
+      const { certificate_id } = req.body;
+      if (!isValidId(certificate_id) || !isValidId(req.auth.sub)) {
         return res.status(400).json({ message: 'Identifiant invalide' });
       }
 
-      const certificate = await getMedicalCertificate(req.params.id, req.params.certificate_id);
+      const certificate = await getMedicalCertificate(req.auth.sub, certificate_id);
       if (!certificate) {
         return res.status(404).json({ message: 'Certificat médical non trouvé' });
       }
