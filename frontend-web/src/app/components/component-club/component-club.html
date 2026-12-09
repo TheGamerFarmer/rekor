@@ -49,11 +49,13 @@
     </div>
     <img src="/images/volley6.jpg" alt="Photo de volley" />
   </section>
-  @if (authService.isAuthenticated()) {
-    <span class="lien-archive-documents" routerLink="/archive-documents"
-      >Historique des documents du club</span
-    >
-  }
+  <!--  @if (authService.isAuthenticated()) {-->
+  <app-button
+    variant="primary"
+    href="/archive-documents"
+    text="Historique des documents du club"
+  ></app-button>
+  <!--  }-->
   <section id="historique">
     <h2>Historique</h2>
     <div class="timeline-wrapper">
