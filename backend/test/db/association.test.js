@@ -145,11 +145,9 @@ describe('collections association.js', () => {
     beforeEach(() => Publication.deleteMany({}));
 
     const valid = () => ({
-      id: 1,
-      titre: 'Tournoi',
+      title: 'Tournoi',
       summary: 'Présentation du prochain tournoi',
-      corps: 'Infos...',
-      date: new Date(),
+      body: 'Infos...',
       association: new ObjectId(),
     });
 
@@ -157,7 +155,7 @@ describe('collections association.js', () => {
       await assert.doesNotReject(Publication.create(valid()));
     });
 
-    for (const field of ['titre', 'summary', 'corps', 'date', 'association']) {
+    for (const field of ['title', 'summary', 'body', 'association']) {
       it(`refuse sans ${field}`, async () => {
         const doc = valid();
         delete doc[field];
