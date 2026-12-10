@@ -811,6 +811,11 @@
             "minLength": 1,
             "example": "Le tournoi aura lieu le samedi 20 mars…"
           },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2025-03-15T10:30:00.000Z"
+          },
           "association": {
             "type": "string",
             "pattern": "^[0-9a-f]{24}$",
@@ -821,6 +826,7 @@
           "title",
           "summary",
           "body",
+          "date",
           "association"
         ]
       },
@@ -841,6 +847,11 @@
             "type": "string",
             "minLength": 1,
             "example": "Le tournoi aura lieu le samedi 20 mars…"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2025-03-15T10:30:00.000Z"
           },
           "association": {
             "type": "string",

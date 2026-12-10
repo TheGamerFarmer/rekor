@@ -13,6 +13,7 @@ export interface PublicationInput {
     title: string;
     summary: string;
     body: string;
+    date: string;
     association: string;
 }
 

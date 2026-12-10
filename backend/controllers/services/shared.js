@@ -139,7 +139,7 @@ const toPublicPublication = (publication) => ({
   title: publication.title,
   summary: publication.summary,
   body: publication.body,
-  date: publication.created_at.toString(),
+  date: publication.date.toString(),
 });
 
 const toPublicCertificate = (certificate) => {
@@ -160,7 +160,7 @@ module.exports = {
   toPublicParticipant,
   toPublicGroup,
   toPublicGroupMember,
-  toPublicMessage: toPublicMessage,
+  toPublicMessage,
   toPublicPublication,
   toPublicCertificate,
 };

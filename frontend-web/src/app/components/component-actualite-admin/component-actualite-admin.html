@@ -15,6 +15,21 @@
             <small>Le titre est obligatoire.</small>
           }
         </label>
+        <label class="field" for="date">
+          <span>Date <span class="required-marker" aria-hidden="true">*</span></span>
+          <input id="date" type="date" formControlName="date" aria-required="true" />
+          @if (newsForm.controls.date.invalid && newsForm.controls.date.touched) {
+            <small>La date est obligatoire.</small>
+          }
+        </label>
+        <label class="field" for="image">
+          <span>Photo</span>
+          <select id="image" formControlName="image">
+            @for (photo of photos; track photo) {
+              <option [value]="photo">{{ photo }}</option>
+            }
+          </select>
+        </label>
         <label class="field field-wide" for="summary">
           <span>Résumé <span class="required-marker" aria-hidden="true">*</span></span>
           <textarea id="summary" rows="3" formControlName="summary" aria-required="true"></textarea>

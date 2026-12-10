@@ -7,10 +7,6 @@
 <main class="admin-page admin-members-page">
   <section class="admin-card admin-members-card" aria-label="Gestion des adhérents">
     <header class="admin-members-header">
-      <p>
-        Le retrait d’un adhérent masque uniquement son entrée jusqu’à l’actualisation ; son compte
-        reste actif.
-      </p>
       <app-button
         variant="secondary"
         text="Actualiser"
@@ -154,10 +150,41 @@
             <ul class="member-roles" aria-label="Rôle">
               <li>{{ member.role }}</li>
             </ul>
-            <div class="member-actions">
-              @if (member.id === currentUserId()) {
-                <p>Votre compte</p>
-              } @else {
+            @if (member.id === currentUserId()) {
+              <div class="member-actions">
+                <span class="current-account-badge">Votre compte</span>
+              </div>
+            } @else {
+              <fieldset class="future-payment" disabled>
+                <legend>Confirmation du paiement de l’adhésion</legend>
+                <label class="field" [for]="'payment-date-' + member.id">
+                  Date de paiement
+                  <input [id]="'payment-date-' + member.id" type="date" />
+                </label>
+                <label class="field" [for]="'payment-comment-' + member.id">
+                  Commentaire
+                  <textarea [id]="'payment-comment-' + member.id" maxlength="1000"></textarea>
+                </label>
+                <label class="field" [for]="'payment-document-' + member.id">
+                  Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
+                  <input
+                    [id]="'payment-document-' + member.id"
+                    type="file"
+                    accept=".pdf,image/jpeg,image/png"
+                  />
+                </label>
+                <app-button
+                  size="small"
+                  variant="success"
+                  text="Confirmer le paiement"
+                  [ariaLabel]="
+                    'Confirmer le paiement de ' + (member.firstName || '') + ' ' + member.name
+                  "
+                  [disabled]="true"
+                ></app-button>
+              </fieldset>
+              <div class="member-actions">
+                <h3 class="member-actions-title">Actions sur l’adhésion</h3>
                 @if (member.role === visitorRole) {
                   <app-button
                     size="small"
@@ -202,37 +229,9 @@
                     "
                     [disabled]="true"
                   ></app-button>
-                  <fieldset class="future-payment" disabled>
-                    <legend>Confirmation du paiement de l’adhésion</legend>
-                    <label class="field" [for]="'payment-date-' + member.id">
-                      Date de paiement
-                      <input [id]="'payment-date-' + member.id" type="date" />
-                    </label>
-                    <label class="field" [for]="'payment-comment-' + member.id">
-                      Commentaire
-                      <textarea [id]="'payment-comment-' + member.id" maxlength="1000"></textarea>
-                    </label>
-                    <label class="field" [for]="'payment-document-' + member.id">
-                      Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
-                      <input
-                        [id]="'payment-document-' + member.id"
-                        type="file"
-                        accept=".pdf,image/jpeg,image/png"
-                      />
-                    </label>
-                    <app-button
-                      size="small"
-                      variant="success"
-                      text="Confirmer le paiement"
-                      [ariaLabel]="
-                        'Confirmer le paiement de ' + (member.firstName || '') + ' ' + member.name
-                      "
-                      [disabled]="true"
-                    ></app-button>
-                  </fieldset>
                 </div>
-              }
-            </div>
+              </div>
+            }
           }
         </article>
       } @empty {

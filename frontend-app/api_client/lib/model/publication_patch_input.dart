@@ -16,6 +16,7 @@ class PublicationPatchInput {
     this.title,
     this.summary,
     this.body,
+    this.date,
     this.association,
   });
 
@@ -49,6 +50,14 @@ class PublicationPatchInput {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
+  DateTime? date;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
   String? association;
 
   @override
@@ -56,6 +65,7 @@ class PublicationPatchInput {
     other.title == title &&
     other.summary == summary &&
     other.body == body &&
+    other.date == date &&
     other.association == association;
 
   @override
@@ -64,10 +74,11 @@ class PublicationPatchInput {
     (title == null ? 0 : title!.hashCode) +
     (summary == null ? 0 : summary!.hashCode) +
     (body == null ? 0 : body!.hashCode) +
+    (date == null ? 0 : date!.hashCode) +
     (association == null ? 0 : association!.hashCode);
 
   @override
-  String toString() => 'PublicationPatchInput[title=$title, summary=$summary, body=$body, association=$association]';
+  String toString() => 'PublicationPatchInput[title=$title, summary=$summary, body=$body, date=$date, association=$association]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -85,6 +96,11 @@ class PublicationPatchInput {
       json[r'body'] = this.body;
     } else {
       json[r'body'] = null;
+    }
+    if (this.date != null) {
+      json[r'date'] = this.date!.toUtc().toIso8601String();
+    } else {
+      json[r'date'] = null;
     }
     if (this.association != null) {
       json[r'association'] = this.association;
@@ -112,6 +128,7 @@ class PublicationPatchInput {
         title: mapValueOfType<String>(json, r'title'),
         summary: mapValueOfType<String>(json, r'summary'),
         body: mapValueOfType<String>(json, r'body'),
+        date: mapDateTime(json, r'date', r''),
         association: mapValueOfType<String>(json, r'association'),
       );
     }

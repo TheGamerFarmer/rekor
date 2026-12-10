@@ -16,6 +16,13 @@
   line-height: 1.7;
   text-align: justify;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.actualite-card,
+.actualite-content {
+  height: auto;
+  min-width: 0;
 }
 
 .actualite-body p {
