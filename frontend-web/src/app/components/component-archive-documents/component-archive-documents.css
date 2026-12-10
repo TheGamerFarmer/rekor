@@ -1,10 +1,69 @@
+:host {
+  display: block;
+  color: var(--color-dark);
+  font-family: var(--font-family-base);
+}
+
+* {
+  box-sizing: border-box;
+}
+
 .page-content {
   display: flex;
   flex-direction: column;
-  gap: 64px;
+  gap: 32px;
   max-width: 1120px;
   margin: 0 auto;
   padding: 42px 28px 30px;
+}
+
+h1,
+h2,
+.titre-doc {
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  margin: 0 0 18px;
+  color: var(--color-dark);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+section {
+  margin: 0;
+}
+
+.document-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-dark) 18%, transparent);
+}
+
+.document-tabs button {
+  flex: 0 0 auto;
+  padding: 12px 20px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.document-tabs button.active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.document-tabs button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .doc-type-container {
@@ -24,9 +83,8 @@
 }
 
 .titre-doc {
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  margin: 8px 0;
   font-size: 24px;
-  text-transform: uppercase;
 }
 
 article.document {
@@ -38,7 +96,7 @@ article.document {
   border: 1px solid color-mix(in srgb, var(--color-dark) 12%, transparent);
   border-radius: 12px;
   background: var(--color-surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-dark) 8%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-dark) 10%, transparent);
 }
 
 .document-date strong {
@@ -52,8 +110,62 @@ article.document {
   font-weight: 700;
 }
 
+.document-date .document-year {
+  font-size: 11px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.pagination-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pagination-pages app-button {
+  min-width: 38px;
+}
+
 @media (max-width: 720px) {
   .page-content {
+    gap: 28px;
     padding: 34px 20px 24px;
+  }
+
+  h1,
+  h2 {
+    font-size: 36px;
+  }
+
+  article.document {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .titre-doc {
+    font-size: 22px;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pagination-pages {
+    order: -1;
+    width: 100%;
+  }
+
+  .pagination-previous,
+  .pagination-next {
+    flex: 1;
   }
 }

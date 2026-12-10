@@ -88,7 +88,7 @@ describe('ActualiteService', () => {
       summary: 'Un résumé',
       body: 'Le contenu',
       association: '507f1f77bcf86cd799439022',
-      date: '2026-12-09',
+      date: '2026-12-09T00:00:00.000Z',
     });
     expect(listPublications).not.toHaveBeenCalled();
   });
@@ -152,8 +152,25 @@ describe('ActualiteService', () => {
       title: 'Titre modifié',
       summary: 'Résumé',
       body: 'Contenu',
-      date: '2026-12-01',
+      date: '2026-12-01T00:00:00.000Z',
     });
+  });
+
+  it('preserves the original timestamp when updating a publication', () => {
+    const service = TestBed.inject(ActualiteService);
+    service
+      .update(publication.id, {
+        titre: 'Titre modifié',
+        summary: 'Résumé',
+        corps: 'Contenu',
+        date: publication.date,
+        image: '/images/volley2.jpg',
+      })
+      .subscribe();
+    expect(updatePublication).toHaveBeenCalledWith(
+      publication.id,
+      expect.objectContaining({ date: publication.date }),
+    );
   });
 
   it('removes a publication from the list only after deletion succeeds', () => {

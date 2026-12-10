@@ -1,69 +1,139 @@
 <app-component-banner
-  image="/images/collecte.png"
+  image="/images/volley6.png"
   title="Les documents du club"
   subtitle="Les documents archivés du club"
 />
 
 <main class="page-content">
-  <h1>Documents du club</h1>
+  <nav class="document-tabs" aria-label="Filtrer les documents par type">
+    <button
+      type="button"
+      [attr.aria-pressed]="selectedCategoryModel() === 'Résultat'"
+      [class.active]="selectedCategoryModel() === 'Résultat'"
+      (click)="selectCategory('Résultat')"
+    >
+      Résultats
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="selectedCategoryModel() === 'Réunion'"
+      [class.active]="selectedCategoryModel() === 'Réunion'"
+      (click)="selectCategory('Réunion')"
+    >
+      Réunions
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="selectedCategoryModel() === 'Autre'"
+      [class.active]="selectedCategoryModel() === 'Autre'"
+      (click)="selectCategory('Autre')"
+    >
+      Autres
+    </button>
+  </nav>
 
-  <section class="resultats-section">
-    <h2>Résultats</h2>
-    <div class="doc-type-container resultats-container">
-      @for (docCour of docsResultatModel(); track docCour.id) {
-        <article class="document document-resultat">
-          <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDate() }}</strong>
-            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
-          </div>
-          <h3 class="titre-doc">{{ docCour.titre }}</h3>
-          <app-button
-            variant="outline"
-            [href]="'/documents/' + docCour.nom_fichier"
-            text="Voir les détails"
-          ></app-button>
-        </article>
-      }
-    </div>
-  </section>
+  @if (selectedCategoryModel() === 'Résultat') {
+    <section class="resultats-section">
+      <h2>Résultats</h2>
+      <div class="doc-type-container resultats-container">
+        @for (docCour of visibleDocuments(); track docCour.id) {
+          <article class="document document-resultat">
+            <div aria-label="Date du document" class="document-date">
+              <strong>{{ docCour.upload_date.getDate() }}</strong>
+              <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+              <span class="document-year">{{ docCour.upload_date.getFullYear() }}</span>
+            </div>
+            <h3 class="titre-doc">{{ docCour.titre }}</h3>
+            <app-button
+              variant="outline"
+              [href]="'/documents/' + docCour.nom_fichier"
+              text="Voir les détails"
+            ></app-button>
+          </article>
+        }
+      </div>
+    </section>
+  }
 
-  <section class="reunions-section">
-    <h2>Réunions</h2>
-    <div class="doc-type-container reunions-container">
-      @for (docCour of docsReunionModel(); track docCour.id) {
-        <article class="document document-reunion">
-          <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDate() }}</strong>
-            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
-          </div>
-          <h3 class="titre-doc">{{ docCour.titre }}</h3>
-          <app-button
-            variant="outline"
-            [href]="'/documents/' + docCour.nom_fichier"
-            text="Voir les détails"
-          ></app-button>
-        </article>
-      }
-    </div>
-  </section>
+  @if (selectedCategoryModel() === 'Réunion') {
+    <section class="reunions-section">
+      <h2>Réunions</h2>
+      <div class="doc-type-container reunions-container">
+        @for (docCour of visibleDocuments(); track docCour.id) {
+          <article class="document document-reunion">
+            <div aria-label="Date du document" class="document-date">
+              <strong>{{ docCour.upload_date.getDate() }}</strong>
+              <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+              <span class="document-year">{{ docCour.upload_date.getFullYear() }}</span>
+            </div>
+            <h3 class="titre-doc">{{ docCour.titre }}</h3>
+            <app-button
+              variant="outline"
+              [href]="'/documents/' + docCour.nom_fichier"
+              text="Voir les détails"
+            ></app-button>
+          </article>
+        }
+      </div>
+    </section>
+  }
 
-  <section class="autres-section">
-    <h2>Autres</h2>
-    <div class="doc-type-container autres-container">
-      @for (docCour of docsDiversModel(); track docCour.id) {
-        <article class="document document-divers">
-          <div aria-label="Date du document" class="document-date">
-            <strong>{{ docCour.upload_date.getDate() }}</strong>
-            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
-          </div>
-          <h3 class="titre-doc">{{ docCour.titre }}</h3>
+  @if (selectedCategoryModel() === 'Autre') {
+    <section class="autres-section">
+      <h2>Autres</h2>
+      <div class="doc-type-container autres-container">
+        @for (docCour of visibleDocuments(); track docCour.id) {
+          <article class="document document-divers">
+            <div aria-label="Date du document" class="document-date">
+              <strong>{{ docCour.upload_date.getDate() }}</strong>
+              <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+              <span class="document-year">{{ docCour.upload_date.getFullYear() }}</span>
+            </div>
+            <h3 class="titre-doc">{{ docCour.titre }}</h3>
+            <app-button
+              variant="outline"
+              [href]="'/documents/' + docCour.nom_fichier"
+              text="Voir les détails"
+            ></app-button>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (activeCategoryDocuments().length > 0) {
+    <nav class="pagination" aria-label="Navigation des pages de documents">
+      <app-button
+        class="pagination-previous"
+        variant="secondary"
+        size="small"
+        text="Précédent"
+        ariaLabel="Page précédente"
+        [disabled]="activePage() === 1"
+        (click)="goToPage(activePage() - 1)"
+      ></app-button>
+      <div class="pagination-pages">
+        @for (page of visiblePages(); track page) {
           <app-button
-            variant="outline"
-            [href]="'/documents/' + docCour.nom_fichier"
-            text="Voir les détails"
+            class="pagination-page"
+            [variant]="page === activePage() ? 'primary' : 'secondary'"
+            size="small"
+            [text]="page.toString()"
+            [ariaLabel]="'Page ' + page"
+            [ariaCurrent]="page === activePage() ? 'page' : null"
+            (click)="goToPage(page)"
           ></app-button>
-        </article>
-      }
-    </div>
-  </section>
+        }
+      </div>
+      <app-button
+        class="pagination-next"
+        variant="secondary"
+        size="small"
+        text="Suivant"
+        ariaLabel="Page suivante"
+        [disabled]="activePage() === pageCount()"
+        (click)="goToPage(activePage() + 1)"
+      ></app-button>
+    </nav>
+  }
 </main>
