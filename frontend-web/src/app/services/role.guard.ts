@@ -21,6 +21,12 @@ function rolesGuard(allowedRoles: readonly UserDetails.RoleEnum[]): CanActivateF
   };
 }
 
+export const adherentAndUpGuard = rolesGuard([
+  UserDetails.RoleEnum.Administrateur,
+  UserDetails.RoleEnum.Entraineur,
+  UserDetails.RoleEnum.Capitaine,
+  UserDetails.RoleEnum.Adhrent,
+]);
 export const administratorGuard = rolesGuard([UserDetails.RoleEnum.Administrateur]);
 export const publicationManagementGuard = rolesGuard([
   UserDetails.RoleEnum.Administrateur,
