@@ -62,7 +62,7 @@ export class ActualiteService {
             summary: values.summary,
             body: values.corps,
             association: association._id,
-            date: values.date,
+            date: toPublicationDate(values.date),
           })
           .pipe(map(() => undefined));
       }),
@@ -75,7 +75,7 @@ export class ActualiteService {
         title: values.titre,
         summary: values.summary,
         body: values.corps,
-        date: values.date,
+        date: toPublicationDate(values.date),
       })
       .pipe(map(() => undefined));
   }
@@ -93,6 +93,10 @@ export class ActualiteService {
   getById(id: string): Observable<Actualite> {
     return this.publicationsApi.getPublication(id).pipe(map(toActualite));
   }
+}
+
+function toPublicationDate(date: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00.000Z` : date;
 }
 
 function toActualite(publication: PublicationDetails): Actualite {

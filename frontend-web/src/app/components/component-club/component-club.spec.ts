@@ -18,4 +18,14 @@ describe('ComponentClub', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should show an integrated archive section linking to club documents', () => {
+    const section = fixture.nativeElement.querySelector('#documents-archives');
+
+    expect(section).toBeTruthy();
+    expect(section.querySelector('h2')?.textContent).toContain('Documents du club');
+    expect(section.querySelector('a[href="/archive-documents"]')?.textContent).toContain(
+      'Consulter les archives',
+    );
+  });
 });

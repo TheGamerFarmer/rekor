@@ -103,6 +103,16 @@ describe('ComponentActualiteAdmin', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/actualites']);
   });
 
+  it('uses the selected date when updating an actualité', () => {
+    route.snapshot.paramMap = convertToParamMap({ id: 'news-1' });
+    getById.mockReturnValue(of({ ...values, id: 'news-1', date: '2026-12-09T10:00:00.000Z' }));
+    const editFixture = TestBed.createComponent(ComponentActualiteAdmin);
+    editFixture.detectChanges();
+    editFixture.componentInstance['newsForm'].patchValue({ date: '2026-12-10' });
+    editFixture.nativeElement.querySelector('button[type="submit"]').click();
+    expect(update).toHaveBeenCalledWith('news-1', { ...values, date: '2026-12-10' });
+  });
+
   it('prevents editing until the existing actualité has loaded and reports errors', () => {
     route.snapshot.paramMap = convertToParamMap({ id: 'news-1' });
     const response = new Subject<never>();

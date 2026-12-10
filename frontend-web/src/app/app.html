@@ -7,6 +7,7 @@
     <a href="/actualites">Actus</a>
     <a href="/evenements">Événements</a>
     <a href="/presentation-club">Le club</a>
+    <a href="/faq">FAQ</a>
     @if (authService.isAuthenticated()) {
       <a href="/compte">Mon compte</a>
       @if (authService.role() === roles.Administrateur) {
@@ -35,7 +36,6 @@
     } @else {
       <a href="/inscription">Inscription</a>
     }
-    <a href="/faq">FAQ</a>
     @if (authService.isAuthenticated()) {
       <app-button
         class="login-link"

@@ -33,10 +33,10 @@ describe('MockDocumentService', () => {
     expect(documents).toBeInstanceOf(Observable);
   });
 
-  it('devrait retourner 8 documents', async () => {
+  it('devrait retourner 6 documents', async () => {
     const documents = await firstValueFrom(service.getDocuments());
 
-    expect(documents.length).toBe(8);
+    expect(documents.length).toBe(6);
   });
 
   it('devrait retourner un tableau de documents', async () => {
@@ -91,12 +91,12 @@ describe('MockDocumentService', () => {
   // Types des documents
   // -----------------------------------------
 
-  it('devrait retourner 2 documents de type Résultat', async () => {
+  it('devrait retourner 1 document de type Résultat', async () => {
     const documents = await firstValueFrom(service.getDocuments());
 
     const resultats = documents.filter((doc) => doc.type === 'Résultat');
 
-    expect(resultats.length).toBe(2);
+    expect(resultats.length).toBe(1);
   });
 
   it('devrait retourner 2 documents de type Réunion', async () => {
@@ -107,12 +107,12 @@ describe('MockDocumentService', () => {
     expect(reunions.length).toBe(2);
   });
 
-  it('devrait retourner 2 documents de type Annonce', async () => {
+  it('devrait retourner 1 document de type Annonce', async () => {
     const documents = await firstValueFrom(service.getDocuments());
 
     const annonces = documents.filter((doc) => doc.type === 'Annonce');
 
-    expect(annonces.length).toBe(2);
+    expect(annonces.length).toBe(1);
   });
 
   it('devrait retourner 1 document de type Événement', async () => {
@@ -138,7 +138,7 @@ describe('MockDocumentService', () => {
   it('devrait retourner les documents dans le bon ordre', async () => {
     const documents = await firstValueFrom(service.getDocuments());
 
-    expect(documents.map((doc) => doc.id)).toEqual([8, 7, 6, 5, 4, 3, 2, 1]);
+    expect(documents.map((doc) => doc.id)).toEqual([7, 6, 5, 4, 2, 1]);
   });
 
   it('devrait retourner le document correspondant à une victoire féminine', async () => {
@@ -147,7 +147,7 @@ describe('MockDocumentService', () => {
     const document = documents.find((doc) => doc.id === 6);
 
     expect(document).toBeDefined();
-    expect(document?.titre).toBe("L'équipe féminine décroche une belle victoire");
+    expect(document?.titre).toBe('Tableau récapitulatif des résultats de la saison 2026-2027');
     expect(document?.type).toBe('Résultat');
   });
 

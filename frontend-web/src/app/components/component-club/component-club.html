@@ -49,13 +49,23 @@
     </div>
     <img src="/images/volley6.jpg" alt="Photo de volley" />
   </section>
-  <!--  @if (authService.isAuthenticated()) {-->
-  <app-button
-    variant="primary"
-    href="/archive-documents"
-    text="Historique des documents du club"
-  ></app-button>
-  <!--  }-->
+  <section id="documents-archives" aria-labelledby="documents-archives-heading">
+    <div class="archive-icon" aria-hidden="true">
+      <mat-icon>inventory_2</mat-icon>
+    </div>
+    <div class="archive-copy">
+      <h2 id="documents-archives-heading">Documents du club</h2>
+      <p>
+        Retrouvez les comptes rendus, les récapitulatifs des résultats et autres documents publiés
+        par le club.
+      </p>
+    </div>
+    <app-button
+      variant="primary"
+      href="/archive-documents"
+      text="Consulter les archives"
+    ></app-button>
+  </section>
   <section id="historique">
     <h2>Historique</h2>
     <div class="timeline-wrapper">
