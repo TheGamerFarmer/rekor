@@ -10,6 +10,7 @@ import {
   getDateEvenement,
   getDateTimeEvenement,
   getHeureEvenement,
+  getNomGymnase,
 } from '../component-evenement/evenements.data';
 
 @Component({
@@ -82,6 +83,20 @@ export class ComponentEvenementsAdmin {
   /** Returns the hour stored in the event date-time value. */
   protected getHeureEvenement(date: string): string {
     return getHeureEvenement(date);
+  }
+
+  /** Returns only the venue name from the full stored address. */
+  protected getNomGymnase(adresse: string): string {
+    return getNomGymnase(adresse);
+  }
+
+  /** Formats a duration in minutes like the public event list. */
+  protected formatDuration(duration: number): string {
+    if (duration < 60) return `${duration} min`;
+
+    const hours = Math.floor(duration / 60);
+    const minutes = duration % 60;
+    return minutes === 0 ? `${hours} h` : `${hours} h ${minutes.toString().padStart(2, '0')} min`;
   }
 
   /** Changes the active status filter in the administration list. */

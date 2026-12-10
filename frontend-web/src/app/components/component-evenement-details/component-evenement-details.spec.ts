@@ -58,7 +58,7 @@ describe('ComponentEvenementDetails', () => {
     const time = fixture.nativeElement.querySelector('img[src="/icons/horloge.png"]').parentElement;
     const duration = time.nextElementSibling;
     expect(duration.textContent).toContain('Durée : 1 h 30 min');
-    expect(duration.querySelector('img[src="/icons/sablier.svg"]')).not.toBeNull();
+    expect(duration.querySelector('img[src="/icons/sablier.png"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Gymnase de Grenoble');
     expect(fixture.nativeElement.querySelector('.back-button a')?.getAttribute('href')).toBe(
       '/evenements',

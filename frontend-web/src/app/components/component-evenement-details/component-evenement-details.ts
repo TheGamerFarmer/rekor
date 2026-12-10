@@ -5,7 +5,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of, startWith, switchMap } from 'rxjs';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
-import { getDateTimeEvenement, getHeureEvenement } from '../component-evenement/evenements.data';
+import {
+  formatDuration,
+  getDateTimeEvenement,
+  getHeureEvenement,
+} from '../component-evenement/evenements.data';
 import { EvenementService, getEventApiErrorMessage } from '../../services/evenement.service';
 import type { ParticipantListItem } from '../../api/model/participantListItem';
 
@@ -21,6 +25,7 @@ export class ComponentEvenementDetails {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly getDateTimeEvenement = getDateTimeEvenement;
+  protected readonly formatDuration = formatDuration;
   protected readonly participantsLoading = signal(true);
   protected readonly participantsError = signal<string | null>(null);
 
@@ -82,13 +87,5 @@ export class ComponentEvenementDetails {
   /** Returns the hour stored in the event date-time value. */
   protected getHeureEvenement(date: string): string {
     return getHeureEvenement(date);
-  }
-
-  protected formatDuration(duration: number): string {
-    if (duration < 60) return `${duration} min`;
-
-    const hours = Math.floor(duration / 60);
-    const minutes = duration % 60;
-    return minutes === 0 ? `${hours} h` : `${hours} h ${minutes.toString().padStart(2, '0')} min`;
   }
 }

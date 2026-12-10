@@ -50,7 +50,10 @@
                 <img src="/icons/calendrier.png" alt="" />
                 {{ getHeureEvenement(evenement.date) }}
               </span>
-              <span>Durée : {{ evenement.duration }} min</span>
+              <span
+                ><img src="/icons/sablier.png" alt="" />
+                {{ formatDuration(evenement.duration) }}</span
+              >
               <span><img src="/icons/map.png" alt="" />{{ getNomGymnase(evenement.place) }}</span>
             </div>
           </div>

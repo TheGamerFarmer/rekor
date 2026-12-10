@@ -16,7 +16,7 @@
             <a href="/admin/adherents">Adhérents</a>
             <a href="/admin/tresorerie">Trésorerie</a>
             <a href="/admin/evenements">Événements</a>
-            <a href="/actualites">Actualités</a>
+            <a href="/admin/actualites">Actualités</a>
           </div>
         </details>
       } @else if (
@@ -26,6 +26,9 @@
           <summary>Administration <span class="admin-chevron" aria-hidden="true">›</span></summary>
           <div class="admin-submenu">
             <a href="/admin/evenements">Événements</a>
+            @if (authService.role() === roles.Entraineur) {
+              <a href="/admin/actualites">Actualités</a>
+            }
           </div>
         </details>
       }

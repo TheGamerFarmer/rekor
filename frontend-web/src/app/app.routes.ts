@@ -6,6 +6,7 @@ import { ComponentConnexion } from './components/component-connexion/component-c
 import { ComponentActualite } from './components/component-actualite/component-actualite';
 import { ComponentActualiteDetail } from './components/component-actualite-detail/component-actualite-detail';
 import { ComponentActualiteAdmin } from './components/component-actualite-admin/component-actualite-admin';
+import { ComponentActualitesAdmin } from './components/component-actualites-admin/component-actualites-admin';
 import { ComponentInscription } from './components/component-inscription/component-inscription';
 import { ComponentClub } from './components/component-club/component-club';
 import { ComponentEvenement } from './components/component-evenement/component-evenement';
@@ -32,7 +33,17 @@ export const routes: Routes = [
   { path: 'actualites', component: ComponentActualite },
   { path: 'actualites/:id', component: ComponentActualiteDetail },
   {
+    path: 'admin/actualites',
+    component: ComponentActualitesAdmin,
+    canActivate: [publicationManagementGuard],
+  },
+  {
     path: 'admin/actualites/nouveau',
+    component: ComponentActualiteAdmin,
+    canActivate: [publicationManagementGuard],
+  },
+  {
+    path: 'admin/actualites/:id/modifier',
     component: ComponentActualiteAdmin,
     canActivate: [publicationManagementGuard],
   },

@@ -57,10 +57,13 @@ describe('role guards', () => {
     expect(authService.loadRole).not.toHaveBeenCalled();
   });
 
-  it('protects the news creation route with the publication management guard', () => {
-    const route = routes.find(({ path }) => path === 'admin/actualites/nouveau');
-    expect(route?.canActivate).toContain(publicationManagementGuard);
-  });
+  it.each(['admin/actualites', 'admin/actualites/nouveau', 'admin/actualites/:id/modifier'])(
+    'protects %s with the publication management guard',
+    (path) => {
+      const route = routes.find((candidate) => candidate.path === path);
+      expect(route?.canActivate).toContain(publicationManagementGuard);
+    },
+  );
 
   it.each([
     UserDetails.RoleEnum.Entraineur,
