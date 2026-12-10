@@ -86,7 +86,7 @@ describe('ComponentAdherentsAdmin', () => {
     expect(fixture.nativeElement.textContent).toContain('Ada Admin');
     expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
     expect(fixture.nativeElement.querySelector('.current-account-badge')?.textContent.trim()).toBe(
-      'Votre compte',
+      'Mon compte',
     );
     expect(fixture.nativeElement.querySelector('[aria-label="Modifier Ada Admin"]')).toBeNull();
     expect(

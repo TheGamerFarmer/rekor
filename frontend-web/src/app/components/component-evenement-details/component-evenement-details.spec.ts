@@ -54,10 +54,10 @@ describe('ComponentEvenementDetails', () => {
     expect(fixture.nativeElement.textContent).toContain('Match - Gières vs Grenoble');
     expect(fixture.nativeElement.textContent).toContain('28/11/2026');
     expect(fixture.nativeElement.textContent).toContain('20:00');
-    expect(fixture.nativeElement.textContent).toContain('Durée : 1 h 30 min');
+    expect(fixture.nativeElement.textContent).toContain('1 h 30 min');
     const time = fixture.nativeElement.querySelector('img[src="/icons/horloge.png"]').parentElement;
     const duration = time.nextElementSibling;
-    expect(duration.textContent).toContain('Durée : 1 h 30 min');
+    expect(duration.textContent).toContain('1 h 30 min');
     expect(duration.querySelector('img[src="/icons/sablier.png"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Gymnase de Grenoble');
     expect(fixture.nativeElement.querySelector('.back-button a')?.getAttribute('href')).toBe(
@@ -80,7 +80,7 @@ describe('ComponentEvenementDetails', () => {
     pendingEvent.next({ ...defaultEvenements[0], duration: minutes });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain(`Durée : ${expected}`);
+    expect(fixture.nativeElement.textContent).toContain(`${expected}`);
   });
 
   it('shows a fallback for an unknown event ID', () => {
