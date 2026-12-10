@@ -7,6 +7,13 @@ RUN npm ci --omit=dev
 
 COPY . .
 
+ARG UPLOAD_DIR=/documents
+ENV UPLOAD_DIR=${UPLOAD_DIR}
+
+# Crée le répertoire pour stocker les fichiers et donne les droit à node
+RUN mkdir -p ${UPLOAD_DIR} \
+    && chown -R node:node ${UPLOAD_DIR}
+
 # Ne pas tourner en root dans le conteneur (l'utilisateur "node" existe déjà dans l'image)
 USER node
 

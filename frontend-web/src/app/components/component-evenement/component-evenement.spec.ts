@@ -122,7 +122,8 @@ describe('ComponentEvenement', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Jour courant');
-    expect(fixture.nativeElement.textContent).toContain('01:30 UTC');
+    expect(fixture.nativeElement.textContent).toContain('01:30');
+    expect(fixture.nativeElement.textContent).not.toContain('UTC');
     expect(fixture.nativeElement.textContent).not.toContain('Jour précédent');
 
     fixture.nativeElement.querySelectorAll('.event-filters button')[1].click();
@@ -138,6 +139,8 @@ describe('ComponentEvenement', () => {
     const link = fixture.nativeElement.querySelector('a[href="/evenements/1"]');
 
     expect(link).not.toBeNull();
+    expect(link.classList.contains('button-outline')).toBe(true);
+    expect(link.querySelector('img[src="/icons/arrow.png"]')).not.toBeNull();
   });
 
   it('shows pagination and clamps navigation to the available pages', () => {

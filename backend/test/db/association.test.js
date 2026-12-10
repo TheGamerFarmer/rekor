@@ -64,8 +64,11 @@ describe('collections association.js', () => {
   describe('document', () => {
     beforeEach(() => Document.deleteMany({}));
 
-    const valid = () => ({
-      fileName: 'contrat.pdf',
+    const valid = (originalName = 'contrat.pdf') => ({
+      filePath: `/documents/${originalName}`,
+      originalName,
+      mimetype: 'application/pdf',
+      size: 1024,
       type: DOCUMENT_TYPE.FACTURE,
       association: new ObjectId(),
     });
@@ -74,7 +77,7 @@ describe('collections association.js', () => {
       await assert.doesNotReject(Document.create(valid()));
     });
 
-    for (const field of ['fileName', 'type', 'association']) {
+    for (const field of ['filePath', 'originalName', 'mimetype', 'size', 'type', 'association']) {
       it(`refuse sans ${field}`, async () => {
         const doc = valid();
         delete doc[field];
@@ -91,13 +94,11 @@ describe('collections association.js', () => {
 
     it('accepte chaque type de document défini par l’enum', async () => {
       for (const [index, type] of Object.values(DOCUMENT_TYPE).entries()) {
-        await assert.doesNotReject(
-          Document.create({ ...valid(), fileName: `document-${index}.pdf`, type }),
-        );
+        await assert.doesNotReject(Document.create({ ...valid(`document-${index}.pdf`), type }));
       }
     });
 
-    it('fileName doit être unique', async () => {
+    it('filePath doit être unique', async () => {
       await Document.create(valid());
       await assert.rejects(Document.create(valid()), /duplicate key/);
     });
@@ -148,6 +149,7 @@ describe('collections association.js', () => {
       title: 'Tournoi',
       summary: 'Présentation du prochain tournoi',
       body: 'Infos...',
+      date: '2026-12-09T15:12:22Z',
       association: new ObjectId(),
     });
 

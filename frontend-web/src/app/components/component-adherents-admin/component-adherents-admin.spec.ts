@@ -85,6 +85,9 @@ describe('ComponentAdherentsAdmin', () => {
     expect(fixture.nativeElement.textContent).toContain('Visiteur');
     expect(fixture.nativeElement.textContent).toContain('Ada Admin');
     expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
+    expect(fixture.nativeElement.querySelector('.current-account-badge')?.textContent.trim()).toBe(
+      'Votre compte',
+    );
     expect(fixture.nativeElement.querySelector('[aria-label="Modifier Ada Admin"]')).toBeNull();
     expect(
       fixture.nativeElement.querySelector('[aria-label="Modifier Camille Dupont"]'),
@@ -100,9 +103,11 @@ describe('ComponentAdherentsAdmin', () => {
     expect(Array.from(filters).every((button) => button.disabled)).toBe(true);
     const actions = fixture.nativeElement.querySelector('.future-actions') as HTMLElement;
     const buttons = actions.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
-    expect(buttons).toHaveLength(2);
-    expect(Array.from(buttons).every((button) => button.disabled)).toBe(true);
-    expect((actions.querySelector('.future-payment') as HTMLFieldSetElement).disabled).toBe(true);
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].disabled).toBe(true);
+    const payment = fixture.nativeElement.querySelector('.future-payment') as HTMLFieldSetElement;
+    expect(payment.disabled).toBe(true);
+    expect(payment.parentElement).not.toBe(actions);
     for (const button of buttons) button.click();
     http.expectNone('/api/users/member');
     http.expectNone('/api/users/member/validate');

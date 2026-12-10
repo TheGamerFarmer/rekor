@@ -17,8 +17,13 @@
           }}</span
         >
         <span
-          ><img src="/icons/horloge.png" alt="" />{{ getHeureEvenement(currentEvenement.date) }} UTC
-          · Durée : {{ currentEvenement.duration }} min</span
+          ><img src="/icons/horloge.png" alt="" />{{
+            getHeureEvenement(currentEvenement.date)
+          }}</span
+        >
+        <span
+          ><img src="/icons/sablier.svg" alt="" />Durée :
+          {{ formatDuration(currentEvenement.duration) }}</span
         >
         <span><img src="/icons/map.png" alt="" />{{ currentEvenement.place }}</span>
         <span><img src="/icons/user.png" alt="" />{{ currentEvenement.group }}</span>

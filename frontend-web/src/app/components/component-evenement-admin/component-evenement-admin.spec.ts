@@ -91,7 +91,9 @@ describe('ComponentEvenementAdmin', () => {
     expect(fixture.componentInstance['eventForm'].getRawValue().time).toBe('22:30');
     expect(fixture.componentInstance['eventForm'].getRawValue().duration).toBe(event.duration);
     expect(fixture.nativeElement.querySelector('#time').readOnly).toBe(false);
-    expect(fixture.nativeElement.querySelector('label[for="time"]').textContent).toContain('UTC');
+    expect(fixture.nativeElement.querySelector('label[for="time"]').textContent).not.toContain(
+      'UTC',
+    );
   });
 
   it('updates an existing event with date and time combined', async () => {

@@ -62,6 +62,7 @@ export class ActualiteService {
             summary: values.summary,
             body: values.corps,
             association: association._id,
+            date: values.date,
           })
           .pipe(map(() => undefined));
       }),

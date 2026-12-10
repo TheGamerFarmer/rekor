@@ -12,6 +12,8 @@ describe('ComponentActualiteAdmin', () => {
     titre: 'Nouveau titre',
     summary: 'Un résumé',
     corps: 'Le contenu de cette actualité.',
+    date: '2026-12-09',
+    image: '/images/volley2.jpg',
   };
 
   beforeEach(async () => {
@@ -29,7 +31,7 @@ describe('ComponentActualiteAdmin', () => {
   });
 
   it('requires every field and rejects whitespace-only content', () => {
-    expect(fixture.nativeElement.querySelectorAll('.required-marker').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.required-marker').length).toBe(4);
     fixture.nativeElement.querySelector('button[type="submit"]').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('small').length).toBe(3);

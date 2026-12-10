@@ -44,11 +44,11 @@
           <div class="event-content">
             <span class="event-type">{{ evenement.type }}</span>
             <h2>{{ evenement.name }}</h2>
-            <p>{{ evenement.description }}</p>
+            <p class="event-description">{{ evenement.description }}</p>
             <div class="event-meta">
               <span>
                 <img src="/icons/calendrier.png" alt="" />
-                {{ getHeureEvenement(evenement.date) }} UTC
+                {{ getHeureEvenement(evenement.date) }}
               </span>
               <span>Durée : {{ evenement.duration }} min</span>
               <span><img src="/icons/map.png" alt="" />{{ getNomGymnase(evenement.place) }}</span>
@@ -58,6 +58,7 @@
             variant="outline"
             [href]="'/evenements/' + evenement.id"
             text="Voir les détails"
+            [iconSrc]="'/icons/arrow.png'"
           ></app-button>
         </article>
       } @empty {

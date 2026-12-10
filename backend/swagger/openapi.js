@@ -104,6 +104,18 @@ const UserDetails = UserListItem.extend({
   rightOfPublicity: z.boolean(),
 }).openapi('UserDetails');
 
+const MedicalCertificate = z
+  .object({
+    id: Id,
+    filename: z.string().openapi({
+      description: 'Nom original du fichier téléchargé',
+      example: 'certificat.pdf',
+    }),
+    upload_date: z.iso.datetime(),
+    certificate_date: z.string().openapi({ example: '2025-03-15' }),
+  })
+  .openapi('MedicalCertificate');
+
 const Association = z
   .object({
     _id: Id,
@@ -132,6 +144,7 @@ const PublicationInput = z
     title: z.string().min(1).openapi({ example: 'Tournoi inter-clubs' }),
     summary: z.string().min(1).openapi({ example: 'Résumé du tournoi à venir' }),
     body: z.string().min(1).openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
+    date: z.iso.datetime().openapi({ example: '2025-03-15T10:30:00.000Z' }),
     association: Id.openapi({ example: '6ac8c78e50318b28d457048f' }),
   })
   .openapi('PublicationInput');
@@ -145,6 +158,7 @@ const PublicationPatchInput = z
       .min(1)
       .optional()
       .openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
+    date: z.iso.datetime().optional().openapi({ example: '2025-03-15T10:30:00.000Z' }),
     association: Id.optional().openapi({ example: '6ac8c78e50318b28d457048f' }),
   })
   .openapi('PublicationPatchInput');
@@ -434,6 +448,114 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'get',
+  path: '/users/me/certificate',
+  operationId: 'listMyMedicalCertificates',
+  tags: ['Users'],
+  summary: 'Liste les certificats médicaux du compte authentifié',
+  security: [{ BearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Les certificats médicaux du compte',
+      content: json(z.array(MedicalCertificate)),
+    },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    429: failure('Trop de requêtes'),
+    503: failure('Base de données indisponible'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/users/me/certificate',
+  operationId: 'uploadMyMedicalCertificate',
+  tags: ['Users'],
+  summary: 'Ajoute un certificat médical au compte authentifié',
+  security: [{ BearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            file: z.string().openapi({ format: 'binary' }),
+            certificateDate: z.string().openapi({ example: '2025-03-15' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: { description: 'Certificat médical ajouté, sans contenu de réponse' },
+    400: {
+      description: 'Fichier manquant ou type de fichier non accepté',
+      content: json(z.string().openapi({ example: 'Fichier manquant' })),
+    },
+    401: failure('Authentification requise ou token invalide'),
+    429: failure('Trop de requêtes'),
+    503: failure('Base de données indisponible'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/users/me/certificate/download',
+  operationId: 'downloadMyMedicalCertificate',
+  tags: ['Users'],
+  summary: 'Télécharge un certificat médical du compte authentifié',
+  security: [{ BearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
+  responses: {
+    200: {
+      description: 'Le fichier du certificat médical',
+      content: {
+        'application/pdf': { schema: z.string().openapi({ format: 'binary' }) },
+        'image/jpeg': { schema: z.string().openapi({ format: 'binary' }) },
+        'image/png': { schema: z.string().openapi({ format: 'binary' }) },
+      },
+    },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    404: failure('Certificat médical non trouvé'),
+    429: failure('Trop de requêtes'),
+    503: failure('Base de données indisponible'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/users/me/certificate',
+  operationId: 'deleteMyMedicalCertificate',
+  tags: ['Users'],
+  summary: 'Supprime un certificat médical du compte authentifié',
+  security: [{ BearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
+  responses: {
+    204: { description: 'Certificat médical supprimé, sans contenu de réponse' },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    404: failure('Certificat médical non trouvé'),
+    429: failure('Trop de requêtes'),
+    503: failure('Base de données indisponible'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
   path: '/users/{id}',
   operationId: 'getUser',
   tags: ['Users'],
@@ -494,6 +616,39 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'post',
+  path: '/users/{id}/certificate/download',
+  operationId: 'downloadUserMedicalCertificate',
+  tags: ['Users'],
+  summary: 'Télécharge le certificat médical d’un utilisateur',
+  security: [{ BearerAuth: [] }],
+  request: {
+    params: z.object({ id: Id }),
+    body: {
+      required: true,
+      content: json(z.object({ certificate_id: Id })),
+    },
+  },
+  responses: {
+    200: {
+      description: 'Le fichier du certificat médical',
+      content: {
+        'application/pdf': { schema: z.string().openapi({ format: 'binary' }) },
+        'image/jpeg': { schema: z.string().openapi({ format: 'binary' }) },
+        'image/png': { schema: z.string().openapi({ format: 'binary' }) },
+      },
+    },
+    400: failure('Identifiant invalide'),
+    401: failure('Authentification requise ou token invalide'),
+    403: failure('Accès réservé aux administrateurs'),
+    404: failure('Certificat médical non trouvé'),
+    429: failure('Trop de requêtes'),
+    503: failure('Base de données indisponible'),
+    500: failure('Erreur interne du serveur'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
   path: '/auth/register',
   operationId: 'register',
   tags: ['Authentication'],
@@ -506,21 +661,6 @@ registry.registerPath({
     404: failure('Association introuvable'),
     429: failure('Trop de requêtes'),
     503: failure('Base de données indisponible'),
-    500: failure('Erreur interne du serveur'),
-  },
-});
-
-registry.registerPath({
-  method: 'post',
-  path: '/auth/re-register',
-  operationId: 'reregister',
-  tags: ['Authentication'],
-  summary: 'Réinscrit le compte authentifié dans une association',
-  security: [{ BearerAuth: [] }],
-  responses: {
-    501: failure('La réinscription n’est pas encore disponible'),
-    401: failure('Authentification requise ou token invalide'),
-    429: failure('Trop de requêtes'),
     500: failure('Erreur interne du serveur'),
   },
 });

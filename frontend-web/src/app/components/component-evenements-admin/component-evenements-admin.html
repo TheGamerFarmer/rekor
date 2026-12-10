@@ -51,13 +51,23 @@
               <strong>{{
                 getDateTimeEvenement(evenement.date) | date: 'dd/MM/yyyy' : 'UTC'
               }}</strong>
-              <span>{{ getHeureEvenement(evenement.date) }} UTC</span>
-              <span>Durée : {{ evenement.duration }} min</span>
+              <span class="event-date-item">
+                <img src="/icons/horloge.png" alt="" aria-hidden="true" />
+                {{ getHeureEvenement(evenement.date) }}
+              </span>
+              <span class="event-date-item">
+                <img src="/icons/sablier.svg" alt="" aria-hidden="true" />
+                {{ evenement.duration }} min
+              </span>
+              <span class="event-location">
+                <img src="/icons/map.png" alt="" aria-hidden="true" />
+                {{ evenement.place }}
+              </span>
             </div>
             <div class="event-information">
               <h2>{{ evenement.name }}</h2>
               <p>{{ evenement.type }} · {{ evenement.group }}</p>
-              <span>{{ evenement.place }}</span>
+              <p class="event-description">{{ evenement.description }}</p>
             </div>
             <div class="event-participants" aria-label="Participants à l'événement">
               <h3>Participations</h3>

@@ -1,0 +1,69 @@
+<app-component-banner
+  image="/images/collecte.png"
+  title="Les documents du club"
+  subtitle="Les documents archivés du club"
+/>
+
+<main class="page-content">
+  <h1>Documents du club</h1>
+
+  <section class="resultats-section">
+    <h2>Résultats</h2>
+    <div class="doc-type-container resultats-container">
+      @for (docCour of docsResultatModel(); track docCour.id) {
+        <article class="document document-resultat">
+          <div aria-label="Date du document" class="document-date">
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
+            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+          </div>
+          <h3 class="titre-doc">{{ docCour.titre }}</h3>
+          <app-button
+            variant="outline"
+            [href]="'/documents/' + docCour.nom_fichier"
+            text="Voir les détails"
+          ></app-button>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="reunions-section">
+    <h2>Réunions</h2>
+    <div class="doc-type-container reunions-container">
+      @for (docCour of docsReunionModel(); track docCour.id) {
+        <article class="document document-reunion">
+          <div aria-label="Date du document" class="document-date">
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
+            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+          </div>
+          <h3 class="titre-doc">{{ docCour.titre }}</h3>
+          <app-button
+            variant="outline"
+            [href]="'/documents/' + docCour.nom_fichier"
+            text="Voir les détails"
+          ></app-button>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="autres-section">
+    <h2>Autres</h2>
+    <div class="doc-type-container autres-container">
+      @for (docCour of docsDiversModel(); track docCour.id) {
+        <article class="document document-divers">
+          <div aria-label="Date du document" class="document-date">
+            <strong>{{ docCour.upload_date.getDate() }}</strong>
+            <span>{{ monthPerDocumentsModel()[docCour.id] }}</span>
+          </div>
+          <h3 class="titre-doc">{{ docCour.titre }}</h3>
+          <app-button
+            variant="outline"
+            [href]="'/documents/' + docCour.nom_fichier"
+            text="Voir les détails"
+          ></app-button>
+        </article>
+      }
+    </div>
+  </section>
+</main>

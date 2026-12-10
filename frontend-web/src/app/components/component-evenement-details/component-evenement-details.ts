@@ -83,4 +83,12 @@ export class ComponentEvenementDetails {
   protected getHeureEvenement(date: string): string {
     return getHeureEvenement(date);
   }
+
+  protected formatDuration(duration: number): string {
+    if (duration < 60) return `${duration} min`;
+
+    const hours = Math.floor(duration / 60);
+    const minutes = duration % 60;
+    return minutes === 0 ? `${hours} h` : `${hours} h ${minutes.toString().padStart(2, '0')} min`;
+  }
 }

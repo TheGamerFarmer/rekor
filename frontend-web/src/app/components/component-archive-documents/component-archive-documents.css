@@ -1,0 +1,59 @@
+.page-content {
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 42px 28px 30px;
+}
+
+.doc-type-container {
+  display: grid;
+  gap: 16px;
+}
+
+.document-date {
+  display: grid;
+  place-items: center;
+  padding: 10px 6px;
+  border-radius: 8px;
+  background: var(--color-secondary);
+  color: var(--color-dark);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.titre-doc {
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 24px;
+  text-transform: uppercase;
+}
+
+article.document {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--color-dark) 12%, transparent);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-dark) 8%, transparent);
+}
+
+.document-date strong {
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 34px;
+  line-height: 0.9;
+}
+
+.document-date span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .page-content {
+    padding: 34px 20px 24px;
+  }
+}

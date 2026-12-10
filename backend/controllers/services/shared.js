@@ -139,8 +139,17 @@ const toPublicPublication = (publication) => ({
   title: publication.title,
   summary: publication.summary,
   body: publication.body,
-  date: publication.created_at.toString(),
+  date: publication.date.toString(),
 });
+
+const toPublicCertificate = (certificate) => {
+  return {
+    id: certificate._id.toString(),
+    filename: certificate.document.originalName,
+    upload_date: certificate.document.created_at,
+    certificate_date: certificate.date,
+  };
+};
 
 module.exports = {
   wrapAsync,
@@ -151,6 +160,7 @@ module.exports = {
   toPublicParticipant,
   toPublicGroup,
   toPublicGroupMember,
-  toPublicMessage: toPublicMessage,
+  toPublicMessage,
   toPublicPublication,
+  toPublicCertificate,
 };

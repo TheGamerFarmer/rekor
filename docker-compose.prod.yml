@@ -10,6 +10,9 @@ services:
       - MONGODB_PASSWORD=${DB_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
       - REDIS_URL=redis://redis:6379
+      - UPLOAD_DIR=${UPLOAD_DIR}
+    volumes:
+      - upload_dir:${UPLOAD_DIR}
     depends_on:
       db:
         condition: service_healthy
@@ -48,3 +51,4 @@ services:
 
 volumes:
   mongo_data:
+  upload_dir:

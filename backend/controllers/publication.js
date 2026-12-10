@@ -73,7 +73,7 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
     authenticate,
     authorize(USER_ROLE.ENTRAINEUR),
     wrapAsync(async (req, res) => {
-      let { title, summary, body, association } = req.body;
+      let { title, summary, body, date, association } = req.body;
 
       if (typeof title !== 'string' || !title)
         return res.status(400).json({ message: 'Titre invalide' });
@@ -81,6 +81,8 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Résumé invalide' });
       if (typeof body !== 'string' || !body)
         return res.status(400).json({ message: 'Corps invalide' });
+      if (typeof date !== 'string' || !date)
+        return res.status(400).json({ message: 'Date invalide' });
       if (!isValidObjectId(association))
         return res.status(400).json({ message: 'Association invalide' });
 
@@ -91,6 +93,7 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         title,
         summary,
         body,
+        date: new Date(date),
         association,
       });
 
@@ -111,7 +114,7 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
       if (!isValidObjectId(req.params.id))
         return res.status(400).json({ message: 'Identifiant invalide' });
 
-      let { title, summary, body, association } = req.body;
+      let { title, summary, body, date, association } = req.body;
 
       if (title !== undefined && (typeof title !== 'string' || !title))
         return res.status(400).json({ message: 'Titre invalide' });
@@ -119,6 +122,9 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         return res.status(400).json({ message: 'Résumé invalide' });
       if (body !== undefined && (typeof body !== 'string' || !body))
         return res.status(400).json({ message: 'Corps invalide' });
+      if (date !== undefined && (typeof date !== 'string' || !date))
+        return res.status(400).json({ message: 'Date invalide' });
+      if (date) date = new Date(date);
       if (association !== undefined) {
         if (!isValidObjectId(association))
           return res.status(400).json({ message: 'Association invalide' });
@@ -131,6 +137,7 @@ function createPublicationsRouter({ limit = 100, windowMs = 60_000 } = {}) {
         title,
         summary,
         body,
+        date,
         association,
       });
 

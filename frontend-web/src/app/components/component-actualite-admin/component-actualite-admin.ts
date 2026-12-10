@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ActualiteService, getActualiteApiErrorMessage } from '../../services/actualite.service';
+import { DEFAULT_ACTUALITE_IMAGE } from '../component-actualite/actualites.data';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
 
@@ -16,10 +17,19 @@ export class ComponentActualiteAdmin {
   private readonly actualiteService = inject(ActualiteService);
   protected readonly saveError = signal<string | null>(null);
   protected readonly isSaving = signal(false);
+  protected readonly photos = [
+    '/images/volley1.jpg',
+    '/images/volley2.jpg',
+    '/images/volley3.jpg',
+    '/images/volley4.jpg',
+    '/images/volley5.jpg',
+  ];
   protected readonly newsForm = new FormBuilder().nonNullable.group({
     titre: ['', [Validators.required, Validators.pattern(/\S/)]],
     summary: ['', [Validators.required, Validators.pattern(/\S/)]],
     corps: ['', [Validators.required, Validators.pattern(/\S/)]],
+    date: [new Date().toISOString().slice(0, 10), Validators.required],
+    image: [DEFAULT_ACTUALITE_IMAGE, Validators.required],
   });
 
   protected save(): void {

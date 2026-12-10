@@ -189,6 +189,8 @@ class ApiClient {
           return Association.fromJson(value);
         case 'ChangePasswordInput':
           return ChangePasswordInput.fromJson(value);
+        case 'DeleteMyMedicalCertificateRequest':
+          return DeleteMyMedicalCertificateRequest.fromJson(value);
         case 'ErrorResponse':
           return ErrorResponse.fromJson(value);
         case 'EventDetails':
@@ -213,6 +215,8 @@ class ApiClient {
           return LoginInput.fromJson(value);
         case 'LoginResponse':
           return LoginResponse.fromJson(value);
+        case 'MedicalCertificate':
+          return MedicalCertificate.fromJson(value);
         case 'MessageDetails':
           return MessageDetails.fromJson(value);
         case 'MessageInput':

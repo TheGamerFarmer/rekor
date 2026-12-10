@@ -68,14 +68,39 @@ describe('ComponentEvenementsAdmin', () => {
     expect(remove).toHaveBeenCalledWith(expect.any(String));
   });
 
-  it('displays the event duration', () => {
+  it('displays event time, duration, and location with icons', () => {
     events.set([
-      { ...createTestEvenements()[0], date: `${dateRelativeToToday(1)}T20:00`, duration: 75 },
+      {
+        ...createTestEvenements()[0],
+        date: `${dateRelativeToToday(1)}T20:00`,
+        duration: 75,
+        place: 'Gymnase de Gières',
+      },
     ]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.event-date').textContent).toContain(
-      'Durée : 75 min',
+    const date = fixture.nativeElement.querySelector('.event-date');
+    expect(date.textContent).toContain('20:00');
+    expect(date.textContent).toContain('75 min');
+    expect(date.textContent).not.toContain('Durée');
+    expect(date.querySelector('.event-date-item img[src="/icons/horloge.png"]')).not.toBeNull();
+    expect(date.querySelector('.event-date-item img[src="/icons/sablier.svg"]')).not.toBeNull();
+    expect(date.querySelector('.event-location img[src="/icons/map.png"]')).not.toBeNull();
+    expect(date.querySelector('.event-location').textContent).toContain('Gymnase de Gières');
+  });
+
+  it('marks long event descriptions for truncation', () => {
+    events.set([
+      {
+        ...createTestEvenements()[0],
+        date: `${dateRelativeToToday(1)}T20:00`,
+        description: 'Une description longue qui doit être tronquée dans la liste des événements.',
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.event-description').textContent).toContain(
+      'description longue',
     );
   });
 
@@ -116,7 +141,8 @@ describe('ComponentEvenementsAdmin', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Jour courant');
-    expect(fixture.nativeElement.textContent).toContain('01:30 UTC');
+    expect(fixture.nativeElement.textContent).toContain('01:30');
+    expect(fixture.nativeElement.textContent).not.toContain('UTC');
     expect(fixture.nativeElement.textContent).not.toContain('Jour précédent');
 
     fixture.nativeElement.querySelectorAll('.event-filters button')[1].click();
