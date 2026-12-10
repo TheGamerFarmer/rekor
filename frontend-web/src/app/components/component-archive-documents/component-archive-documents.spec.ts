@@ -254,9 +254,26 @@ describe('ComponentArchiveDocuments', () => {
 
     expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(10);
 
-    component.goToPage(2);
+    const nextButton = fixture.nativeElement.querySelector(
+      '.pagination-next button',
+    ) as HTMLButtonElement;
+    nextButton.click();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(2);
+
+    const previousButton = fixture.nativeElement.querySelector(
+      '.pagination-previous button',
+    ) as HTMLButtonElement;
+    previousButton.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(10);
+
+    const pageTwoButton = fixture.nativeElement.querySelector(
+      '.pagination-page:nth-child(2) button',
+    ) as HTMLButtonElement;
+    pageTwoButton.click();
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(2);
   });
 
