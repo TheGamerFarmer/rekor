@@ -96,6 +96,10 @@ p {
   text-align: justify;
 }
 
+app-button {
+  margin: auto;
+}
+
 #historique {
   display: flex;
   flex-direction: column;
