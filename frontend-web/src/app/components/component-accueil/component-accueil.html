@@ -65,46 +65,54 @@
           <span class="heading-mark"></span>
         </div>
         <a href="/evenements"
-          >Voir toutes les évènements<img
-            class="icon icon-arrow-blue"
-            src="/icons/arrow.png"
-            alt=""
+          >Voir tous les événements<img class="icon icon-arrow-blue" src="/icons/arrow.png" alt=""
         /></a>
       </div>
-      <div class="evenement-list">
-        <article class="evenement-card">
-          <span class="evenement-badge blue" aria-hidden="true"
-            ><img src="/icons/trophee.png" alt=""
-          /></span>
-          <div>
-            <span class="tag blue-tag">Match</span>
-            <h3>Match amical - Gières vs Lyon</h3>
-            <p>
-              <img class="evenement-icon icon-calendar" src="/icons/calendrier.png" alt="" /> Samedi
-              10 octobre à 18h00
-            </p>
-            <p>
-              <img class="evenement-icon icon-map" src="/icons/map.png" alt="" /> Gymnase de Gières
-            </p>
-          </div>
-        </article>
-        <article class="evenement-card">
-          <span class="evenement-badge yellow" aria-hidden="true"
-            ><img src="/icons/trophee.png" alt=""
-          /></span>
-          <div>
-            <span class="tag yellow-tag">Tournoi</span>
-            <h3>Tournoi jeunes</h3>
-            <p>
-              <img class="evenement-icon icon-calendar" src="/icons/calendrier.png" alt="" />
-              Dimanche 18 octobre à 09h00
-            </p>
-            <p>
-              <img class="evenement-icon icon-map" src="/icons/map.png" alt="" /> Gymnase de Gières
-            </p>
-          </div>
-        </article>
-      </div>
+      @if (loading()) {
+        <p role="status">Chargement des événements…</p>
+      } @else if (loadError(); as message) {
+        <p role="alert">{{ message }}</p>
+      } @else {
+        <div class="evenement-list">
+          @for (evenement of prochainsEvenements(); track evenement.id) {
+            <a class="evenement-card" [routerLink]="['/evenements', evenement.id]">
+              <span
+                class="evenement-badge"
+                [class]="eventStyles[evenement.type].color"
+                aria-hidden="true"
+              >
+                <img [src]="eventStyles[evenement.type].icon" alt="" />
+              </span>
+              <div>
+                <span class="tag" [class]="eventStyles[evenement.type].color + '-tag'">{{
+                  evenement.type
+                }}</span>
+                <h3>{{ evenement.name }}</h3>
+                <p>
+                  <img class="evenement-icon" src="/icons/calendrier.png" alt="" />{{
+                    formatDate(evenement.date)
+                  }}
+                </p>
+                <p>
+                  <img class="evenement-icon" src="/icons/horloge.png" alt="" />{{
+                    getHeureEvenement(evenement.date)
+                  }}
+                </p>
+                <p>
+                  <img class="evenement-icon" src="/icons/sablier.png" alt="" />{{
+                    formatDuration(evenement.duration)
+                  }}
+                </p>
+                <p>
+                  <img class="evenement-icon" src="/icons/map.png" alt="" />{{ evenement.place }}
+                </p>
+              </div>
+            </a>
+          } @empty {
+            <p>Aucun événement n'est prévu pour le moment.</p>
+          }
+        </div>
+      }
     </section>
   </div>
 </main>

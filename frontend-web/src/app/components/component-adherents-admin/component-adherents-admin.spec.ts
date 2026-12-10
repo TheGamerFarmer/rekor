@@ -86,7 +86,7 @@ describe('ComponentAdherentsAdmin', () => {
     expect(fixture.nativeElement.textContent).toContain('Ada Admin');
     expect(fixture.nativeElement.textContent).not.toContain('Alex Martin');
     expect(fixture.nativeElement.querySelector('.current-account-badge')?.textContent.trim()).toBe(
-      'Votre compte',
+      'Mon compte',
     );
     expect(fixture.nativeElement.querySelector('[aria-label="Modifier Ada Admin"]')).toBeNull();
     expect(
@@ -94,21 +94,42 @@ describe('ComponentAdherentsAdmin', () => {
     ).not.toBeNull();
   });
 
+  it('displays contact details, pronoun and birth date on separate lines', () => {
+    const fixture = loaded();
+    const information = fixture.nativeElement.querySelectorAll(
+      '.member-information',
+    )[1] as HTMLElement;
+    const contact = information.querySelector('.member-contact') as HTMLElement;
+    const links = contact.querySelectorAll('a');
+    const details = information.querySelectorAll(':scope > p');
+
+    expect(links).toHaveLength(2);
+    expect(links[0].textContent?.trim()).toBe(member.email);
+    expect(links[1].textContent?.trim()).toBe(member.phoneNumber);
+    expect(details[0].textContent?.trim()).toBe(member.pronoun);
+    expect(details[1].textContent?.trim()).toBe('Né·e le 20/03/1995');
+  });
+
   it('keeps actions visible without unavailable notices and removes entries after confirmation', () => {
     const fixture = loaded();
     const filters = fixture.nativeElement.querySelectorAll(
-      '.registration-filters button',
+      '.registration-filters app-button:not(.registration-refresh) button',
     ) as NodeListOf<HTMLButtonElement>;
     expect(filters).toHaveLength(4);
     expect(Array.from(filters).every((button) => button.disabled)).toBe(true);
-    const actions = fixture.nativeElement.querySelector('.future-actions') as HTMLElement;
-    const buttons = actions.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0].disabled).toBe(true);
+    const actions = fixture.nativeElement.querySelectorAll(
+      '.registration-actions',
+    )[1] as HTMLElement;
+    const refuseButton = actions.querySelector(
+      '[aria-label="Refuser l’inscription de Camille Dupont"]',
+    ) as HTMLButtonElement;
+    expect(refuseButton.disabled).toBe(true);
+    expect(actions.querySelector('[aria-label="Valider Camille Dupont"]')).not.toBeNull();
+    expect(actions.querySelector('.future-payment')).toBeNull();
     const payment = fixture.nativeElement.querySelector('.future-payment') as HTMLFieldSetElement;
     expect(payment.disabled).toBe(true);
     expect(payment.parentElement).not.toBe(actions);
-    for (const button of buttons) button.click();
+    refuseButton.click();
     http.expectNone('/api/users/member');
     http.expectNone('/api/users/member/validate');
     expect(fixture.nativeElement.textContent).toContain('Camille Dupont');
@@ -124,6 +145,10 @@ describe('ComponentAdherentsAdmin', () => {
       '[aria-label="Modifier Camille Dupont"]',
     ) as HTMLButtonElement;
     expect(editButton.querySelector('img')?.getAttribute('src')).toBe('/icons/crayon.png');
+    expect(editButton.closest('.member-actions')?.previousElementSibling).toBe(actions);
+    expect(
+      fixture.nativeElement.querySelector('.current-account-badge')?.closest('.member-actions'),
+    ).not.toBeNull();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     removeButton.click();
     expect(confirm).toHaveBeenCalledWith(
@@ -329,6 +354,8 @@ describe('ComponentAdherentsAdmin', () => {
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.textContent?.includes('Actualiser'));
     expect(refresh).toBeDefined();
+    expect(refresh?.classList.contains('button-primary')).toBe(true);
+    expect(refresh?.closest('.registration-filters')).not.toBeNull();
     refresh!.click();
     http.expectOne('/api/users').flush([]);
     http.expectOne('/api/users/roles').flush(roles);

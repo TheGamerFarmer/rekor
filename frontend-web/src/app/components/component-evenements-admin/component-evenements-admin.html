@@ -46,39 +46,31 @@
       }
       <div class="event-table" role="list">
         @for (evenement of filteredEvenements(); track evenement.id) {
-          <article class="event-row" role="listitem">
-            <div class="event-date">
-              <strong>{{
-                getDateTimeEvenement(evenement.date) | date: 'dd/MM/yyyy' : 'UTC'
-              }}</strong>
-              <span class="event-date-item">
-                <img src="/icons/horloge.png" alt="" aria-hidden="true" />
-                {{ getHeureEvenement(evenement.date) }}
-              </span>
-              <span class="event-date-item">
-                <img src="/icons/sablier.svg" alt="" aria-hidden="true" />
-                {{ evenement.duration }} min
-              </span>
-              <span class="event-location">
-                <img src="/icons/map.png" alt="" aria-hidden="true" />
-                {{ evenement.place }}
-              </span>
+          <article class="event-card event-row" role="listitem">
+            <div class="event-date" aria-label="Date de l'événement">
+              <strong>{{ getDateTimeEvenement(evenement.date) | date: 'dd' : 'UTC' }}</strong>
+              <span>{{ getDateTimeEvenement(evenement.date) | date: 'MMM' : 'UTC' }}</span>
             </div>
-            <div class="event-information">
+            <div class="event-content">
+              <span class="event-type">{{ evenement.type }}</span>
               <h2>{{ evenement.name }}</h2>
-              <p>{{ evenement.type }} · {{ evenement.group }}</p>
               <p class="event-description">{{ evenement.description }}</p>
+              <div class="event-meta">
+                <span>
+                  <img src="/icons/calendrier.png" alt="" aria-hidden="true" />
+                  {{ getHeureEvenement(evenement.date) }}
+                </span>
+                <span>
+                  <img src="/icons/sablier.png" alt="" aria-hidden="true" />
+                  {{ formatDuration(evenement.duration) }}
+                </span>
+                <span>
+                  <img src="/icons/map.png" alt="" aria-hidden="true" />
+                  {{ getNomGymnase(evenement.place) }}
+                </span>
+              </div>
             </div>
-            <div class="event-participants" aria-label="Participants à l'événement">
-              <h3>Participations</h3>
-              @if (participantsLoading()) {
-                <p>Chargement…</p>
-              } @else {
-                <p>Présents : {{ getParticipantCount(evenement.id, 'present') }}</p>
-                <p>Absents : {{ getParticipantCount(evenement.id, 'absent') }}</p>
-              }
-            </div>
-            <div class="event-actions">
+            <div class="event-actions" aria-label="Actions sur l'événement">
               <a
                 class="icon-action edit-action"
                 [href]="'/admin/evenements/' + evenement.id + '/modifier'"
@@ -96,6 +88,15 @@
               >
                 <img src="/icons/corbeille.png" alt="" aria-hidden="true" />
               </button>
+            </div>
+            <div class="event-participants" aria-label="Participation à l'événement">
+              <strong>Participation :</strong>
+              @if (participantsLoading()) {
+                <span>Chargement…</span>
+              } @else {
+                <span>Présents : {{ getParticipantCount(evenement.id, 'present') }}</span>
+                <span>Absents : {{ getParticipantCount(evenement.id, 'absent') }}</span>
+              }
             </div>
           </article>
         } @empty {

@@ -55,6 +55,14 @@ export function getDateDuJour(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function formatDuration(duration: number): string {
+  if (duration < 60) return `${duration} min`;
+
+  const hours = Math.floor(duration / 60);
+  const minutes = duration % 60;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes.toString().padStart(2, '0')} min`;
+}
+
 export const defaultEvenements: readonly Evenement[] = [
   {
     id: 1,

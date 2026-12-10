@@ -17,12 +17,16 @@ describe('ActualiteService', () => {
   const listPublications = vi.fn();
   const getPublication = vi.fn();
   const createPublication = vi.fn();
+  const updatePublication = vi.fn();
+  const deletePublication = vi.fn();
   const listAssociations = vi.fn();
 
   beforeEach(() => {
     listPublications.mockReset().mockReturnValue(of([publication]));
     getPublication.mockReset().mockReturnValue(of(publication));
     createPublication.mockReset().mockReturnValue(of(undefined));
+    updatePublication.mockReset().mockReturnValue(of(undefined));
+    deletePublication.mockReset().mockReturnValue(of(undefined));
     listAssociations
       .mockReset()
       .mockReturnValue(of([{ _id: '507f1f77bcf86cd799439022', name: ASSOCIATION_NAME }]));
@@ -30,7 +34,13 @@ describe('ActualiteService', () => {
       providers: [
         {
           provide: PublicationsService,
-          useValue: { listPublications, getPublication, createPublication },
+          useValue: {
+            listPublications,
+            getPublication,
+            createPublication,
+            updatePublication,
+            deletePublication,
+          },
         },
         { provide: AssociationsService, useValue: { listAssociations } },
       ],
@@ -125,6 +135,36 @@ describe('ActualiteService', () => {
 
     expect(getPublication).toHaveBeenCalledWith(publication.id);
     expect(loaded).toMatchObject({ id: publication.id, titre: publication.title });
+  });
+
+  it('updates publication fields without changing the association', () => {
+    const service = TestBed.inject(ActualiteService);
+    service
+      .update(publication.id, {
+        titre: 'Titre modifié',
+        summary: 'Résumé',
+        corps: 'Contenu',
+        date: '2026-12-01',
+        image: '/images/volley2.jpg',
+      })
+      .subscribe();
+    expect(updatePublication).toHaveBeenCalledWith(publication.id, {
+      title: 'Titre modifié',
+      summary: 'Résumé',
+      body: 'Contenu',
+      date: '2026-12-01',
+    });
+  });
+
+  it('removes a publication from the list only after deletion succeeds', () => {
+    const service = TestBed.inject(ActualiteService);
+    service.load();
+    deletePublication.mockReturnValueOnce(throwError(() => new Error('Échec')));
+    service.remove(publication.id).subscribe({ error: () => undefined });
+    expect(service.actualites()).toHaveLength(1);
+    service.remove(publication.id).subscribe();
+    expect(deletePublication).toHaveBeenCalledWith(publication.id);
+    expect(service.actualites()).toEqual([]);
   });
 
   it('provides a fallback message for unexpected API failures', () => {

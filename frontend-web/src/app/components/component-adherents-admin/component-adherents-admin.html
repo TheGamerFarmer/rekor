@@ -6,20 +6,18 @@
 
 <main class="admin-page admin-members-page">
   <section class="admin-card admin-members-card" aria-label="Gestion des adhérents">
-    <header class="admin-members-header">
-      <app-button
-        variant="secondary"
-        text="Actualiser"
-        [disabled]="loading() || loadingDetails() || saving() || !!validatingId()"
-        (click)="loadMembers()"
-      ></app-button>
-    </header>
-
     <nav class="registration-filters" aria-label="Filtrer les inscriptions">
       <app-button variant="secondary" text="Finalisées" [disabled]="true"></app-button>
       <app-button variant="secondary" text="Validées" [disabled]="true"></app-button>
       <app-button variant="secondary" text="En attente" [disabled]="true"></app-button>
       <app-button variant="secondary" text="Refusées" [disabled]="true"></app-button>
+      <app-button
+        class="registration-refresh"
+        variant="primary"
+        text="Actualiser"
+        [disabled]="loading() || loadingDetails() || saving() || !!validatingId()"
+        (click)="loadMembers()"
+      ></app-button>
     </nav>
 
     @if (loading() || loadingDetails()) {
@@ -124,12 +122,10 @@
               }
             </div>
             @if (entry.details; as member) {
-              <p>
-                {{ member.pronoun }}
-                @if (member.birthday) {
-                  · Né·e le {{ member.birthday | date: 'dd/MM/yyyy' : 'UTC' }}
-                }
-              </p>
+              <p>{{ member.pronoun }}</p>
+              @if (member.birthday) {
+                <p>Né·e le {{ member.birthday | date: 'dd/MM/yyyy' : 'UTC' }}</p>
+              }
               <div class="member-consents">
                 <p>
                   Collecte du certificat médical :
@@ -150,51 +146,60 @@
             <ul class="member-roles" aria-label="Rôle">
               <li>{{ member.role }}</li>
             </ul>
-            @if (member.id === currentUserId()) {
-              <div class="member-actions">
-                <span class="current-account-badge">Votre compte</span>
-              </div>
-            } @else {
-              <fieldset class="future-payment" disabled>
-                <legend>Confirmation du paiement de l’adhésion</legend>
-                <label class="field" [for]="'payment-date-' + member.id">
-                  Date de paiement
-                  <input [id]="'payment-date-' + member.id" type="date" />
-                </label>
-                <label class="field" [for]="'payment-comment-' + member.id">
-                  Commentaire
-                  <textarea [id]="'payment-comment-' + member.id" maxlength="1000"></textarea>
-                </label>
-                <label class="field" [for]="'payment-document-' + member.id">
-                  Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
-                  <input
-                    [id]="'payment-document-' + member.id"
-                    type="file"
-                    accept=".pdf,image/jpeg,image/png"
-                  />
-                </label>
+            <div class="registration-actions">
+              @if (member.role === visitorRole && member.id !== currentUserId()) {
                 <app-button
                   size="small"
                   variant="success"
-                  text="Confirmer le paiement"
+                  text="Valider comme adhérent"
+                  [ariaLabel]="'Valider ' + (member.firstName || '') + ' ' + member.name"
+                  [disabled]="saving() || !!validatingId()"
+                  (click)="validate(member)"
+                ></app-button>
+                <app-button
+                  size="small"
+                  variant="danger"
+                  text="Refuser l’inscription"
                   [ariaLabel]="
-                    'Confirmer le paiement de ' + (member.firstName || '') + ' ' + member.name
+                    'Refuser l’inscription de ' + (member.firstName || '') + ' ' + member.name
                   "
                   [disabled]="true"
                 ></app-button>
-              </fieldset>
-              <div class="member-actions">
-                <h3 class="member-actions-title">Actions sur l’adhésion</h3>
-                @if (member.role === visitorRole) {
+              } @else if (member.role !== visitorRole) {
+                <fieldset class="future-payment" disabled>
+                  <legend>Confirmation du paiement de l’adhésion</legend>
+                  <label class="field" [for]="'payment-date-' + member.id">
+                    Date de paiement
+                    <input [id]="'payment-date-' + member.id" type="date" />
+                  </label>
+                  <label class="field" [for]="'payment-comment-' + member.id">
+                    Commentaire
+                    <textarea [id]="'payment-comment-' + member.id" maxlength="1000"></textarea>
+                  </label>
+                  <label class="field" [for]="'payment-document-' + member.id">
+                    Justificatif (PDF, JPEG ou PNG, 1 Mo maximum)
+                    <input
+                      [id]="'payment-document-' + member.id"
+                      type="file"
+                      accept=".pdf,image/jpeg,image/png"
+                    />
+                  </label>
                   <app-button
                     size="small"
                     variant="success"
-                    text="Valider comme adhérent"
-                    [ariaLabel]="'Valider ' + (member.firstName || '') + ' ' + member.name"
-                    [disabled]="saving() || !!validatingId()"
-                    (click)="validate(member)"
+                    text="Confirmer le paiement"
+                    [ariaLabel]="
+                      'Confirmer le paiement de ' + (member.firstName || '') + ' ' + member.name
+                    "
+                    [disabled]="true"
                   ></app-button>
-                }
+                </fieldset>
+              }
+            </div>
+            <div class="member-actions">
+              @if (member.id === currentUserId()) {
+                <span class="current-account-badge">Mon compte</span>
+              } @else {
                 <div class="member-icon-actions">
                   <button
                     class="icon-action edit-action"
@@ -219,19 +224,8 @@
                     <img src="/icons/corbeille.png" alt="" aria-hidden="true" />
                   </button>
                 </div>
-                <div class="future-actions">
-                  <app-button
-                    size="small"
-                    variant="danger"
-                    text="Refuser l’inscription"
-                    [ariaLabel]="
-                      'Refuser l’inscription de ' + (member.firstName || '') + ' ' + member.name
-                    "
-                    [disabled]="true"
-                  ></app-button>
-                </div>
-              </div>
-            }
+              }
+            </div>
           }
         </article>
       } @empty {

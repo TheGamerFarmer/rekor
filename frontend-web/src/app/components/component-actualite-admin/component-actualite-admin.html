@@ -1,61 +1,72 @@
 <app-component-banner
-  title="Créer une actualité"
+  [title]="isEditing ? 'Modifier une actualité' : 'Créer une actualité'"
   subtitle="Partagez les nouvelles du club."
   image="/images/volley2.jpg"
 />
 
 <main class="admin-event-page">
-  <section class="admin-event-card" aria-label="Créer une actualité">
-    <form [formGroup]="newsForm" (ngSubmit)="save()" novalidate>
-      <div class="form-grid">
-        <label class="field field-wide" for="titre">
-          <span>Titre <span class="required-marker" aria-hidden="true">*</span></span>
-          <input id="titre" type="text" formControlName="titre" aria-required="true" />
-          @if (newsForm.controls.titre.invalid && newsForm.controls.titre.touched) {
-            <small>Le titre est obligatoire.</small>
-          }
-        </label>
-        <label class="field" for="date">
-          <span>Date <span class="required-marker" aria-hidden="true">*</span></span>
-          <input id="date" type="date" formControlName="date" aria-required="true" />
-          @if (newsForm.controls.date.invalid && newsForm.controls.date.touched) {
-            <small>La date est obligatoire.</small>
-          }
-        </label>
-        <label class="field" for="image">
-          <span>Photo</span>
-          <select id="image" formControlName="image">
-            @for (photo of photos; track photo) {
-              <option [value]="photo">{{ photo }}</option>
+  <section
+    class="admin-event-card"
+    [attr.aria-label]="isEditing ? 'Modifier une actualité' : 'Créer une actualité'"
+  >
+    @if (isLoading()) {
+      <p role="status">Chargement de l’actualité…</p>
+    } @else if (loadError(); as error) {
+      <p role="alert">{{ error }}</p>
+      <app-button variant="secondary" [href]="returnUrl" text="Retour"></app-button>
+    } @else {
+      <form [formGroup]="newsForm" (ngSubmit)="save()" novalidate>
+        <div class="form-grid">
+          <label class="field field-wide" for="titre">
+            <span>Titre <span class="required-marker" aria-hidden="true">*</span></span>
+            <input id="titre" type="text" formControlName="titre" aria-required="true" />
+            @if (newsForm.controls.titre.invalid && newsForm.controls.titre.touched) {
+              <small>Le titre est obligatoire.</small>
             }
-          </select>
-        </label>
-        <label class="field field-wide" for="summary">
-          <span>Résumé <span class="required-marker" aria-hidden="true">*</span></span>
-          <textarea id="summary" rows="3" formControlName="summary" aria-required="true"></textarea>
-          @if (newsForm.controls.summary.invalid && newsForm.controls.summary.touched) {
-            <small>Le résumé est obligatoire.</small>
-          }
-        </label>
-        <label class="field field-wide" for="corps">
-          <span>Contenu <span class="required-marker" aria-hidden="true">*</span></span>
-          <textarea id="corps" rows="8" formControlName="corps" aria-required="true"></textarea>
-          @if (newsForm.controls.corps.invalid && newsForm.controls.corps.touched) {
-            <small>Le contenu est obligatoire.</small>
-          }
-        </label>
-      </div>
-      @if (saveError(); as error) {
-        <p role="alert">{{ error }}</p>
-      }
-      <div class="actions">
-        <app-button variant="secondary" href="/actualites" text="Annuler"></app-button>
-        <app-button
-          type="submit"
-          [disabled]="isSaving()"
-          [text]="isSaving() ? 'Enregistrement…' : 'Enregistrer l’actualité'"
-        ></app-button>
-      </div>
-    </form>
+          </label>
+          <label class="field" for="date">
+            <span>Date <span class="required-marker" aria-hidden="true">*</span></span>
+            <input id="date" type="date" formControlName="date" aria-required="true" />
+            @if (newsForm.controls.date.invalid && newsForm.controls.date.touched) {
+              <small>La date est obligatoire.</small>
+            }
+          </label>
+          <label class="field" for="image">
+            <span>Photo</span>
+            <input id="image" type="file" accept="image/jpeg,image/png" disabled />
+          </label>
+          <label class="field field-wide" for="summary">
+            <span>Résumé <span class="required-marker" aria-hidden="true">*</span></span>
+            <textarea
+              id="summary"
+              rows="3"
+              formControlName="summary"
+              aria-required="true"
+            ></textarea>
+            @if (newsForm.controls.summary.invalid && newsForm.controls.summary.touched) {
+              <small>Le résumé est obligatoire.</small>
+            }
+          </label>
+          <label class="field field-wide" for="corps">
+            <span>Contenu <span class="required-marker" aria-hidden="true">*</span></span>
+            <textarea id="corps" rows="8" formControlName="corps" aria-required="true"></textarea>
+            @if (newsForm.controls.corps.invalid && newsForm.controls.corps.touched) {
+              <small>Le contenu est obligatoire.</small>
+            }
+          </label>
+        </div>
+        @if (saveError(); as error) {
+          <p role="alert">{{ error }}</p>
+        }
+        <div class="actions">
+          <app-button variant="secondary" [href]="returnUrl" text="Annuler"></app-button>
+          <app-button
+            type="submit"
+            [disabled]="isSaving()"
+            [text]="isSaving() ? 'Enregistrement…' : 'Enregistrer l’actualité'"
+          ></app-button>
+        </div>
+      </form>
+    }
   </section>
 </main>

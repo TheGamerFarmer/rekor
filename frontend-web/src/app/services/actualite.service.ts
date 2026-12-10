@@ -69,6 +69,26 @@ export class ActualiteService {
     );
   }
 
+  update(id: string, values: ActualiteInput): Observable<void> {
+    return this.publicationsApi
+      .updatePublication(id, {
+        title: values.titre,
+        summary: values.summary,
+        body: values.corps,
+        date: values.date,
+      })
+      .pipe(map(() => undefined));
+  }
+
+  remove(id: string): Observable<void> {
+    return this.publicationsApi.deletePublication(id).pipe(
+      tap(() =>
+        this.news.update((actualites) => actualites.filter((actualite) => actualite.id !== id)),
+      ),
+      map(() => undefined),
+    );
+  }
+
   /** Retrieves a publication directly so deep links work without first loading the list. */
   getById(id: string): Observable<Actualite> {
     return this.publicationsApi.getPublication(id).pipe(map(toActualite));
