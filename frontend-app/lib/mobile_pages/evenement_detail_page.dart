@@ -100,7 +100,7 @@ class _EvenementDetailPageState extends State<EvenementDetailPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${_evenement.type} : détails',
+                      '${_evenement.nom} : détails',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,

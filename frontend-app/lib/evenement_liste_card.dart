@@ -51,7 +51,6 @@ class EvenementListeCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 25),
-                  // Heure affichée uniquement si elle est connue
                   if (evenement.heureDebut.isNotEmpty)
                     Text(
                       evenement.heureDebut,
@@ -67,48 +66,44 @@ class EvenementListeCard extends StatelessWidget {
 
             const SizedBox(width: 12),
 
-            // CONTENU SELON LE TYPE
+            // CONTENU DE L'ÉVÉNEMENT
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // TYPE
-                  if (_estMatch)
-                    // Matchs : comme avant, en jaune à droite
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        evenement.type,
-                        style: TextStyle(color: jaune, fontSize: 12),
-                      ),
-                    )
-                  else
-                    // Entraînement, Réunion, Autres : type en blanc + icône bleue à droite
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            evenement.type,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                  // NOM PERSONNALISÉ POUR TOUS LES TYPES
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          evenement.nom.isNotEmpty
+                              ? evenement.nom
+                              : evenement.type,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _estMatch ? jaune : Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
                         ),
+                      ),
+                      if (!_estMatch)
                         Icon(_iconeType(), color: Colors.blue, size: 20),
-                      ],
-                    ),
+                    ],
+                  ),
 
                   const SizedBox(height: 10),
 
+                  // CONTENU SPÉCIFIQUE AUX MATCHS
                   if (_estMatch) ..._contenuMatch(),
+
+                  // DESCRIPTION DES AUTRES ÉVÉNEMENTS
                   if (!_estMatch) ..._contenuReunionAutres(),
 
                   const SizedBox(height: 15),
 
-                  // LIEU (commun à tous les types)
+                  // LIEU
                   _lieu(),
                 ],
               ),
@@ -126,42 +121,31 @@ class EvenementListeCard extends StatelessWidget {
         return Icons.fitness_center;
       case 'Réunion':
         return Icons.groups;
-      default: // Autres
+      default:
         return Icons.event;
     }
   }
 
-  // MATCH : équipe 1 / équipe 2
+  // MATCH : ÉQUIPE 1 / ÉQUIPE 2
   List<Widget> _contenuMatch() {
     return [
-      Text(
-        evenement.equipe1,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
-      ),
+      if (evenement.equipe1.isNotEmpty)
+        Text(
+          evenement.equipe1,
+          style: const TextStyle(color: Colors.white, fontSize: 16),
+        ),
       const SizedBox(height: 15),
-      Text(
-        evenement.equipe2,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
-      ),
+      if (evenement.equipe2.isNotEmpty)
+        Text(
+          evenement.equipe2,
+          style: const TextStyle(color: Colors.white, fontSize: 16),
+        ),
     ];
   }
 
-  // ENTRAÎNEMENT / RÉUNION / AUTRES : nom (pour "Autres") + description (si elle existe)
+  // DESCRIPTION
   List<Widget> _contenuReunionAutres() {
     return [
-      if (evenement.type == 'Autres')
-        Text(
-          evenement.nom,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      if (evenement.type == 'Autres' && evenement.description.isNotEmpty)
-        const SizedBox(height: 6),
       if (evenement.description.isNotEmpty)
         Text(
           evenement.description,

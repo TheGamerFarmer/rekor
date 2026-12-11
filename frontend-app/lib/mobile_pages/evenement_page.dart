@@ -403,7 +403,7 @@ class _EvenementpageState extends State<Evenementpage> {
         place: nouveau.lieu,
         type: typeApi,
         name: nouveau.nom,
-        description: nouveau.description,
+        description: nouveau.description.trim(),
       );
 
       await ApiClient.instance.createEvent(nouvelEvent);
@@ -574,9 +574,8 @@ class _EvenementpageState extends State<Evenementpage> {
       return TimeOfDay(hour: heure, minute: minute);
     }
 
-    final nomCtrl = TextEditingController(
-      text: (existant != null && existant.type == 'Autres') ? existant.nom : '',
-    );
+    final nomCtrl = TextEditingController(text: existant?.nom ?? '');
+
     final descriptionCtrl = TextEditingController(
       text: existant?.description ?? '',
     );
@@ -622,7 +621,7 @@ class _EvenementpageState extends State<Evenementpage> {
             final estMatch =
                 type == 'Match amical' || type == 'Match compétition';
             final aDescription = true;
-            final aNom = type == 'Autres';
+            final aNom = true;
 
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -928,7 +927,7 @@ class _EvenementpageState extends State<Evenementpage> {
                               Evenement(
                                 id: existant?.id ?? '',
                                 group: existant?.group ?? '',
-                                nom: aNom ? nomCtrl.text.trim() : type,
+                                nom: nomCtrl.text.trim(),
                                 type: type,
                                 description: aDescription
                                     ? descriptionCtrl.text.trim()

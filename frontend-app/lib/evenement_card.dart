@@ -224,7 +224,7 @@ class EvenementCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    evenement.type,
+                    evenement.nom,
                     style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 18,
@@ -232,16 +232,6 @@ class EvenementCard extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  // Nom uniquement pour "Autres"
-                  if (evenement.type == 'Autres')
-                    Text(
-                      evenement.nom,
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        color: jaune,
-                      ),
-                    ),
                 ],
               ),
             ),
