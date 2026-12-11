@@ -8,6 +8,7 @@ import { EvenementService } from '../../services/evenement.service';
 import { Banner } from '../component-banner/banner';
 import { Button } from '../component-button/button';
 import {
+  formatDuration,
   getDateDuJour,
   getDateEvenement,
   getDateTimeEvenement,
@@ -49,6 +50,7 @@ export class ComponentEvenement {
     );
   });
   protected readonly getDateTimeEvenement = getDateTimeEvenement;
+  protected readonly formatDuration = formatDuration;
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.filteredEvenements().length / PAGE_SIZE)),
   );

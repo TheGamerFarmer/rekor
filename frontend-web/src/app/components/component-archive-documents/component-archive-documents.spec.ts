@@ -91,7 +91,12 @@ describe('ComponentArchiveDocuments', () => {
   });
 
   it('devrait enregistrer les documents récupérés', () => {
-    expect(component.documentsModel()).toEqual(documents);
+    expect(component.documentsModel()).toEqual([
+      documents[3],
+      documents[2],
+      documents[1],
+      documents[0],
+    ]);
   });
 
   // -----------------------------------------
@@ -99,7 +104,7 @@ describe('ComponentArchiveDocuments', () => {
   // -----------------------------------------
 
   it('devrait classer les documents de type Résultat', () => {
-    expect(component.docsResultatModel()).toEqual([documents[0], documents[3]]);
+    expect(component.docsResultatModel()).toEqual([documents[3], documents[0]]);
   });
 
   it('devrait classer les documents de type Réunion', () => {
@@ -140,50 +145,156 @@ describe('ComponentArchiveDocuments', () => {
     });
   });
 
+  it('devrait trier les documents du plus récent au plus ancien', () => {
+    const unsortedDocuments: DocumentInterface[] = [
+      {
+        id: 10,
+        titre: 'Ancien résultat',
+        type: 'Résultat',
+        association_name: 'Club de volley',
+        upload_date: new Date(2024, 5, 10),
+        nom_fichier: 'ancien.pdf',
+      },
+      {
+        id: 11,
+        titre: 'Récent résultat',
+        type: 'Résultat',
+        association_name: 'Club de volley',
+        upload_date: new Date(2026, 8, 20),
+        nom_fichier: 'recent.pdf',
+      },
+    ];
+    mockDocumentService.getDocuments.mockReturnValue(of(unsortedDocuments));
+
+    fixture = TestBed.createComponent(ComponentArchiveDocuments);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.docsResultatModel().map((document) => document.id)).toEqual([11, 10]);
+  });
+
   // -----------------------------------------
   // Affichage HTML
   // -----------------------------------------
 
-  it('devrait afficher les trois sections de documents', () => {
+  it('devrait afficher les trois onglets et la catégorie Résultats par défaut', () => {
+    const tabs = fixture.nativeElement.querySelectorAll('.document-tabs button');
     const sections = fixture.nativeElement.querySelectorAll('main section');
 
-    expect(sections.length).toBe(3);
+    expect(tabs.length).toBe(3);
+    expect(tabs[0].textContent.trim()).toBe('Résultats');
+    expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
+    expect(sections.length).toBe(1);
+    expect(sections[0].classList.contains('resultats-section')).toBe(true);
   });
 
-  it('devrait afficher les documents dans la section Résultats', () => {
+  it('devrait filtrer les documents par Résultats', () => {
+    const tabs = fixture.nativeElement.querySelectorAll('.document-tabs button');
+    tabs[0].click();
+    fixture.detectChanges();
+
     const resultat = fixture.nativeElement.querySelectorAll('.resultats-container article');
+    const sections = fixture.nativeElement.querySelectorAll('main section');
 
     expect(resultat.length).toBe(2);
+    expect(sections.length).toBe(1);
+    expect(sections[0].classList.contains('resultats-section')).toBe(true);
+    expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('devrait afficher les documents dans la section Réunions', () => {
+  it('devrait afficher uniquement les documents Réunions après sélection de l’onglet', () => {
+    const tabs = fixture.nativeElement.querySelectorAll('.document-tabs button');
+    tabs[1].click();
+    fixture.detectChanges();
+
     const reunions = fixture.nativeElement.querySelectorAll('.reunions-container article');
+    const sections = fixture.nativeElement.querySelectorAll('main section');
 
     expect(reunions.length).toBe(1);
+    expect(sections.length).toBe(1);
+    expect(sections[0].classList.contains('reunions-section')).toBe(true);
+    expect(tabs[1].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('devrait afficher les documents dans la section Autres', () => {
+  it('devrait afficher uniquement les documents Autres après sélection de l’onglet', () => {
+    const tabs = fixture.nativeElement.querySelectorAll('.document-tabs button');
+    tabs[2].click();
+    fixture.detectChanges();
+
     const divers = fixture.nativeElement.querySelectorAll('.autres-container article');
+    const sections = fixture.nativeElement.querySelectorAll('main section');
 
     expect(divers.length).toBe(1);
+    expect(sections.length).toBe(1);
+    expect(sections[0].classList.contains('autres-section')).toBe(true);
+    expect(tabs[2].getAttribute('aria-pressed')).toBe('true');
   });
 
   it('devrait afficher les titres des documents', () => {
     const titres = fixture.nativeElement.querySelectorAll('.titre-doc');
 
-    expect(titres.length).toBe(4);
-    expect(titres[0].textContent.trim()).toBe('Résultat du tournoi régional');
+    expect(titres.length).toBe(2);
+    expect(titres[0].textContent.trim()).toBe('Résultat du championnat');
+  });
+
+  it('devrait afficher au maximum dix documents par page', () => {
+    const manyDocuments: DocumentInterface[] = Array.from({ length: 12 }, (_, index) => ({
+      id: 100 + index,
+      titre: `Résultat ${index + 1}`,
+      type: 'Résultat',
+      association_name: 'Club de volley',
+      upload_date: new Date(2026, 0, index + 1),
+      nom_fichier: `resultat-${index + 1}.pdf`,
+    }));
+    mockDocumentService.getDocuments.mockReturnValue(of(manyDocuments));
+
+    fixture = TestBed.createComponent(ComponentArchiveDocuments);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(10);
+
+    const nextButton = fixture.nativeElement.querySelector(
+      '.pagination-next button',
+    ) as HTMLButtonElement;
+    nextButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(2);
+
+    const previousButton = fixture.nativeElement.querySelector(
+      '.pagination-previous button',
+    ) as HTMLButtonElement;
+    previousButton.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(10);
+
+    const pageTwoButton = fixture.nativeElement.querySelector(
+      '.pagination-page:nth-child(2) button',
+    ) as HTMLButtonElement;
+    pageTwoButton.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.document-resultat').length).toBe(2);
+  });
+
+  it('devrait afficher l’année sous le jour et le mois', () => {
+    const date = fixture.nativeElement.querySelector('.document-date');
+
+    expect(date.querySelector('strong').textContent.trim()).toBe('5');
+    expect(date.querySelector('span:not(.document-year)').textContent.trim()).toBe('Avr');
+    expect(date.querySelector('.document-year').textContent.trim()).toBe('2026');
   });
 
   it('devrait générer les liens vers les fichiers PDF', () => {
+    const tabs = fixture.nativeElement.querySelectorAll('.document-tabs button');
+    tabs[1].click();
+    fixture.detectChanges();
+
     const liens = fixture.nativeElement.querySelectorAll('app-button a');
 
-    expect(liens.length).toBe(4);
+    expect(liens.length).toBe(1);
 
-    expect(liens[0].getAttribute('href')).toBe('/documents/resultat.pdf');
-    expect(liens[1].getAttribute('href')).toBe('/documents/championnat.pdf');
-    expect(liens[2].getAttribute('href')).toBe('/documents/reunion.pdf');
-    expect(liens[3].getAttribute('href')).toBe('/documents/reglement.pdf');
+    expect(liens[0].getAttribute('href')).toBe('/documents/reunion.pdf');
   });
 
   // -----------------------------------------

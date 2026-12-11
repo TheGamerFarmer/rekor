@@ -68,7 +68,7 @@ describe('ComponentEvenementsAdmin', () => {
     expect(remove).toHaveBeenCalledWith(expect.any(String));
   });
 
-  it('displays event time, duration, and location with icons', () => {
+  it('displays events like the public list with centered edit and delete actions', () => {
     events.set([
       {
         ...createTestEvenements()[0],
@@ -79,14 +79,23 @@ describe('ComponentEvenementsAdmin', () => {
     ]);
     fixture.detectChanges();
 
-    const date = fixture.nativeElement.querySelector('.event-date');
-    expect(date.textContent).toContain('20:00');
-    expect(date.textContent).toContain('75 min');
-    expect(date.textContent).not.toContain('Durée');
-    expect(date.querySelector('.event-date-item img[src="/icons/horloge.png"]')).not.toBeNull();
-    expect(date.querySelector('.event-date-item img[src="/icons/sablier.svg"]')).not.toBeNull();
-    expect(date.querySelector('.event-location img[src="/icons/map.png"]')).not.toBeNull();
-    expect(date.querySelector('.event-location').textContent).toContain('Gymnase de Gières');
+    const card = fixture.nativeElement.querySelector('.event-card');
+    const meta = card.querySelector('.event-meta');
+    expect(card.querySelector('.event-date').textContent).toContain(
+      new Date(`${dateRelativeToToday(1)}T20:00Z`).getUTCDate().toString(),
+    );
+    expect(meta.textContent).toContain('20:00');
+    expect(meta.textContent).toContain('1 h 15 min');
+    expect(meta.querySelector('img[src="/icons/calendrier.png"]')).not.toBeNull();
+    expect(meta.querySelector('img[src="/icons/sablier.png"]')).not.toBeNull();
+    expect(meta.querySelector('img[src="/icons/map.png"]')).not.toBeNull();
+    expect(meta.textContent).toContain('Gymnase de Gières');
+    expect(card.querySelector('.edit-action img[src="/icons/crayon.png"]')).not.toBeNull();
+    expect(card.querySelector('.delete-action img[src="/icons/corbeille.png"]')).not.toBeNull();
+    expect(card.querySelector('.edit-action')?.getAttribute('href')).toBe(
+      `/admin/evenements/${createTestEvenements()[0].id}/modifier`,
+    );
+    expect(card.querySelector('.event-participants strong').textContent).toContain('Participation');
   });
 
   it('marks long event descriptions for truncation', () => {

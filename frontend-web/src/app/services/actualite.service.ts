@@ -62,10 +62,30 @@ export class ActualiteService {
             summary: values.summary,
             body: values.corps,
             association: association._id,
-            date: values.date,
+            date: toPublicationDate(values.date),
           })
           .pipe(map(() => undefined));
       }),
+    );
+  }
+
+  update(id: string, values: ActualiteInput): Observable<void> {
+    return this.publicationsApi
+      .updatePublication(id, {
+        title: values.titre,
+        summary: values.summary,
+        body: values.corps,
+        date: toPublicationDate(values.date),
+      })
+      .pipe(map(() => undefined));
+  }
+
+  remove(id: string): Observable<void> {
+    return this.publicationsApi.deletePublication(id).pipe(
+      tap(() =>
+        this.news.update((actualites) => actualites.filter((actualite) => actualite.id !== id)),
+      ),
+      map(() => undefined),
     );
   }
 
@@ -73,6 +93,10 @@ export class ActualiteService {
   getById(id: string): Observable<Actualite> {
     return this.publicationsApi.getPublication(id).pipe(map(toActualite));
   }
+}
+
+function toPublicationDate(date: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00.000Z` : date;
 }
 
 function toActualite(publication: PublicationDetails): Actualite {

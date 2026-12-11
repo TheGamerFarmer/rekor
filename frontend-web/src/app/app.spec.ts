@@ -180,7 +180,7 @@ describe('App', () => {
       fixture.nativeElement.querySelector('.admin-submenu a[href="/admin/evenements"]'),
     ).not.toBeNull();
     expect(
-      fixture.nativeElement.querySelector('.admin-submenu a[href="/actualites"]'),
+      fixture.nativeElement.querySelector('.admin-submenu a[href="/admin/actualites"]'),
     ).not.toBeNull();
 
     role.set(UserDetails.RoleEnum.Entraineur);
@@ -195,7 +195,15 @@ describe('App', () => {
     expect(
       fixture.nativeElement.querySelector('.admin-submenu a[href="/admin/tresorerie"]'),
     ).toBeNull();
-    expect(fixture.nativeElement.querySelector('.admin-submenu a[href="/actualites"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.admin-submenu a[href="/admin/actualites"]'),
+    ).not.toBeNull();
+
+    role.set(UserDetails.RoleEnum.Capitaine);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.admin-submenu a[href="/admin/actualites"]'),
+    ).toBeNull();
 
     role.set(UserDetails.RoleEnum.Adhrent);
     fixture.detectChanges();

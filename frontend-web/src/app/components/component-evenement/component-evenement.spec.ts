@@ -193,8 +193,6 @@ describe('ComponentEvenement', () => {
     events.set([{ ...defaultEvenements[0], date: '2999-01-01T20:00', duration: 75 }]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.event-meta').textContent).toContain(
-      'Durée : 75 min',
-    );
+    expect(fixture.nativeElement.querySelector('.event-meta').textContent).toContain('1 h 15 min');
   });
 });

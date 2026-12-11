@@ -1,0 +1,65 @@
+<app-component-banner
+  image="/images/volley2.jpg"
+  title="Gestion des actualités"
+  subtitle="Consultez et gérez les actualités du club."
+/>
+
+<main class="admin-page admin-events-page">
+  <section class="admin-card admin-events-card" aria-label="Gestion des actualités">
+    @if (deleteError(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+    <header class="admin-events-header">
+      <div class="header-actions">
+        <app-button
+          variant="primary"
+          href="/admin/actualites/nouveau?retour=administration"
+          text="Ajouter une actualité"
+        ></app-button>
+      </div>
+    </header>
+    @if (loading()) {
+      <p class="empty-state" role="status">Chargement des actualités…</p>
+    } @else if (loadError(); as message) {
+      <p class="empty-state" role="alert">{{ message }}</p>
+    } @else {
+      <div class="event-table" role="list">
+        @for (actualite of actualites(); track actualite.id) {
+          <article class="event-card event-row" role="listitem">
+            <div class="event-date" aria-label="Date de l'actualité">
+              <strong>{{ actualite.date | date: 'dd' : 'UTC' }}</strong>
+              <span>{{ actualite.date | date: 'MMM' : 'UTC' }}</span>
+              <span>{{ actualite.date | date: 'yyyy' : 'UTC' }}</span>
+            </div>
+            <div class="event-content">
+              <h2>{{ actualite.titre }}</h2>
+              <p class="event-description">{{ actualite.summary }}</p>
+            </div>
+            <div class="event-actions" aria-label="Actions sur l'actualité">
+              <a
+                class="icon-action edit-action"
+                [href]="'/admin/actualites/' + actualite.id + '/modifier'"
+                [attr.aria-label]="'Modifier ' + actualite.titre"
+                title="Modifier"
+              >
+                <img src="/icons/crayon.png" alt="" aria-hidden="true" />
+              </a>
+              <button
+                class="icon-action delete-action"
+                type="button"
+                [disabled]="deleting() !== null"
+                [attr.aria-label]="'Supprimer ' + actualite.titre"
+                title="Supprimer"
+                (click)="deleteActualite(actualite.id)"
+              >
+                <img src="/icons/corbeille.png" alt="" aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-state">Aucune actualité à gérer.</p>
+        }
+      </div>
+    }
+  </section>
+</main>
