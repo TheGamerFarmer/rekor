@@ -55,17 +55,15 @@ async function createPublication({ title, summary, body, date, association }) {
  * @param {string} [params.summary] - New summary.
  * @param {string} [params.body] - New body.
  * @param {Date} [params.date] - New publication date.
- * @param {import('mongoose').Document} [params.association] - New association document.
  * @returns {Promise<{success: boolean}|{error: string}>}
  *   Possible errors: PUBLICATION_NOT_FOUND.
  */
-async function updatePublication(id, { title, summary, body, date, association }) {
+async function updatePublication(id, { title, summary, body, date }) {
   const changes = {};
   if (title) changes.title = title;
   if (summary) changes.summary = summary;
   if (body) changes.body = body;
   if (date) changes.date = date;
-  if (association) changes.association = association._id;
 
   const result = await Publication.updateOne({ _id: id }, { $set: changes });
 

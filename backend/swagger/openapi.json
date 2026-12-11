@@ -815,19 +815,13 @@
             "type": "string",
             "format": "date-time",
             "example": "2025-03-15T10:30:00.000Z"
-          },
-          "association": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{24}$",
-            "example": "6ac8c78e50318b28d457048f"
           }
         },
         "required": [
           "title",
           "summary",
           "body",
-          "date",
-          "association"
+          "date"
         ]
       },
       "PublicationPatchInput": {
