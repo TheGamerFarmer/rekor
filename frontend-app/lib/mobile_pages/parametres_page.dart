@@ -177,11 +177,19 @@ class _ParametresPageState extends State<ParametresPage> {
 
   Future<void> _modifierDateNaissance() async {
     final profil = _profil!;
+    final premiereDate = DateTime(1900);
+    final derniereDate = DateTime.now();
+    final dateInitiale = profil.birthday ?? DateTime(2000);
+    final dateInitialeValide = dateInitiale.isBefore(premiereDate)
+        ? premiereDate
+        : dateInitiale.isAfter(derniereDate)
+        ? derniereDate
+        : dateInitiale;
     final date = await showDatePicker(
       context: context,
-      initialDate: profil.birthday ?? DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
+      initialDate: dateInitialeValide,
+      firstDate: premiereDate,
+      lastDate: derniereDate,
       builder: (context, child) => Theme(
         data: ThemeData.dark().copyWith(
           colorScheme: const ColorScheme.dark(
@@ -361,7 +369,9 @@ class _ParametresPageState extends State<ParametresPage> {
       setState(() => _suppressionCompte = false);
       await _afficherResultat(
         succes: false,
-        message: 'Impossible de supprimer le compte. Veuillez réessayer.',
+        message: error is generated.ApiException && error.code == 403
+            ? 'Le dernier administrateur ne peut pas supprimer son compte.'
+            : 'Impossible de supprimer le compte. Veuillez réessayer.',
       );
       return;
     }

@@ -11,7 +11,7 @@ void main() {
       'http://localhost',
       client: MockClient(
         (_) async => http.Response(
-          '{"status":"ok"}',
+          '[]',
           200,
           headers: {'content-type': 'application/json'},
         ),

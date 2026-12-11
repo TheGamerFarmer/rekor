@@ -68,6 +68,13 @@ test('GET /api-docs.json documente le résumé des publications', async () => {
     res.body.components.schemas.PublicationDetails.properties.summary.type,
     'string',
   );
+  assert.deepStrictEqual(res.body.components.schemas.PublicationInput.required, [
+    'title',
+    'summary',
+    'body',
+    'date',
+  ]);
+  assert.ok(!res.body.components.schemas.PublicationInput.properties.association);
   assert.ok(res.body.paths['/publication'].get);
   assert.ok(res.body.paths['/publication/{id}'].get);
   assert.ok(res.body.paths['/publication'].post);

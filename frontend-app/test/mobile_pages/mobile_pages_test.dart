@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend_app/api/api_client.dart';
 import 'package:frontend_app/mobile_pages/covoiturage_page.dart';
 import 'package:frontend_app/mobile_pages/evenement_page.dart';
 import 'package:frontend_app/mobile_pages/fiche_presence_page.dart';
@@ -11,8 +12,13 @@ import 'package:frontend_app/mobile_pages/statistique_page.dart';
 import 'package:frontend_app/models/equipe.dart';
 import 'package:frontend_app/models/fiche_presence.dart';
 import 'package:frontend_app/models/utilisateur.dart';
+import 'package:frontend_app/listevenement.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
+  final apiClientOriginal = ApiClient.instance;
+
   Future<void> afficher(WidgetTester tester, Widget page) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     await tester.pumpWidget(MaterialApp(home: page));
@@ -20,6 +26,8 @@ void main() {
   }
 
   tearDown(() async {
+    ApiClient.instance = apiClientOriginal;
+    evenements = [];
     TestWidgetsFlutterBinding
             .instance
             .platformDispatcher
@@ -30,9 +38,13 @@ void main() {
   testWidgets('MyHomePage affiche le calendrier et les prochains évènements', (
     tester,
   ) async {
+    ApiClient.instance = ApiClient(
+      'http://localhost',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
     await afficher(tester, const MyHomePage(title: 'Accueil'));
     expect(find.text('Gières Volley ball Club'), findsOneWidget);
-    expect(find.text('PROCHAIN ÉVÈNEMENT'), findsOneWidget);
+    expect(find.text('PROCHAINS ÉVÈNEMENTS'), findsOneWidget);
   });
 
   testWidgets('Evenementpage change d’onglet et de tri', (tester) async {
@@ -70,6 +82,7 @@ void main() {
   });
 
   testWidgets('GroupesPage recherche un groupe', (tester) async {
+    ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
     await afficher(tester, const GroupesPage());
     expect(find.text('DISCUSSIONS'), findsOneWidget);
 
@@ -90,16 +103,18 @@ void main() {
         equipe: const Equipe(
           id: 1,
           nom: 'Aigles',
-          capitaineId: 1,
-          membres: {1: Poste.passeur},
+          capitaineId: '1',
+          membres: {'1': Poste.passeur},
         ),
-        utilisateurs: const [Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa')],
+        utilisateurs: const [
+          Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+        ],
         fiches: [
           FichePresence(
             id: 1,
             equipeId: 1,
             date: DateTime(2026, 12, 6),
-            presences: const {1: true},
+            presences: const {'1': true},
           ),
         ],
         onFicheAjoutee: (_) {},

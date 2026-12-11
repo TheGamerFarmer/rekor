@@ -29,11 +29,11 @@ void main() {
     (tester) async {
       final now = DateTime.now();
       final groupe = Groupe(
-        id: 1,
+        id: '000000010000000000000000',
         nom: 'Équipe',
-        dateCreation: now,
+        proprietaireId: 'owner',
         dernierMessage: Message(
-          id: 1,
+          id: 'message-1',
           corps: 'Bonjour',
           auteur: 'Léa',
           date: now.subtract(const Duration(minutes: 5)),
@@ -61,9 +61,9 @@ void main() {
           home: Scaffold(
             body: GroupeTile(
               groupe: Groupe(
-                id: 2,
+                id: '000000020000000000000000',
                 nom: 'Sans message',
-                dateCreation: now,
+                proprietaireId: 'owner',
                 image: 'https://example.com/group.png',
               ),
             ),

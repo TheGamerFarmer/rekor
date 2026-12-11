@@ -17,7 +17,7 @@ class _AjouterPersonnesDialogState extends State<AjouterPersonnesDialog> {
   static const _jaune = Color(0xFFFFD60A);
 
   // ids des personnes cochées
-  final Set<int> _selection = {};
+  final Set<String> _selection = {};
   String _recherche = '';
 
   @override

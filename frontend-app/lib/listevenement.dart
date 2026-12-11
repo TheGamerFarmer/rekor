@@ -1,4 +1,11 @@
+import 'package:rekor_api/api.dart' as generated;
+
+import 'convoiturage.dart';
+import 'services/evenement_api.dart';
+
 class Evenement {
+  final String id;
+  final String group;
   final String nom;
   final DateTime dateTime;
   final String date;
@@ -13,8 +20,11 @@ class Evenement {
   final List<String> absents;
   final String type;
   final String description;
+  final num duration;
 
   Evenement({
+    this.id = '',
+    this.group = '',
     required this.nom,
     required this.date,
     required this.dateTime,
@@ -29,133 +39,134 @@ class Evenement {
     required this.absents,
     this.type = 'Match amical',
     this.description = '',
+    this.duration = 0,
   });
 
   bool get estTermine => dateTime.isBefore(DateTime.now());
 
-  // ---------- PRÉSENCE ----------
-
   bool estPresent(String nom) => presents.contains(nom);
 
-  // Met à jour les listes "présents" / "absents" :
-  // la personne est retirée des deux, puis ajoutée dans la bonne
   void definirPresence(String nom, bool present) {
     presents.remove(nom);
     absents.remove(nom);
     (present ? presents : absents).add(nom);
   }
 
-  // Texte affiché dans la liste déroulante de création de covoiturage
   @override
   String toString() => '$nom • $date';
+
+  factory Evenement.fromApi(generated.EventListItem event) {
+    final dateTime = event.date.toLocal();
+    final heureConnue = _heureConnue(event.date);
+    return Evenement(
+      id: event.id,
+      group: event.group,
+      nom: event.name,
+      dateTime: dateTime,
+      date: _dateFormatee(dateTime),
+      heureDebut: heureConnue ? _heureFormatee(dateTime) : '',
+      heureFin: heureConnue
+          ? _heureFormatee(
+              dateTime.add(Duration(minutes: event.duration.toInt())),
+            )
+          : '',
+      duration: event.duration,
+      lieu: event.place,
+      ville: '',
+      equipe1: '',
+      equipe2: '',
+      arbitre: '',
+      presents: [],
+      absents: [],
+      type: _typeDepuisApi(event.type),
+      description: event.description,
+    );
+  }
+
+  factory Evenement.fromJson(Map<String, dynamic> json) {
+    final dateOriginale = DateTime.parse(json['date'].toString());
+    final dateTime = dateOriginale.toLocal();
+    final duration = num.tryParse('${json['duration']}') ?? 0;
+    final heureConnue = _heureConnue(dateOriginale);
+
+    return Evenement(
+      id: json['id'].toString(),
+      group: json['group']?.toString() ?? '',
+      nom: json['name']?.toString() ?? '',
+      dateTime: dateTime,
+      date: _dateFormatee(dateTime),
+      heureDebut: heureConnue ? _heureFormatee(dateTime) : '',
+      heureFin: heureConnue
+          ? _heureFormatee(dateTime.add(Duration(minutes: duration.toInt())))
+          : '',
+      duration: duration,
+      lieu: json['place']?.toString() ?? '',
+      ville: '',
+      equipe1: '',
+      equipe2: '',
+      arbitre: '',
+      presents: [],
+      absents: [],
+      type: _typeDepuisJson(json['type']?.toString() ?? ''),
+      description: json['description']?.toString() ?? '',
+    );
+  }
+
+  static bool _heureConnue(DateTime date) {
+    final utc = date.toUtc();
+    return utc.hour != 0 || utc.minute != 0 || utc.second != 0;
+  }
+
+  static String _heureFormatee(DateTime date) =>
+      '${date.hour.toString().padLeft(2, '0')}:'
+      '${date.minute.toString().padLeft(2, '0')}';
+
+  static String _dateFormatee(DateTime date) =>
+      '${date.day} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][date.month - 1]}';
+
+  static String _typeDepuisApi(generated.EventListItemTypeEnum type) {
+    switch (type) {
+      case generated.EventListItemTypeEnum.entrainement:
+        return 'Entraînement';
+      case generated.EventListItemTypeEnum.matchAmical:
+        return 'Match amical';
+      case generated.EventListItemTypeEnum.matchComptitif:
+        return 'Match compétition';
+      case generated.EventListItemTypeEnum.runion:
+        return 'Réunion';
+      case generated.EventListItemTypeEnum.autre:
+        return 'Autres';
+    }
+  }
+
+  static String _typeDepuisJson(String type) {
+    switch (type) {
+      case 'Entrainement':
+        return 'Entraînement';
+      case 'Match-amical':
+        return 'Match amical';
+      case 'Match-compétitif':
+        return 'Match compétition';
+      case 'Réunion':
+        return 'Réunion';
+      case 'Autre':
+        return 'Autres';
+      default:
+        return type;
+    }
+  }
 }
 
-// Liste globale des évènements, partagée par toutes les pages
-// (accueil, page évènements, création de covoiturage, covoiturages...).
-// Remplace ces exemples par tes vrais évènements.
-// NB : le premier évènement sert de lien pour les covoiturages de démo.
-final DateTime _aujourdhui = DateTime.now();
+List<Evenement> evenements = [];
 
-DateTime _dateRelative(int jours, int heure) => DateTime(
-  _aujourdhui.year,
-  _aujourdhui.month,
-  _aujourdhui.day + jours,
-  heure,
-);
-
-String _dateAffichee(DateTime dateTime) {
-  const mois = [
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.',
-  ];
-  return '${dateTime.day} ${mois[dateTime.month - 1]}';
+Future<void> chargerEvenements() async {
+  evenements = await EvenementApi.lister();
+  await Future.wait(
+    evenements.map((evenement) async {
+      final present = await EvenementApi.maPresence(evenement.id);
+      if (present != null) {
+        evenement.definirPresence(utilisateurActuel, present);
+      }
+    }),
+  );
 }
-
-final List<Evenement> evenements = [
-  Evenement(
-    nom: 'Match amical',
-    type: 'Match amical',
-    dateTime: _dateRelative(7, 20), // futur → À venir
-    date: _dateAffichee(_dateRelative(7, 20)),
-    heureDebut: '18:00',
-    heureFin: '20:00',
-    lieu: 'Gymnase Jean Moulin',
-    ville: 'Grenoble',
-    equipe1: 'Les Aigles',
-    equipe2: 'Les Tigres',
-    arbitre: 'Sophie Durand',
-    presents: ['Alice', 'Bob'],
-    absents: ['Chloé', 'David'],
-  ),
-  Evenement(
-    nom: 'Cours du Mardi',
-    type: 'Entraînement',
-    dateTime: _dateRelative(1, 20), // futur → À venir
-    date: _dateAffichee(_dateRelative(1, 20)),
-    heureDebut: '19:00',
-    heureFin: '20:00',
-    lieu: 'Gymnase court sur foin',
-    ville: 'Gières',
-    equipe1: '',
-    equipe2: '',
-    arbitre: '',
-    presents: ['Alice', 'Bob', 'Moi'],
-    absents: ['David'],
-  ),
-  Evenement(
-    nom: 'Match amical',
-    type: 'Match amical',
-    dateTime: _dateRelative(2, 20), // futur → À venir
-    date: _dateAffichee(_dateRelative(2, 20)),
-    heureDebut: '18:00',
-    heureFin: '20:00',
-    lieu: 'Gymnase court sur foin',
-    ville: 'Gières',
-    equipe1: 'Gières VBC',
-    equipe2: 'À définir',
-    arbitre: 'À définir',
-    presents: ['Alice'],
-    absents: [],
-  ),
-  Evenement(
-    nom: 'Match amical',
-    type: 'Match amical',
-    dateTime: _dateRelative(-30, 20), // passé → Terminés
-    date: _dateAffichee(_dateRelative(-30, 20)),
-    heureDebut: '18:00',
-    heureFin: '20:00',
-    lieu: 'Gymnase Jean Moulin',
-    ville: 'Grenoble',
-    equipe1: 'Les Aigles',
-    equipe2: 'Les Lions',
-    arbitre: 'Paul Martin',
-    presents: ['Alice', 'Bob', 'Chloé'],
-    absents: ['David'],
-  ),
-  Evenement(
-    nom: 'Réunion',
-    type: 'Réunion',
-    description: 'Bilan de la saison et préparation du prochain tournoi.',
-    dateTime: _dateRelative(-14, 19), // passé → Terminés
-    date: _dateAffichee(_dateRelative(-14, 19)),
-    heureDebut: '18:00',
-    heureFin: '19:00',
-    lieu: 'Salle des fêtes',
-    ville: 'Grenoble',
-    equipe1: '',
-    equipe2: '',
-    arbitre: '',
-    presents: ['Alice', 'Bob', 'Chloé'],
-    absents: ['David'],
-  ),
-];

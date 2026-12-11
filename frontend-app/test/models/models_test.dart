@@ -8,6 +8,9 @@ import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/stat_event.dart';
 import 'package:frontend_app/models/utilisateur.dart';
 
+String _groupId(DateTime date) =>
+    '${(date.millisecondsSinceEpoch ~/ 1000).toRadixString(16).padLeft(8, '0')}0000000000000000';
+
 void main() {
   group('Modèles', () {
     test(
@@ -16,18 +19,18 @@ void main() {
         final ancien = DateTime(2026, 1, 1);
         final recent = DateTime(2026, 1, 2);
         final message = Message(
-          id: 1,
+          id: 'message-1',
           corps: 'Bonjour',
           auteur: 'Léa',
           date: recent,
         );
         final groupe = Groupe(
-          id: 7,
+          id: _groupId(ancien),
           nom: 'Équipe',
-          dateCreation: ancien,
+          proprietaireId: 'owner',
           dernierMessage: message,
           messages: [message],
-          participantIds: {1, 2},
+          participantIds: {'1', '2'},
           derniereLecture: ancien,
         );
 
@@ -35,23 +38,23 @@ void main() {
         expect(groupe.derniereActivite, recent);
         expect(groupe.nonLu, isTrue);
 
-        final sansMessage = groupe.copyWith(
+        final sansMessage = Groupe(
+          id: _groupId(ancien),
           nom: 'Autre',
-          dernierMessage: null,
-          messages: const [],
-          participantIds: {3},
+          proprietaireId: 'owner',
+          participantIds: {'3'},
           derniereLecture: recent,
         );
         expect(sansMessage.nom, 'Autre');
-        expect(sansMessage.participantIds, {3});
+        expect(sansMessage.participantIds, {'3'});
         expect(sansMessage.nonLu, isFalse);
 
         final moi = Groupe(
-          id: 8,
+          id: _groupId(ancien),
           nom: 'Moi',
-          dateCreation: ancien,
+          proprietaireId: 'owner',
           dernierMessage: Message(
-            id: 2,
+            id: 'message-2',
             corps: 'Message',
             auteur: 'Moi',
             date: recent,
@@ -63,7 +66,7 @@ void main() {
 
     test('Utilisateur expose son nom complet, ses libellés et ses copies', () {
       const utilisateur = Utilisateur(
-        id: 1,
+        id: '1',
         nom: 'Martin',
         prenom: 'Léa',
         mail: 'lea@example.fr',
@@ -80,11 +83,15 @@ void main() {
     });
 
     test('Equipe copie ses membres et expose tous les postes', () {
-      const membres = {1: Poste.passeur, 2: Poste.libero, 3: Poste.central};
+      const membres = {
+        '1': Poste.passeur,
+        '2': Poste.libero,
+        '3': Poste.central,
+      };
       const equipe = Equipe(
         id: 1,
         nom: 'Aigles',
-        capitaineId: 1,
+        capitaineId: '1',
         membres: membres,
       );
 
@@ -94,13 +101,13 @@ void main() {
       expect(Poste.receptionneurAttaquant.label, 'Réceptionneur-attaquant');
       expect(Poste.libero.label, 'Libéro');
       expect(equipe.copyWith(nom: 'Tigres').nom, 'Tigres');
-      expect(equipe.copyWith(capitaineId: 2).capitaineId, 2);
+      expect(equipe.copyWith(capitaineId: '2').capitaineId, '2');
       expect(
-        equipe.copyWith(membres: const {4: Poste.pointu}).membres[4],
+        equipe.copyWith(membres: const {'4': Poste.pointu}).membres['4'],
         Poste.pointu,
       );
 
-      const user = Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa');
+      const user = Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa');
       expect(user.nomComplet, 'Léa Martin');
     });
 
@@ -110,9 +117,9 @@ void main() {
         equipeId: 2,
         date: DateTime(2026, 12, 6),
       );
-      final copie = fiche.copyWith(presences: {1: true, 2: false});
-      expect(copie.presences[1], isTrue);
-      expect(copie.presences[2], isFalse);
+      final copie = fiche.copyWith(presences: {'1': true, '2': false});
+      expect(copie.presences['1'], isTrue);
+      expect(copie.presences['2'], isFalse);
       expect(copie.equipeId, 2);
     });
 
@@ -148,10 +155,28 @@ void main() {
   });
 
   group('Covoiturage', () {
-    Covoiturage creerCovoiturage({Map<String, int>? passagers}) {
+    Covoiturage creerCovoiturage({
+      Map<String, int>? passagers,
+      Evenement? evenement,
+    }) {
       return Covoiturage(
         id: 'test',
-        evenement: evenements.first,
+        evenement:
+            evenement ??
+            Evenement(
+              nom: 'Match',
+              date: '6 déc.',
+              dateTime: DateTime(2026, 12, 6),
+              heureDebut: '13:00',
+              heureFin: '14:00',
+              lieu: 'Gymnase',
+              ville: 'Grenoble',
+              equipe1: 'A',
+              equipe2: 'B',
+              arbitre: 'Paul',
+              presents: const [],
+              absents: const [],
+            ),
         lieuDepart: 'Départ',
         lieuArrivee: 'Arrivée',
         heureDepart: '13:00',
@@ -195,7 +220,24 @@ void main() {
     });
 
     test('filtre les covoiturages pour un évènement', () {
-      final resultat = CovoiturageRepository.pourEvenement(evenements.first);
+      final evenement = Evenement(
+        nom: 'Match',
+        date: '6 déc.',
+        dateTime: DateTime(2026, 12, 6),
+        heureDebut: '13:00',
+        heureFin: '14:00',
+        lieu: 'Gymnase',
+        ville: 'Grenoble',
+        equipe1: 'A',
+        equipe2: 'B',
+        arbitre: 'Paul',
+        presents: const [],
+        absents: const [],
+      );
+      CovoiturageRepository.liste
+        ..clear()
+        ..add(creerCovoiturage(evenement: evenement));
+      final resultat = CovoiturageRepository.pourEvenement(evenement);
       expect(resultat, isNotEmpty);
     });
   });

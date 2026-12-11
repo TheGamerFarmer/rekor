@@ -11,25 +11,33 @@ class DiscussionPage extends StatefulWidget {
     super.key,
     required this.groupe,
     required this.utilisateurs,
-    required this.onMessageEnvoye,
+    required this.onEnvoyer,
+    required this.onModifierMessage,
+    required this.onSupprimerMessage,
     required this.onQuitter,
     required this.onParticipantsAjoutes,
+    required this.onParticipantRetire,
+    required this.onRenommer,
   });
 
   // Le groupe sur lequel on a cliqué dans la liste
   final Groupe groupe;
 
+  final Future<void> Function(String nom) onRenommer;
   // Toutes les personnes connues (pour retrouver les participants du groupe)
   final List<Utilisateur> utilisateurs;
 
   // Appelée à chaque message envoyé, pour que la page des groupes le garde
-  final void Function(Message message) onMessageEnvoye;
-
+  final Future<List<Message>> Function(String texte) onEnvoyer;
+  final Future<List<Message>> Function(String id, String texte)
+  onModifierMessage;
+  final Future<List<Message>> Function(String id) onSupprimerMessage;
   // Appelée quand l'utilisateur quitte le groupe
   final VoidCallback onQuitter;
 
   // Appelée quand on ajoute des personnes au groupe
-  final void Function(Set<int> ids) onParticipantsAjoutes;
+  final void Function(Set<String> ids) onParticipantsAjoutes;
+  final Future<void> Function(String id) onParticipantRetire;
 
   @override
   State<DiscussionPage> createState() => _DiscussionPageState();
@@ -39,15 +47,14 @@ class _DiscussionPageState extends State<DiscussionPage> {
   static const _jaune = Color(0xFFFFD60A);
 
   // Raccourci : dans le State, le groupe reçu s'écrit "widget.groupe".
-  Groupe get _groupe => widget.groupe;
-
+  late Groupe _groupe = widget.groupe;
   // Copie modifiable des messages (on y ajoute ceux qu'on envoie)
   late final List<Message> _messages = List<Message>.from(
     _groupe.tousLesMessages,
   );
 
   // ids des participants (mis à jour quand on en ajoute)
-  late final Set<int> _participantIds = {..._groupe.participantIds};
+  late final Set<String> _participantIds = {..._groupe.participantIds};
 
   // Texte tapé dans la barre de saisie
   final _saisieCtrl = TextEditingController();
@@ -87,27 +94,122 @@ class _DiscussionPageState extends State<DiscussionPage> {
   }
 
   // Ajoute le message tapé à la liste
-  void _envoyer() {
+  bool _envoiEnCours = false;
+
+  Future<void> _envoyer() async {
     final texte = _saisieCtrl.text.trim();
-    if (texte.isEmpty) return;
+    if (texte.isEmpty || _envoiEnCours) return;
+    _envoiEnCours = true;
+    try {
+      final messages = await widget.onEnvoyer(texte);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+      _saisieCtrl.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _allerEnBas());
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      _envoiEnCours = false;
+    }
+  }
 
-    final maintenant = DateTime.now();
-    final message = Message(
-      id: maintenant.millisecondsSinceEpoch,
-      auteur: 'Moi', // TODO : utilisateur connecté
-      corps: texte,
-      date: maintenant,
+  Future<void> _modifierMessage(Message message) async {
+    var texteModifie = message.corps;
+    final texte = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF2C2C2E),
+        title: const Text(
+          'Modifier le message',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: TextFormField(
+          initialValue: message.corps,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 5,
+          style: const TextStyle(color: Colors.white),
+          onChanged: (valeur) => texteModifie = valeur,
+          decoration: const InputDecoration(
+            hintText: 'Votre message',
+            hintStyle: TextStyle(color: Colors.white54),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, texteModifie.trim()),
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
     );
-    setState(() => _messages.add(message));
-    _saisieCtrl.clear();
+    if (texte == null || texte.isEmpty || texte == message.corps) return;
 
-    // On prévient la page des groupes pour qu'elle garde le message
-    widget.onMessageEnvoye(message);
+    try {
+      final messages = await widget.onModifierMessage(message.id, texte);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
-    // TODO : envoyer le message à l'API
+  Future<void> _supprimerMessage(Message message) async {
+    final confirmer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF2C2C2E),
+        title: const Text(
+          'Supprimer ce message ?',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Cette action est irréversible.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmer != true) return;
 
-    // On attend que le nouveau message soit affiché, puis on descend
-    WidgetsBinding.instance.addPostFrameCallback((_) => _allerEnBas());
+    try {
+      final messages = await widget.onSupprimerMessage(message.id);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   // Ouvre la page d'informations du groupe
@@ -123,6 +225,14 @@ class _DiscussionPageState extends State<DiscussionPage> {
             // On retient les nouveaux participants ici aussi
             _participantIds.addAll(ids);
             widget.onParticipantsAjoutes(ids);
+          },
+          onRetirer: (id) async {
+            await widget.onParticipantRetire(id);
+            _participantIds.remove(id);
+          },
+          onRenommer: (nom) async {
+            await widget.onRenommer(nom);
+            if (mounted) setState(() => _groupe = _groupe.copyWith(nom: nom));
           },
         ),
       ),
@@ -223,7 +333,9 @@ class _DiscussionPageState extends State<DiscussionPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: message.auteur == 'Moi'
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
         child: Container(
           // La bulle ne dépasse pas 75 % de la largeur de l'écran
           constraints: BoxConstraints(
@@ -238,13 +350,43 @@ class _DiscussionPageState extends State<DiscussionPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                message.auteur,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    message.auteur,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (message.auteur == 'Moi')
+                    IconButton(
+                      tooltip: 'Modifier le message',
+                      onPressed: () => _modifierMessage(message),
+                      icon: const Icon(Icons.edit, size: 16),
+                      color: Colors.white70,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                    ),
+                  if (message.auteur == 'Moi')
+                    IconButton(
+                      tooltip: 'Supprimer le message',
+                      onPressed: () => _supprimerMessage(message),
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      color: Colors.white70,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(message.corps, style: const TextStyle(color: Colors.white)),

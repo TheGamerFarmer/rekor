@@ -14,6 +14,5 @@ export interface PublicationInput {
     summary: string;
     body: string;
     date: string;
-    association: string;
 }
 
