@@ -75,17 +75,31 @@ class EvenementListeCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          evenement.nom.isNotEmpty
-                              ? evenement.nom
-                              : evenement.type,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: _estMatch ? jaune : Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              evenement.nom.isNotEmpty
+                                  ? evenement.nom
+                                  : evenement.type,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _estMatch ? jaune : Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            if (evenement.nom.isNotEmpty &&
+                                evenement.type != evenement.nom)
+                              Text(
+                                evenement.type,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       if (!_estMatch)

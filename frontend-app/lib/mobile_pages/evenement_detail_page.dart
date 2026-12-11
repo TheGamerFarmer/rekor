@@ -111,7 +111,6 @@ class _EvenementDetailPageState extends State<EvenementDetailPage> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // MODIFIER : masqué pour un événement terminé
                       if (!_evenement.estTermine)
                         SizedBox(
                           height: 30,

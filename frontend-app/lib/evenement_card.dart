@@ -232,6 +232,15 @@ class EvenementCard extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
+                  if (evenement.type != evenement.nom)
+                    Text(
+                      evenement.type,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
                 ],
               ),
             ),

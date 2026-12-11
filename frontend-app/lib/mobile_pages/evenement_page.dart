@@ -894,9 +894,19 @@ class _EvenementpageState extends State<Evenementpage> {
                                 debut == null ||
                                 fin == null;
 
+                            if (manque) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Merci de remplir tous les champs.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
                             final minutesDebut =
                                 debut!.hour * 60 + debut!.minute;
-
                             final minutesFin = fin!.hour * 60 + fin!.minute;
 
                             if (minutesFin <= minutesDebut) {
@@ -904,17 +914,6 @@ class _EvenementpageState extends State<Evenementpage> {
                                 const SnackBar(
                                   content: Text(
                                     'L’heure de fin doit être strictement après l’heure de début.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-
-                            if (manque) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Merci de remplir tous les champs.',
                                   ),
                                 ),
                               );
