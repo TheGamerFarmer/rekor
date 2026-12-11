@@ -1,39 +1,63 @@
+// À placer dans lib/services/publication_service.dart
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../api/api_client.dart';
 import '../models/actualite.dart';
 
-import 'package:flutter/foundation.dart';
-
 class PublicationService {
-  // Émulateur Android : 10.0.2.2 | simulateur iOS / web / desktop : localhost
-  // Téléphone réel : l'IP de ton PC (ex. 192.168.1.20)
-  static const _base = 'http://10.0.2.2:8081/api';
-  Future<List<Actualite>> lister() async {
-    final uri = Uri.parse('$_base/publication');
-    final rep = await http
-        .get(uri, headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 10));
+  // Envoie la requête ; si le token a expiré (401), le renouvelle et réessaie
+  Future<http.Response> _appeler(
+    String methode,
+    String chemin, {
+    Object? corps,
+    int attendu = 200,
+  }) async {
+    final api = ApiClient.instance;
 
-    if (rep.statusCode == 429) {
+    Future<http.Response> tenter() async {
+      final requete = http.Request(methode, Uri.parse('${api.baseUrl}$chemin'))
+        ..headers.addAll({
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ${api.accessToken}',
+        });
+      if (corps != null) requete.body = jsonEncode(corps);
+      return http.Response.fromStream(await requete.send());
+    }
+
+    var r = await tenter();
+    if (r.statusCode == 401 && await api.refreshAccessToken()) {
+      r = await tenter();
+    }
+
+    if (r.statusCode == 429) {
       throw Exception('Trop de requêtes, réessaie dans un instant.');
     }
-    if (rep.statusCode != 200) {
-      throw Exception('Erreur serveur (${rep.statusCode})');
+    if (r.statusCode != attendu) {
+      String message = 'Erreur ${r.statusCode}';
+      try {
+        message = jsonDecode(r.body)['message'] ?? message;
+      } catch (_) {}
+      throw Exception(message);
     }
+    return r;
+  }
 
-    final corps = utf8.decode(rep.bodyBytes);
+  Future<List<Actualite>> lister() async {
+    final r = await _appeler('GET', '/publication');
+
+    final corps = utf8.decode(r.bodyBytes);
     if (!corps.trimLeft().startsWith('[')) {
-      debugPrint(
-        'Réponse inattendue de $uri : ${corps.substring(0, 200.clamp(0, corps.length))}',
+      throw Exception(
+        'Le serveur n\'a pas renvoyé du JSON '
+        '(${ApiClient.instance.baseUrl}/publication)',
       );
-      throw Exception('Le serveur n\'a pas renvoyé du JSON (URL : $uri)');
     }
 
-    final data = jsonDecode(corps) as List;
-    return data
-        .map((e) => Actualite.fromJson(e as Map<String, dynamic>))
+    return (jsonDecode(corps) as List)
+        .map((j) => Actualite.fromJson(j as Map<String, dynamic>))
         .toList();
   }
 }
