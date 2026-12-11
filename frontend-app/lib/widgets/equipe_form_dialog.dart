@@ -20,8 +20,8 @@ class _EquipeFormDialogState extends State<EquipeFormDialog> {
   static const _jaune = Color(0xFFFFD60A);
 
   late final TextEditingController _nom;
-  late final Map<int, Poste> _membres;
-  int? _capitaineId;
+  late final Map<String, Poste> _membres;
+  String? _capitaineId;
   String? _erreur;
 
   @override

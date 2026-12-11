@@ -14,7 +14,9 @@ import 'package:frontend_app/mobile_pages/creationconvoiturage.dart';
 import 'package:frontend_app/models/groupe.dart';
 import 'package:frontend_app/models/equipe.dart';
 import 'package:frontend_app/models/fiche_presence.dart';
+import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/utilisateur.dart';
+import 'package:frontend_app/services/groupe_service.dart';
 import 'package:rekor_api/api.dart' as generated;
 
 void main() {
@@ -76,6 +78,7 @@ void main() {
 
     setUp(() {
       apiClientProfil = _ApiClientProfilFictif();
+      apiClientProfil.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
       ApiClient.instance = apiClientProfil;
     });
 
@@ -93,6 +96,20 @@ void main() {
       expect(find.text('Lovelace'), findsWidgets);
       expect(find.text('ada@exemple.fr'), findsOneWidget);
       expect(find.text('Adhérent'), findsOneWidget);
+    });
+
+    testWidgets('ouvre le calendrier même si la date actuelle précède 1900', (
+      tester,
+    ) async {
+      apiClientProfil.birthday = DateTime(1815, 12, 10);
+      await afficher(tester, const ParametresPage());
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Date de naissance'));
+      await tester.tap(find.text('Date de naissance'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsOneWidget);
     });
 
     testWidgets('modifie les interrupteurs de notification', (tester) async {
@@ -271,6 +288,30 @@ void main() {
       await tester.tap(find.text('Fermer'));
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'Vérifie que le dernier administrateur de l\'association ne peut pas supprimer son compte',
+      (tester) async {
+        apiClientProfil.echecSuppressionDernierAdmin = true;
+        await afficher(tester, const ParametresPage());
+
+        await tester.ensureVisible(find.text('Supprimer mon compte'));
+        await tester.tap(find.text('Supprimer mon compte'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Supprimer').last);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Le dernier administrateur ne peut pas supprimer son compte.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Supprimer mon compte'), findsWidgets);
+        await tester.tap(find.text('Fermer'));
+        await tester.pumpAndSettle();
+      },
+    );
   });
 
   group('FichePresencePage', () {
@@ -281,18 +322,18 @@ void main() {
           equipe: const Equipe(
             id: 1,
             nom: 'Aigles',
-            capitaineId: 1,
-            membres: {1: Poste.passeur},
+            capitaineId: '1',
+            membres: {'1': Poste.passeur},
           ),
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
           ],
           fiches: [
             FichePresence(
               id: 1,
               equipeId: 1,
               date: DateTime(2026, 12, 6),
-              presences: const {1: false},
+              presences: const {'1': false},
             ),
           ],
           onFicheAjoutee: (_) {},
@@ -316,12 +357,12 @@ void main() {
           equipe: const Equipe(
             id: 1,
             nom: 'Aigles',
-            capitaineId: 1,
-            membres: {1: Poste.passeur, 2: Poste.libero},
+            capitaineId: '1',
+            membres: {'1': Poste.passeur, '2': Poste.libero},
           ),
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
           fiches: const [],
           onFicheAjoutee: (_) {},
@@ -436,15 +477,22 @@ void main() {
   });
 
   group('GroupesPage', () {
-    testWidgets('filtre les groupes puis ouvre une discussion', (tester) async {
-      await afficher(tester, const GroupesPage());
+    setUp(() {
+      FlutterSecureStorage.setMockInitialValues({});
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+    });
 
-      await tester.enterText(find.byType(TextField), 'Club');
-      await tester.pump();
-      expect(find.text('Club'), findsWidgets);
+    tearDown(() {
+      ApiClient.instance = apiClientOriginal;
+    });
+
+    testWidgets('filtre les groupes puis ouvre une discussion', (tester) async {
+      await afficher(tester, GroupesPage(service: _GroupeServiceFictif()));
+      await tester.pump(const Duration(seconds: 1));
 
       await tester.enterText(find.byType(TextField), 'Equipe');
       await tester.pump();
+      expect(find.text('Equipe Groupe 3'), findsOneWidget);
       await tester.tap(find.text('Equipe Groupe 3'));
       await tester.pumpAndSettle();
       expect(find.text('Equipe Groupe 3'), findsOneWidget);
@@ -453,7 +501,7 @@ void main() {
     testWidgets('ouvre puis ferme le formulaire de nouveau groupe', (
       tester,
     ) async {
-      await afficher(tester, const GroupesPage());
+      await afficher(tester, GroupesPage(service: _GroupeServiceFictif()));
 
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
@@ -465,14 +513,22 @@ void main() {
   });
 
   group('GroupeDetailsPage', () {
+    setUp(() {
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+    });
+
+    tearDown(() {
+      ApiClient.instance = apiClientOriginal;
+    });
+
     testWidgets('affiche les participants et ouvre le dialogue départ', (
       tester,
     ) async {
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: 'owner',
+        participantIds: const {'1'},
       );
 
       await afficher(
@@ -480,17 +536,22 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1'},
           onAjouter: (_) {},
+          onRetirer: (_) async {},
+          onRenommer: (_) async {},
         ),
       );
 
       expect(find.text('Participants (1)'), findsOneWidget);
       expect(find.text('Léa Martin'), findsOneWidget);
       expect(find.text('Créé le 01/01/2026'), findsOneWidget);
+      expect(find.text('Ajouter des personnes'), findsNothing);
+      expect(find.byIcon(Icons.person_remove), findsNothing);
+      expect(find.text('Quitter le groupe'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Quitter le groupe'));
       await tester.tap(find.text('Quitter le groupe'));
@@ -500,12 +561,16 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('ouvre le choix des personnes à ajouter', (tester) async {
+    testWidgets('seul le propriétaire peut retirer un autre participant', (
+      tester,
+    ) async {
+      ApiClient.instance.setAccessToken('e30.eyJzdWIiOiIxIn0.sig');
+      String? participantRetire;
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: '1',
+        participantIds: const {'1', '2'},
       );
 
       await afficher(
@@ -513,11 +578,56 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-            Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+            Utilisateur(id: '1', nom: 'Propriétaire', prenom: 'Alex'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1', '2'},
           onAjouter: (_) {},
+          onRetirer: (id) async {
+            participantRetire = id;
+          },
+          onRenommer: (_) async {},
+        ),
+      );
+
+      expect(find.byTooltip('Retirer Tom Durand du groupe'), findsOneWidget);
+      expect(
+        find.byTooltip('Retirer Alex Propriétaire du groupe'),
+        findsNothing,
+      );
+      expect(find.text('Quitter le groupe'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Retirer Tom Durand du groupe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retirer'));
+      await tester.pumpAndSettle();
+
+      expect(participantRetire, '2');
+      expect(find.text('Participants (1)'), findsOneWidget);
+      expect(find.text('Tom Durand'), findsNothing);
+      expect(find.text('Quitter le groupe'), findsOneWidget);
+    });
+
+    testWidgets('ouvre le choix des personnes à ajouter', (tester) async {
+      final groupe = Groupe(
+        id: '6955b9000000000000000000',
+        nom: 'Aigles',
+        proprietaireId: '1',
+        participantIds: const {'1'},
+      );
+
+      await afficher(
+        tester,
+        GroupeDetailsPage(
+          groupe: groupe,
+          utilisateurs: const [
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
+          ],
+          participantIds: const {'1'},
+          onAjouter: (_) {},
+          onRetirer: (_) async {},
+          onRenommer: (_) async {},
         ),
       );
 
@@ -529,10 +639,10 @@ void main() {
 
     testWidgets('confirme le départ du groupe', (tester) async {
       final groupe = Groupe(
-        id: 1,
+        id: '6955b9000000000000000000',
         nom: 'Aigles',
-        dateCreation: DateTime(2026, 1, 1),
-        participantIds: const {1},
+        proprietaireId: 'owner',
+        participantIds: const {'1'},
       );
 
       await afficher(
@@ -540,10 +650,12 @@ void main() {
         GroupeDetailsPage(
           groupe: groupe,
           utilisateurs: const [
-            Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
+            Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
           ],
-          participantIds: const {1},
+          participantIds: const {'1'},
           onAjouter: (_) {},
+          onRetirer: (_) async {},
+          onRenommer: (_) async {},
         ),
       );
 
@@ -589,7 +701,9 @@ class _ApiClientProfilFictif extends ApiClient {
   final changementsMotDePasse = <({String ancien, String nouveau})>[];
   bool echecChangementMotDePasse = false;
   bool echecSuppressionCompte = false;
+  bool echecSuppressionDernierAdmin = false;
   int suppressionsCompte = 0;
+  DateTime? birthday;
 
   @override
   Future<List<generated.Association>> getAssociations() async => [];
@@ -605,6 +719,7 @@ class _ApiClientProfilFictif extends ApiClient {
       pronoun: generated.UserDetailsPronounEnum.elle,
       medicalCertificate: false,
       rightOfPublicity: false,
+      birthday: birthday,
     );
   }
 
@@ -626,6 +741,12 @@ class _ApiClientProfilFictif extends ApiClient {
 
   @override
   Future<void> deleteMyProfile() async {
+    if (echecSuppressionDernierAdmin) {
+      throw generated.ApiException(
+        403,
+        'Interdiction de supprimer le dernier administrateur',
+      );
+    }
     if (echecSuppressionCompte) {
       throw StateError('Échec simulé de la suppression du compte.');
     }
@@ -634,4 +755,40 @@ class _ApiClientProfilFictif extends ApiClient {
 
   @override
   Future<void> logout() async {}
+}
+
+class _GroupeServiceFictif extends GroupeService {
+  static const _groupeId = '6955b9000000000000000000';
+
+  @override
+  Future<List<Utilisateur>> utilisateurs() async => const [
+    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+    Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
+  ];
+
+  @override
+  Future<List<Groupe>> lister() async => const [
+    Groupe(
+      id: _groupeId,
+      nom: 'Equipe Groupe 3',
+      proprietaireId: '1',
+      participantIds: {'1', '2'},
+    ),
+    Groupe(
+      id: '6955b9010000000000000000',
+      nom: 'Club',
+      proprietaireId: '1',
+      participantIds: {'1'},
+    ),
+  ];
+
+  @override
+  Future<Set<String>> membres(String groupeId) async => {'1', '2'};
+
+  @override
+  Future<List<Message>> messages(
+    String groupeId, {
+    required String moiId,
+    required Map<String, String> noms,
+  }) async => [];
 }

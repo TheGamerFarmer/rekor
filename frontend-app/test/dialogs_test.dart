@@ -19,8 +19,8 @@ void main() {
                 context: context,
                 builder: (_) => const CreerGroupeDialog(
                   utilisateurs: [
-                    Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
-                    Utilisateur(id: 2, nom: 'Durand', prenom: 'Tom'),
+                    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+                    Utilisateur(id: '2', nom: 'Durand', prenom: 'Tom'),
                   ],
                   groupeExiste: _aucunGroupe,
                 ),
@@ -48,7 +48,7 @@ void main() {
                 context: context,
                 builder: (_) => const EquipeFormDialog(
                   utilisateurs: [
-                    Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa'),
+                    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
                   ],
                 ),
               );
@@ -75,7 +75,9 @@ void main() {
               await showDialog<Set<int>>(
                 context: context,
                 builder: (_) => const AjouterPersonnesDialog(
-                  candidats: [Utilisateur(id: 1, nom: 'Martin', prenom: 'Léa')],
+                  candidats: [
+                    Utilisateur(id: '1', nom: 'Martin', prenom: 'Léa'),
+                  ],
                 ),
               );
             },
@@ -96,6 +98,22 @@ void main() {
     await ouvrirGroupe(tester);
     expect(find.text('Nouveau groupe'), findsOneWidget);
   });
+
+  testWidgets('CreerGroupeDialog reste scrollable avec le clavier ouvert', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await ouvrirGroupe(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Nouveau groupe'), findsOneWidget);
+  });
 }
 
-bool _aucunGroupe(Set<int> ids) => false;
+bool _aucunGroupe(Set<String> ids) => false;
