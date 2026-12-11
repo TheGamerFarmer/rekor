@@ -28,7 +28,9 @@ class EvenementCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white10),
       ),
-      child: _estMatch ? _pageMatch() : _pageAutre(),
+      child: SingleChildScrollView(
+        child: _estMatch ? _pageMatch() : _pageAutre(),
+      ),
     );
   }
 

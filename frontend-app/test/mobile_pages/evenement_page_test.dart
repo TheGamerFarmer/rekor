@@ -151,4 +151,25 @@ void main() {
     await tester.tap(find.text('ANNULER'));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('filtre mes événements puis applique le tri par type', (
+    tester,
+  ) async {
+    await afficher(tester);
+
+    await tester.tap(find.text('Mes événements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucun événement auquel tu participes.'), findsOneWidget);
+
+    await tester.tap(find.text('Mes événements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.sort));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ÉVÈNEMENTS'), findsOneWidget);
+    expect(find.text('Entraînement'), findsWidgets);
+    expect(find.text('Match amical'), findsOneWidget);
+  });
 }

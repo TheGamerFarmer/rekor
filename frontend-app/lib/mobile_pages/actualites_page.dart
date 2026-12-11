@@ -6,7 +6,9 @@ import '../models/actualite.dart';
 import '../services/publication_service.dart';
 
 class ActualitesPage extends StatefulWidget {
-  const ActualitesPage({super.key});
+  const ActualitesPage({super.key, this.chargerActualites});
+
+  final Future<List<Actualite>> Function()? chargerActualites;
 
   @override
   State<ActualitesPage> createState() => _ActualitesPageState();
@@ -66,7 +68,8 @@ class _ActualitesPageState extends State<ActualitesPage> {
       });
     }
     try {
-      final data = await _service.lister();
+      final data =
+          await (widget.chargerActualites?.call() ?? _service.lister());
       if (!mounted) return;
       setState(() {
         _actualites = data;
