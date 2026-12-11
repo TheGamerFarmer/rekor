@@ -521,7 +521,7 @@ class _EvenementpageState extends State<Evenementpage> {
   // Bouton MODIFIER (page détails)
   Future<Evenement?> _modifierEvenement(Evenement ancien) async {
     final modifie = await _formulaire(existant: ancien);
-    if (modifie == null) return null;
+    if (!mounted || modifie == null) return null;
 
     // Vérifier que l'événement possède bien ses identifiants
     if (modifie.id.isEmpty || modifie.group.isEmpty) {
@@ -711,8 +711,6 @@ class _EvenementpageState extends State<Evenementpage> {
             final type = _types[typeIndex];
             final estMatch =
                 type == 'Match amical' || type == 'Match compétition';
-            final aDescription = true;
-            final aNom = true; // le nom est demandé pour tous les types
 
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -826,8 +824,7 @@ class _EvenementpageState extends State<Evenementpage> {
                     const SizedBox(height: 8),
 
                     // NOM (tous les types)
-                    if (aNom)
-                      _ligne('Nom :', _champTexte(nomCtrl, 'insérer un texte')),
+                    _ligne('Nom :', _champTexte(nomCtrl, 'insérer un texte')),
 
                     // ÉQUIPES (matchs uniquement)
                     if (estMatch) ...[
@@ -928,19 +925,17 @@ class _EvenementpageState extends State<Evenementpage> {
                     ),
 
                     // DESCRIPTION (facultative)
-                    if (aDescription) ...[
-                      const SizedBox(height: 7),
-                      const Text(
-                        'Description (facultative) :',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 13,
-                          color: Colors.white,
-                        ),
+                    const SizedBox(height: 7),
+                    const Text(
+                      'Description (facultative) :',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        color: Colors.white,
                       ),
-                      const SizedBox(height: 8),
-                      _champDescription(descriptionCtrl),
-                    ],
+                    ),
+                    const SizedBox(height: 8),
+                    _champDescription(descriptionCtrl),
 
                     const SizedBox(height: 20),
 
@@ -953,7 +948,7 @@ class _EvenementpageState extends State<Evenementpage> {
                           const SizedBox(width: 8),
                           _boutonAction(modif ? 'ENREGISTRER' : 'VALIDER', () {
                             final manque =
-                                (aNom && nomCtrl.text.trim().isEmpty) ||
+                                nomCtrl.text.trim().isEmpty ||
                                 (estMatch &&
                                     (equipe1Ctrl.text.trim().isEmpty ||
                                         equipe2Ctrl.text.trim().isEmpty)) ||
@@ -999,11 +994,9 @@ class _EvenementpageState extends State<Evenementpage> {
                               Evenement(
                                 id: existant?.id ?? '',
                                 group: existant?.group ?? '',
-                                nom: aNom ? nomCtrl.text.trim() : type,
+                                nom: nomCtrl.text.trim(),
                                 type: type,
-                                description: aDescription
-                                    ? descriptionCtrl.text.trim()
-                                    : '',
+                                description: descriptionCtrl.text.trim(),
                                 dateTime: DateTime(
                                   d.year,
                                   d.month,

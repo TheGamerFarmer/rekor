@@ -234,7 +234,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             try {
                               await EvenementApi.participer(e.id, present);
                             } catch (err) {
-                              if (!mounted) return;
+                              if (!mounted || !context.mounted) return;
                               setState(
                                 () => e.definirPresence(
                                   utilisateurActuel,
