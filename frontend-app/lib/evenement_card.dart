@@ -232,8 +232,9 @@ class EvenementCard extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  // Nom uniquement pour "Autres"
-                  if (evenement.type == 'Autres')
+                  // Nom de l'événement (sauf s'il répète le type)
+                  if (evenement.nom.trim().isNotEmpty &&
+                      evenement.nom.trim() != evenement.type)
                     Text(
                       evenement.nom,
                       style: TextStyle(

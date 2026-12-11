@@ -236,12 +236,16 @@ class EvenementListeCard extends StatelessWidget {
     );
   }
 
-  // ENTRAÎNEMENT / RÉUNION / AUTRES : nom (pour "Autres") + description si elle existe
+  // ENTRAÎNEMENT / RÉUNION / AUTRES : nom + description (si elle existe)
   List<Widget> _detailsAutre() {
     final aDescription = evenement.description.trim().isNotEmpty;
+    // On évite de répéter le type (ex. anciens événements nommés "Entraînement")
+    final aNom =
+        evenement.nom.trim().isNotEmpty &&
+        evenement.nom.trim() != evenement.type;
 
     return [
-      if (evenement.type == 'Autres')
+      if (aNom)
         Text(
           evenement.nom,
           maxLines: 1,
@@ -252,7 +256,7 @@ class EvenementListeCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-      if (evenement.type == 'Autres' && aDescription) const SizedBox(height: 4),
+      if (aNom && aDescription) const SizedBox(height: 4),
       if (aDescription)
         Text(
           evenement.description,

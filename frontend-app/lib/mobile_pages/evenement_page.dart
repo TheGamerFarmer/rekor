@@ -666,9 +666,7 @@ class _EvenementpageState extends State<Evenementpage> {
       return TimeOfDay(hour: heure, minute: minute);
     }
 
-    final nomCtrl = TextEditingController(
-      text: (existant != null && existant.type == 'Autres') ? existant.nom : '',
-    );
+    final nomCtrl = TextEditingController(text: existant?.nom ?? '');
     final descriptionCtrl = TextEditingController(
       text: existant?.description ?? '',
     );
@@ -714,7 +712,7 @@ class _EvenementpageState extends State<Evenementpage> {
             final estMatch =
                 type == 'Match amical' || type == 'Match compétition';
             final aDescription = true;
-            final aNom = type == 'Autres';
+            final aNom = true; // le nom est demandé pour tous les types
 
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -827,7 +825,7 @@ class _EvenementpageState extends State<Evenementpage> {
 
                     const SizedBox(height: 8),
 
-                    // NOM (uniquement pour "Autres")
+                    // NOM (tous les types)
                     if (aNom)
                       _ligne('Nom :', _champTexte(nomCtrl, 'insérer un texte')),
 
@@ -859,10 +857,22 @@ class _EvenementpageState extends State<Evenementpage> {
                         'JJ/MM/AAAA',
                         lectureSeule: true,
                         onTap: () async {
+                          // Pas de date dans le passé : on commence à aujourd'hui
+                          final maintenant = DateTime.now();
+                          final aujourdhui = DateTime(
+                            maintenant.year,
+                            maintenant.month,
+                            maintenant.day,
+                          );
+                          final depart =
+                              (date != null && !date!.isBefore(aujourdhui))
+                              ? date!
+                              : aujourdhui;
+
                           final choix = await showDatePicker(
                             context: ctx,
-                            initialDate: date ?? DateTime.now(),
-                            firstDate: DateTime(2020),
+                            initialDate: depart,
+                            firstDate: aujourdhui,
                             lastDate: DateTime(2100),
                             builder: _themeSombre,
                           );
@@ -964,6 +974,26 @@ class _EvenementpageState extends State<Evenementpage> {
                             }
 
                             final d = date!;
+
+                            // Interdit de créer / modifier vers une date passée
+                            final debutChoisi = DateTime(
+                              d.year,
+                              d.month,
+                              d.day,
+                              debut!.hour,
+                              debut!.minute,
+                            );
+                            if (debutChoisi.isBefore(DateTime.now())) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'L’évènement doit être dans le futur.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
                             Navigator.pop(
                               ctx,
                               Evenement(
