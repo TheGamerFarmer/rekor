@@ -880,13 +880,30 @@ Le back et le web sont fabriqués en images et publiés sur GitHub Container Reg
 
 ### 9.2 La stack complète
 
-Le fichier `docker-compose.prod.yml` est publié lui aussi. N'importe qui peut lancer la version publiée, **sans avoir le code** :
+Le fichier `docker-compose.prod.yml` est publié lui aussi.
+
+**Avec le code** (par exemple pour tester la stack de production en local) :
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d
+```
+
+**Sans le code** (par exemple pour une démonstration sur une autre machine) :
 
 ```powershell
 docker compose -f oci://ghcr.io/thegamerfarmer/rekor:latest up
 ```
 
-Il faut seulement définir `DB_USER`, `DB_PASSWORD` et `DB_NAME` dans l'environnement. C'est pratique pour une démonstration sur une autre machine.
+Dans les deux cas, il faut définir les variables suivantes dans un fichier `.env` à la racine :
+
+| Variable      | Rôle                                      |
+| ------------- | ----------------------------------------- |
+| `DB_NAME`     | nom de la base MongoDB                    |
+| `DB_USER`     | identifiant administrateur MongoDB        |
+| `DB_PASSWORD` | mot de passe administrateur MongoDB       |
+| `JWT_SECRET`  | secret utilisé pour signer les tokens JWT |
+| `UPLOAD_DIR`  | répertoire de stockage des fichiers       |
+| `PORT_PROD`   | port exposé pour le frontend web          |
 
 ### 9.3 L'application mobile
 
@@ -1123,7 +1140,8 @@ Ce que le système met en place, c'est le **cadre** : pas encore le produit. Il 
 | `docker compose logs backend`                                    | lire les journaux du back       |
 | `docker compose down`                                            | arrêter, en gardant les données |
 | `docker compose down -v`                                         | arrêter et supprimer la base    |
-| `docker compose -f oci://ghcr.io/thegamerfarmer/rekor:latest up` | lancer la version publiée       |
+| `docker compose -f docker-compose.prod.yml up -d`               | lancer la stack de production en local  |
+| `docker compose -f oci://ghcr.io/thegamerfarmer/rekor:latest up` | lancer la version publiée sans le code  |
 
 **Git**
 
