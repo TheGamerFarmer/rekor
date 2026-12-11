@@ -12,8 +12,11 @@ class EvenementCard extends StatelessWidget {
   bool get _estMatch =>
       evenement.type == 'Match amical' || evenement.type == 'Match compétition';
 
-  bool get _aDescription =>
-      evenement.type == 'Réunion' || evenement.type == 'Autres';
+  // La description s'affiche pour tous les types, dès qu'elle n'est pas vide
+  bool get _aDescription => evenement.description.trim().isNotEmpty;
+
+  // L'heure n'est connue que si le back l'a renvoyée
+  bool get _aHeure => evenement.heureDebut.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,9 @@ class EvenementCard extends StatelessWidget {
                   _information(
                     Icons.calendar_today,
                     evenement.date,
-                    '${evenement.heureDebut}-${evenement.heureFin}',
+                    _aHeure
+                        ? '${evenement.heureDebut}-${evenement.heureFin}'
+                        : '',
                   ),
                   const SizedBox(height: 12),
                   _information(
@@ -219,7 +224,7 @@ class EvenementCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    evenement.type,
+                    evenement.nom,
                     style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 18,
@@ -227,16 +232,6 @@ class EvenementCard extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  // Nom uniquement pour "Autres"
-                  if (evenement.type == 'Autres')
-                    Text(
-                      evenement.nom,
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        color: jaune,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -249,12 +244,17 @@ class EvenementCard extends StatelessWidget {
 
         // INFOS EN LIGNES PLEINE LARGEUR
         _ligneInfo(Icons.calendar_today, evenement.date),
-        const SizedBox(height: 14),
-        _ligneInfo(
-          Icons.access_time,
-          '${evenement.heureDebut} - ${evenement.heureFin}'
-          '${duree.isEmpty ? '' : '  ($duree)'}',
-        ),
+
+        // Heure : uniquement si elle est connue
+        if (_aHeure) ...[
+          const SizedBox(height: 14),
+          _ligneInfo(
+            Icons.access_time,
+            '${evenement.heureDebut} - ${evenement.heureFin}'
+            '${duree.isEmpty ? '' : '  ($duree)'}',
+          ),
+        ],
+
         const SizedBox(height: 14),
         _ligneInfo(
           Icons.location_on,
@@ -263,7 +263,7 @@ class EvenementCard extends StatelessWidget {
               : '${evenement.lieu}\n${evenement.ville}',
         ),
 
-        // DESCRIPTION (Réunion et Autres)
+        // DESCRIPTION (tous les types, si elle n'est pas vide)
         if (_aDescription) ...[
           const SizedBox(height: 18),
           const Divider(color: Color(0xFF444444), height: 1),
@@ -341,50 +341,6 @@ class EvenementCard extends StatelessWidget {
       ),
     ];
   }
-
-  // Barre verte / rouge : participation d'un coup d'œil
-  /*Widget _barreParticipation() {
-    final p = evenement.presents.length;
-    final a = evenement.absents.length;
-
-    if (p + a == 0) {
-      return const Text(
-        'Aucune réponse pour le moment.',
-        style: TextStyle(color: Colors.white54, fontSize: 11),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            height: 7,
-            child: Row(
-              children: [
-                if (p > 0)
-                  Expanded(
-                    flex: p,
-                    child: Container(color: Colors.greenAccent),
-                  ),
-                if (a > 0)
-                  Expanded(
-                    flex: a,
-                    child: Container(color: Colors.redAccent),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '$p présent${p > 1 ? 's' : ''} / $a absent${a > 1 ? 's' : ''}',
-          style: const TextStyle(color: Colors.white70, fontSize: 11),
-        ),
-      ],
-    );
-  }*/
 
   // Une ligne d'info : icône + texte
   Widget _ligneInfo(IconData icone, String texte) {
