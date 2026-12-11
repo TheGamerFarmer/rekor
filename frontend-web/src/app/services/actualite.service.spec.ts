@@ -1,9 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { AssociationsService } from '../api/api/associations.service';
 import { PublicationsService } from '../api/api/publications.service';
-import { ASSOCIATION_NAME } from '../constants';
 import { ActualiteService, getActualiteApiErrorMessage } from './actualite.service';
 
 describe('ActualiteService', () => {
@@ -19,7 +17,6 @@ describe('ActualiteService', () => {
   const createPublication = vi.fn();
   const updatePublication = vi.fn();
   const deletePublication = vi.fn();
-  const listAssociations = vi.fn();
 
   beforeEach(() => {
     listPublications.mockReset().mockReturnValue(of([publication]));
@@ -27,9 +24,6 @@ describe('ActualiteService', () => {
     createPublication.mockReset().mockReturnValue(of(undefined));
     updatePublication.mockReset().mockReturnValue(of(undefined));
     deletePublication.mockReset().mockReturnValue(of(undefined));
-    listAssociations
-      .mockReset()
-      .mockReturnValue(of([{ _id: '507f1f77bcf86cd799439022', name: ASSOCIATION_NAME }]));
     TestBed.configureTestingModule({
       providers: [
         {
@@ -42,7 +36,6 @@ describe('ActualiteService', () => {
             deletePublication,
           },
         },
-        { provide: AssociationsService, useValue: { listAssociations } },
       ],
     });
   });
@@ -67,7 +60,7 @@ describe('ActualiteService', () => {
     expect(service.error()).toBeNull();
   });
 
-  it('creates a publication using its association ID', async () => {
+  it('creates a publication without requesting an association', async () => {
     const service = TestBed.inject(ActualiteService);
 
     await new Promise<void>((resolve, reject) => {
@@ -82,36 +75,13 @@ describe('ActualiteService', () => {
         .subscribe({ complete: resolve, error: reject });
     });
 
-    expect(listAssociations).toHaveBeenCalledOnce();
     expect(createPublication).toHaveBeenCalledWith({
       title: 'Nouveau titre',
       summary: 'Un résumé',
       body: 'Le contenu',
-      association: '507f1f77bcf86cd799439022',
       date: '2026-12-09T00:00:00.000Z',
     });
     expect(listPublications).not.toHaveBeenCalled();
-  });
-
-  it('does not send a publication when the configured association is unavailable', () => {
-    listAssociations.mockReturnValue(of([]));
-    const service = TestBed.inject(ActualiteService);
-    let error: unknown;
-
-    service
-      .add({
-        titre: 'Titre',
-        summary: 'Résumé',
-        corps: 'Contenu',
-        date: '2026-12-09',
-        image: '/images/volley2.jpg',
-      })
-      .subscribe({ error: (requestError: unknown) => (error = requestError) });
-
-    expect(error).toEqual(
-      new Error(`L'association « ${ASSOCIATION_NAME} » est introuvable sur le serveur.`),
-    );
-    expect(createPublication).not.toHaveBeenCalled();
   });
 
   it('surfaces backend errors when loading publications', () => {

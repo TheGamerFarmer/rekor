@@ -1,10 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, finalize, map, switchMap, tap } from 'rxjs';
-import { AssociationsService } from '../api/api/associations.service';
+import { Observable, finalize, map, tap } from 'rxjs';
 import { PublicationsService } from '../api/api/publications.service';
 import type { PublicationDetails } from '../api/model/publicationDetails';
-import { ASSOCIATION_NAME } from '../constants';
 import {
   type Actualite,
   type ActualiteInput,
@@ -14,7 +12,6 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ActualiteService {
   private readonly publicationsApi = inject(PublicationsService);
-  private readonly associationsApi = inject(AssociationsService);
   private readonly news = signal<Actualite[]>([]);
   readonly actualites = this.news.asReadonly();
   readonly loading = signal(false);
@@ -47,26 +44,16 @@ export class ActualiteService {
     );
   }
 
-  /** Creates a publication using the configured club association. */
+  /** Creates a publication; the backend assigns the authenticated user's association. */
   add(values: ActualiteInput): Observable<void> {
-    return this.associationsApi.listAssociations().pipe(
-      switchMap((associations) => {
-        const association = associations.find(({ name }) => name === ASSOCIATION_NAME);
-        if (!association) {
-          throw new Error(`L'association « ${ASSOCIATION_NAME} » est introuvable sur le serveur.`);
-        }
-
-        return this.publicationsApi
-          .createPublication({
-            title: values.titre,
-            summary: values.summary,
-            body: values.corps,
-            association: association._id,
-            date: toPublicationDate(values.date),
-          })
-          .pipe(map(() => undefined));
-      }),
-    );
+    return this.publicationsApi
+      .createPublication({
+        title: values.titre,
+        summary: values.summary,
+        body: values.corps,
+        date: toPublicationDate(values.date),
+      })
+      .pipe(map(() => undefined));
   }
 
   update(id: string, values: ActualiteInput): Observable<void> {

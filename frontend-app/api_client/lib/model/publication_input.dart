@@ -17,7 +17,6 @@ class PublicationInput {
     required this.summary,
     required this.body,
     required this.date,
-    required this.association,
   });
 
   String title;
@@ -28,15 +27,12 @@ class PublicationInput {
 
   DateTime date;
 
-  String association;
-
   @override
   bool operator ==(Object other) => identical(this, other) || other is PublicationInput &&
     other.title == title &&
     other.summary == summary &&
     other.body == body &&
-    other.date == date &&
-    other.association == association;
+    other.date == date;
 
   @override
   int get hashCode =>
@@ -44,11 +40,10 @@ class PublicationInput {
     (title.hashCode) +
     (summary.hashCode) +
     (body.hashCode) +
-    (date.hashCode) +
-    (association.hashCode);
+    (date.hashCode);
 
   @override
-  String toString() => 'PublicationInput[title=$title, summary=$summary, body=$body, date=$date, association=$association]';
+  String toString() => 'PublicationInput[title=$title, summary=$summary, body=$body, date=$date]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -56,7 +51,6 @@ class PublicationInput {
       json[r'summary'] = this.summary;
       json[r'body'] = this.body;
       json[r'date'] = this.date.toUtc().toIso8601String();
-      json[r'association'] = this.association;
     return json;
   }
 
@@ -79,8 +73,6 @@ class PublicationInput {
         assert(json[r'body'] != null, 'Required key "PublicationInput[body]" has a null value in JSON.');
         assert(json.containsKey(r'date'), 'Required key "PublicationInput[date]" is missing from JSON.');
         assert(json[r'date'] != null, 'Required key "PublicationInput[date]" has a null value in JSON.');
-        assert(json.containsKey(r'association'), 'Required key "PublicationInput[association]" is missing from JSON.');
-        assert(json[r'association'] != null, 'Required key "PublicationInput[association]" has a null value in JSON.');
         return true;
       }());
 
@@ -89,7 +81,6 @@ class PublicationInput {
         summary: mapValueOfType<String>(json, r'summary')!,
         body: mapValueOfType<String>(json, r'body')!,
         date: mapDateTime(json, r'date', r'')!,
-        association: mapValueOfType<String>(json, r'association')!,
       );
     }
     return null;
@@ -141,7 +132,6 @@ class PublicationInput {
     'summary',
     'body',
     'date',
-    'association',
   };
 }
 

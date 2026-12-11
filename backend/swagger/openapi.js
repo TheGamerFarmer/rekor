@@ -145,7 +145,6 @@ const PublicationInput = z
     summary: z.string().min(1).openapi({ example: 'Résumé du tournoi à venir' }),
     body: z.string().min(1).openapi({ example: 'Le tournoi aura lieu le samedi 20 mars…' }),
     date: z.iso.datetime().openapi({ example: '2025-03-15T10:30:00.000Z' }),
-    association: Id.openapi({ example: '6ac8c78e50318b28d457048f' }),
   })
   .openapi('PublicationInput');
 
