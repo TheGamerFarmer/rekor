@@ -22,7 +22,7 @@ class EvenementApi {
           'Authorization': 'Bearer ${api.accessToken}',
         });
       if (corps != null) requete.body = jsonEncode(corps);
-      return http.Response.fromStream(await requete.send());
+      return http.Response.fromStream(await api.send(requete));
     }
 
     var r = await tenter();

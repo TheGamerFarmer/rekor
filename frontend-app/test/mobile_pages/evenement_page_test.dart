@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend_app/mobile_pages/evenement_page.dart';
 
+import '../helpers/fixtures.dart';
+
 void main() {
+  setUp(initialiserEvenementsTest);
+
   Future<void> afficher(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1100));
     await tester.pumpWidget(const MaterialApp(home: Evenementpage()));

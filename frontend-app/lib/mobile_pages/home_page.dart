@@ -147,10 +147,14 @@ class _MyHomePageState extends State<MyHomePage> {
                   return const CircularProgressIndicator();
                 }
                 if (snap.hasError) {
-                  return Text(
-                    'Impossible de charger les évènements\n${snap.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70),
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    color: const Color(0xFF1E1E1E),
+                    child: Text(
+                      'Impossible de charger les évènements\n${snap.error}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                   );
                 }
 

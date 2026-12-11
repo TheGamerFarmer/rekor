@@ -10,6 +10,8 @@ import 'package:frontend_app/models/groupe.dart';
 import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/utilisateur.dart';
 
+import '../helpers/fixtures.dart';
+
 void main() {
   final apiClientOriginal = ApiClient.instance;
 
@@ -40,6 +42,7 @@ void main() {
   });
 
   testWidgets('EvenementDetailPage affiche les détails', (tester) async {
+    initialiserEvenementsTest();
     final evenement = evenements.first;
     await afficher(
       tester,

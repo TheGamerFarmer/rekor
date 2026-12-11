@@ -99,41 +99,42 @@ class Covoiturage {
 // "Base de données" en mémoire : elle survit à la navigation entre pages
 // (mais pas à la fermeture de l'app)
 class CovoiturageRepository {
-  static final List<Covoiturage> liste = [
-    // Covoiturage statique : toujours présent au lancement de l'app
-    Covoiturage(
-      id: 'demo1',
-      evenement: evenements.first, // ta liste d'évènements
-      lieuDepart: 'Gymnase de Meylan',
-      lieuArrivee: 'Salle des sports',
-      heureDepart: '13:00',
-      heureArrivee: '14:00',
-      carburant: 'ESSENCE SP95',
-      placesTotales: 4,
-      coutTotal: 20,
-      conducteur: 'Paul',
-      date: evenements.first.dateTime,
-    ),
+  static final List<Covoiturage> liste = _creerListe();
 
-    // DÉMO : covoiturage dont JE suis le conducteur, avec deux passagers,
-    // pour tester l'onglet "MES COÛTS" (partie "Ce qu'on me doit").
-    // Tu peux supprimer ce bloc quand tu as fini de tester.
-    Covoiturage(
-      id: 'demo2',
-      evenement: evenements.first,
-      lieuDepart: 'Gare de Grenoble',
-      lieuArrivee: 'Salle des sports',
-      heureDepart: '12:30',
-      heureArrivee: '13:30',
-      carburant: 'DIESEL',
-      placesTotales: 4,
-      coutTotal: 25,
-      conducteur: utilisateurActuel,
-      date: evenements.first.dateTime,
-      passagers: {'Léa': 1, 'Tom': 2},
-      paiements: {'Léa': StatutPaiement.enAttente},
-    ),
-  ];
+  static List<Covoiturage> _creerListe() {
+    if (evenements.isEmpty) return [];
+    final evenement = evenements.first;
+    return [
+      Covoiturage(
+        id: 'demo1',
+        evenement: evenement,
+        lieuDepart: 'Gymnase de Meylan',
+        lieuArrivee: 'Salle des sports',
+        heureDepart: '13:00',
+        heureArrivee: '14:00',
+        carburant: 'ESSENCE SP95',
+        placesTotales: 4,
+        coutTotal: 20,
+        conducteur: 'Paul',
+        date: evenement.dateTime,
+      ),
+      Covoiturage(
+        id: 'demo2',
+        evenement: evenement,
+        lieuDepart: 'Gare de Grenoble',
+        lieuArrivee: 'Salle des sports',
+        heureDepart: '12:30',
+        heureArrivee: '13:30',
+        carburant: 'DIESEL',
+        placesTotales: 4,
+        coutTotal: 25,
+        conducteur: utilisateurActuel,
+        date: evenement.dateTime,
+        passagers: {'Léa': 1, 'Tom': 2},
+        paiements: {'Léa': StatutPaiement.enAttente},
+      ),
+    ];
+  }
 
   static List<Covoiturage> pourEvenement(Evenement e) =>
       liste.where((c) => c.evenement == e).toList();

@@ -12,6 +12,9 @@ import 'package:frontend_app/mobile_pages/statistique_page.dart';
 import 'package:frontend_app/models/equipe.dart';
 import 'package:frontend_app/models/fiche_presence.dart';
 import 'package:frontend_app/models/utilisateur.dart';
+import 'package:frontend_app/listevenement.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   final apiClientOriginal = ApiClient.instance;
@@ -24,6 +27,7 @@ void main() {
 
   tearDown(() async {
     ApiClient.instance = apiClientOriginal;
+    evenements = [];
     TestWidgetsFlutterBinding
             .instance
             .platformDispatcher
@@ -34,9 +38,13 @@ void main() {
   testWidgets('MyHomePage affiche le calendrier et les prochains évènements', (
     tester,
   ) async {
+    ApiClient.instance = ApiClient(
+      'http://localhost',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
     await afficher(tester, const MyHomePage(title: 'Accueil'));
     expect(find.text('Gières Volley ball Club'), findsOneWidget);
-    expect(find.text('PROCHAIN ÉVÈNEMENT'), findsOneWidget);
+    expect(find.text('PROCHAINS ÉVÈNEMENTS'), findsOneWidget);
   });
 
   testWidgets('Evenementpage change d’onglet et de tri', (tester) async {

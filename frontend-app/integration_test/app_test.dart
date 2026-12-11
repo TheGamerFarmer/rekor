@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend_app/api/api_client.dart';
 import 'package:frontend_app/main.dart' as app;
 import 'package:integration_test/integration_test.dart';
 import 'package:http/http.dart' as http;
@@ -42,7 +43,38 @@ void main() {
       return http.Response('', 204);
     },
     'GET /association': (_) => jsonResponse([]),
+    'GET /event': (_) => jsonResponse([
+      {
+        'id': 'e2e-event',
+        'name': 'Entraînement integration',
+        'date': DateTime.now().add(const Duration(days: 30)).toIso8601String(),
+        'duration': 60,
+        'place': 'Gymnase',
+        'type': 'Entrainement',
+        'description': '',
+        'group': 'e2e-group',
+      },
+    ]),
+    'GET /event/e2e-event/participants': (_) => jsonResponse([]),
   };
+
+  testWidgets('application : affiche le calendrier et les évènements', (
+    tester,
+  ) async {
+    installBackend(
+      'mock',
+      mocks: mocks(
+        onProfileUpdate: (_) {},
+        onPasswordChange: (_) {},
+        onAccountDelete: (_) {},
+      ),
+    );
+    ApiClient.instance.setAccessToken('e30.eyJzdWIiOiJlMmUtdXNlciJ9.sig');
+
+    await tester.pumpWidget(app.MyApp(sessionFuture: Future.value(true)));
+    await pumpUntilFound(tester, find.text('PROCHAINS ÉVÈNEMENTS'));
+    await pumpUntilFound(tester, find.text('Entraînement integration'));
+  });
 
   Future<void> ouvrirParametres(WidgetTester tester) async {
     FlutterSecureStorage.setMockInitialValues({});

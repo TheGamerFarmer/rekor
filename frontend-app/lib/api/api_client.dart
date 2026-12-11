@@ -95,6 +95,9 @@ class ApiClient {
 
   String? get accessToken => _bearerAuth.accessToken as String?;
 
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _httpClient.send(request);
+
   /// Id de l'utilisateur connecté (champ "sub" du token).
   String get moiId {
     final partie = accessToken!.split('.')[1];
