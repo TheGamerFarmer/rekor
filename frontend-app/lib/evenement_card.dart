@@ -224,7 +224,7 @@ class EvenementCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    evenement.nom,
+                    evenement.type,
                     style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 18,
@@ -232,13 +232,14 @@ class EvenementCard extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  if (evenement.type != evenement.nom)
+                  // Nom uniquement pour "Autres"
+                  if (evenement.type == 'Autres')
                     Text(
-                      evenement.type,
-                      style: const TextStyle(
+                      evenement.nom,
+                      style: TextStyle(
                         fontFamily: 'Poppins',
-                        color: Colors.white70,
-                        fontSize: 12,
+                        fontSize: 13,
+                        color: jaune,
                       ),
                     ),
                 ],
@@ -256,7 +257,7 @@ class EvenementCard extends StatelessWidget {
 
         // Heure : uniquement si elle est connue
         if (_aHeure) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _ligneInfo(
             Icons.access_time,
             '${evenement.heureDebut} - ${evenement.heureFin}'
@@ -264,7 +265,7 @@ class EvenementCard extends StatelessWidget {
           ),
         ],
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         _ligneInfo(
           Icons.location_on,
           evenement.ville.isEmpty
@@ -287,12 +288,21 @@ class EvenementCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            evenement.description,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              color: Colors.white70,
-              fontSize: 12,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              evenement.description,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                color: Colors.white70,
+                fontSize: 12,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -327,36 +337,123 @@ class EvenementCard extends StatelessWidget {
   // Présents + absents (commun à toutes les pages)
   List<Widget> _presences() {
     return [
-      Text(
-        'Présents (${evenement.presents.length})',
-        style: const TextStyle(color: Colors.greenAccent, fontSize: 10),
+      _titreListe(
+        'Présents',
+        evenement.presents.length,
+        Colors.greenAccent,
+        Icons.check_circle,
       ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 5,
-        runSpacing: 18,
-        children: evenement.presents.map((nom) => _joueur(nom)).toList(),
+      const SizedBox(height: 10),
+      _pastilles(evenement.presents, Colors.greenAccent),
+      const SizedBox(height: 22),
+      _titreListe(
+        'Absents',
+        evenement.absents.length,
+        Colors.redAccent,
+        Icons.cancel,
       ),
-      const SizedBox(height: 25),
-      Text(
-        'Absents (${evenement.absents.length})',
-        style: const TextStyle(color: Colors.redAccent, fontSize: 10),
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 5,
-        runSpacing: 18,
-        children: evenement.absents.map((nom) => _joueur(nom)).toList(),
-      ),
+      const SizedBox(height: 10),
+      _pastilles(evenement.absents, Colors.redAccent),
     ];
   }
 
-  // Une ligne d'info : icône + texte
+  // Titre d'une liste avec son compteur
+  Widget _titreListe(String titre, int nombre, Color couleur, IconData icone) {
+    return Row(
+      children: [
+        Icon(icone, color: couleur, size: 18),
+        const SizedBox(width: 8),
+        Text(
+          titre,
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            color: couleur,
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: couleur.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$nombre',
+            style: TextStyle(
+              color: couleur,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Liste de noms sous forme de pastilles (ou message si vide)
+  Widget _pastilles(List<String> noms, Color couleur) {
+    if (noms.isEmpty) {
+      return const Text(
+        'Personne pour le moment',
+        style: TextStyle(color: Colors.white38, fontSize: 11),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: noms.map((nom) => _pastille(nom, couleur)).toList(),
+    );
+  }
+
+  Widget _pastille(String nom, Color couleur) {
+    final initiale = nom.trim().isEmpty ? '?' : nom.trim()[0].toUpperCase();
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
+      decoration: BoxDecoration(
+        color: couleur.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: couleur.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 11,
+            backgroundColor: couleur.withValues(alpha: 0.25),
+            child: Text(
+              initiale,
+              style: TextStyle(
+                color: couleur,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(nom, style: const TextStyle(color: Colors.white, fontSize: 11)),
+        ],
+      ),
+    );
+  }
+
+  // Une ligne d'info : icône dans un rond + texte
   Widget _ligneInfo(IconData icone, String texte) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icone, color: jaune, size: 20),
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: jaune.withValues(alpha: 0.12),
+          ),
+          child: Icon(icone, color: jaune, size: 19),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -442,30 +539,6 @@ class EvenementCard extends StatelessWidget {
         nom,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Colors.white, fontSize: 9),
-      ),
-    );
-  }
-
-  // JOUEURS
-  Widget _joueur(String nom) {
-    return SizedBox(
-      width: 98,
-      child: Row(
-        children: [
-          const CircleAvatar(
-            radius: 12,
-            backgroundColor: Colors.white24,
-            child: Icon(Icons.person, color: Colors.white, size: 15),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              nom,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 9),
-            ),
-          ),
-        ],
       ),
     );
   }

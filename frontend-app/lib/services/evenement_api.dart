@@ -70,4 +70,33 @@ class EvenementApi {
     }
     return null;
   }
+
+  // ---------- NOUVEAU : participants d'un événement ----------
+
+  // Liste brute : [{id, event, participe, user}, ...]
+  static Future<List<Map<String, dynamic>>> participants(String eventId) async {
+    final r = await _appeler('GET', '/event/$eventId/participants');
+    if (r.statusCode != 200) {
+      throw Exception('Erreur ${r.statusCode} : ${r.body}');
+    }
+    return (jsonDecode(r.body) as List).cast<Map<String, dynamic>>();
+  }
+
+  // Correspondance id utilisateur -> "Prénom Nom"
+  static Future<Map<String, String>> nomsUtilisateurs() async {
+    final r = await _appeler('GET', '/users');
+    if (r.statusCode != 200) {
+      throw Exception('Erreur ${r.statusCode} : ${r.body}');
+    }
+    final noms = <String, String>{};
+    for (final u in jsonDecode(r.body) as List) {
+      final prenom = (u['firstName'] ?? '').toString().trim();
+      final nom = (u['name'] ?? '').toString().trim();
+      noms[u['id'].toString()] = [
+        prenom,
+        nom,
+      ].where((s) => s.isNotEmpty).join(' ');
+    }
+    return noms;
+  }
 }

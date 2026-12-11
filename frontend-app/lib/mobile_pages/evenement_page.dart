@@ -5,6 +5,7 @@ import '../../listevenement.dart';
 import '../../evenement_liste_card.dart';
 import 'evenement_detail_page.dart';
 import '../../api/api_client.dart';
+import '../../services/evenement_api.dart';
 
 import 'package:rekor_api/api.dart' as generated;
 
@@ -53,6 +54,11 @@ class _EvenementpageState extends State<Evenementpage> {
   bool _chargement = true;
   String? _erreur;
 
+  // Filtre "Mes événements" : ceux où je suis présent
+  bool _mesEvenements = false;
+  bool _chargementMes = false;
+  Set<String> _mesIds = {};
+
   // ---------- CHARGEMENT DEPUIS REKOR ----------
 
   @override
@@ -79,6 +85,9 @@ class _EvenementpageState extends State<Evenementpage> {
         _chargement = false;
         _erreur = null;
       });
+
+      // Si le filtre est actif, on le recalcule (création, suppression...)
+      if (_mesEvenements) await _chargerMesIds();
     } catch (e) {
       if (!mounted) return;
 
@@ -87,6 +96,40 @@ class _EvenementpageState extends State<Evenementpage> {
         _erreur = e.toString();
       });
     }
+  }
+
+  // ---------- FILTRE "MES ÉVÉNEMENTS" ----------
+
+  Future<void> _basculerMesEvenements() async {
+    if (_mesEvenements) {
+      setState(() => _mesEvenements = false);
+      return;
+    }
+    setState(() {
+      _mesEvenements = true;
+      _chargementMes = true;
+    });
+    await _chargerMesIds();
+  }
+
+  // Une requête par événement : on garde ceux où "participe" vaut true pour moi
+  Future<void> _chargerMesIds() async {
+    final ids = <String>{};
+
+    await Future.wait(
+      _evenements.map((e) async {
+        try {
+          if (await EvenementApi.maPresence(e.id) == true) ids.add(e.id);
+        } catch (_) {}
+      }),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _mesIds = ids;
+      _chargementMes = false;
+    });
   }
 
   // ---------- TRI ----------
@@ -113,7 +156,10 @@ class _EvenementpageState extends State<Evenementpage> {
   @override
   Widget build(BuildContext context) {
     final liste = _trier(
-      _evenements.where((e) => e.estTermine == _afficherTermines).toList(),
+      _evenements
+          .where((e) => e.estTermine == _afficherTermines)
+          .where((e) => !_mesEvenements || _mesIds.contains(e.id))
+          .toList(),
     );
 
     return MainLayout(
@@ -139,18 +185,25 @@ class _EvenementpageState extends State<Evenementpage> {
               const SizedBox(height: 20),
 
               // ONGLETS
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   _onglet(
                     'À venir',
                     !_afficherTermines,
                     () => setState(() => _afficherTermines = false),
                   ),
-                  const SizedBox(width: 10),
                   _onglet(
                     'Terminés',
                     _afficherTermines,
                     () => setState(() => _afficherTermines = true),
+                  ),
+                  _onglet(
+                    'Mes événements',
+                    _mesEvenements,
+                    _basculerMesEvenements,
+                    icone: Icons.person,
                   ),
                 ],
               ),
@@ -217,7 +270,7 @@ class _EvenementpageState extends State<Evenementpage> {
               const SizedBox(height: 15),
 
               // CONTENU DE LA LISTE
-              if (_chargement)
+              if (_chargement || _chargementMes)
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
@@ -263,11 +316,28 @@ class _EvenementpageState extends State<Evenementpage> {
                   ),
                 )
               else if (liste.isEmpty)
-                Text(
-                  _afficherTermines
-                      ? 'Aucun événement terminé.'
-                      : 'Aucun événement à venir.',
-                  style: const TextStyle(color: Colors.white70),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.event_busy,
+                          size: 48,
+                          color: Colors.white24,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _mesEvenements
+                              ? 'Aucun événement auquel tu participes.'
+                              : _afficherTermines
+                              ? 'Aucun événement terminé.'
+                              : 'Aucun événement à venir.',
+                          style: const TextStyle(color: Colors.white54),
+                        ),
+                      ],
+                    ),
+                  ),
                 )
               else
                 ...liste.map(_carte),
@@ -299,24 +369,41 @@ class _EvenementpageState extends State<Evenementpage> {
   }
 
   // ONGLET
-  Widget _onglet(String titre, bool actif, VoidCallback onTap) {
+  Widget _onglet(
+    String titre,
+    bool actif,
+    VoidCallback onTap, {
+    IconData? icone,
+  }) {
+    final couleurTexte = actif ? Colors.black : Colors.white;
+
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: actif ? jaune : Colors.transparent,
-          border: Border.all(color: actif ? jaune : Colors.white70),
+          color: actif ? jaune : Colors.white.withValues(alpha: 0.06),
+          border: Border.all(color: actif ? jaune : Colors.white24),
           borderRadius: BorderRadius.circular(30),
         ),
-        child: Text(
-          titre,
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: actif ? Colors.black : Colors.white,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icone != null) ...[
+              Icon(icone, size: 14, color: couleurTexte),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              titre,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: couleurTexte,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -334,7 +421,13 @@ class _EvenementpageState extends State<Evenementpage> {
     final minutesDebut = int.parse(debut[0]) * 60 + int.parse(debut[1]);
     final minutesFin = int.parse(fin[0]) * 60 + int.parse(fin[1]);
 
-    return minutesFin - minutesDebut;
+    int duree = minutesFin - minutesDebut;
+
+    if (duree < 0) {
+      duree += 1440;
+    }
+
+    return duree;
   }
 
   // Calendrier et horloge en jaune / noir
@@ -403,7 +496,7 @@ class _EvenementpageState extends State<Evenementpage> {
         place: nouveau.lieu,
         type: typeApi,
         name: nouveau.nom,
-        description: nouveau.description.trim(),
+        description: nouveau.description,
       );
 
       await ApiClient.instance.createEvent(nouvelEvent);
@@ -563,7 +656,6 @@ class _EvenementpageState extends State<Evenementpage> {
   // Formulaire commun : création ou modification
   Future<Evenement?> _formulaire({Evenement? existant}) async {
     final modif = existant != null;
-    String? erreurHeure;
 
     TimeOfDay? lireHeure(String h) {
       final p = h.split(':');
@@ -574,8 +666,9 @@ class _EvenementpageState extends State<Evenementpage> {
       return TimeOfDay(hour: heure, minute: minute);
     }
 
-    final nomCtrl = TextEditingController(text: existant?.nom ?? '');
-
+    final nomCtrl = TextEditingController(
+      text: (existant != null && existant.type == 'Autres') ? existant.nom : '',
+    );
     final descriptionCtrl = TextEditingController(
       text: existant?.description ?? '',
     );
@@ -621,7 +714,7 @@ class _EvenementpageState extends State<Evenementpage> {
             final estMatch =
                 type == 'Match amical' || type == 'Match compétition';
             final aDescription = true;
-            final aNom = true;
+            final aNom = type == 'Autres';
 
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -805,57 +898,22 @@ class _EvenementpageState extends State<Evenementpage> {
 
                     _ligne(
                       'Heure de fin :',
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _champTexte(
-                            finCtrl,
-                            'HH:MM',
-                            lectureSeule: true,
-                            onTap: () async {
-                              final choix = await showTimePicker(
-                                context: ctx,
-                                initialTime: fin ?? debut ?? TimeOfDay.now(),
-                                initialEntryMode: TimePickerEntryMode.input,
-                                builder: _themeSombre,
-                              );
-
-                              if (choix == null) return;
-
-                              if (debut != null) {
-                                final minutesDebut =
-                                    debut!.hour * 60 + debut!.minute;
-                                final minutesFin =
-                                    choix.hour * 60 + choix.minute;
-
-                                if (minutesFin <= minutesDebut) {
-                                  setModal(() {
-                                    erreurHeure = 'Impossible : la fin doit être après le début.';
-                                  });
-                                  return;
-                                }
-                              }
-
-                              setModal(() {
-                                fin = choix;
-                                finCtrl.text = _formatHeure(choix);
-                                erreurHeure = null;
-                              });
-                            },
-                          ),
-
-                          if (erreurHeure != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 5),
-                              child: Text(
-                                erreurHeure!,
-                                style: const TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                        ],
+                      _champTexte(
+                        finCtrl,
+                        'HH:MM',
+                        lectureSeule: true,
+                        onTap: () async {
+                          final choix = await showTimePicker(
+                            context: ctx,
+                            initialTime: fin ?? TimeOfDay.now(),
+                            initialEntryMode: TimePickerEntryMode.input,
+                            builder: _themeSombre,
+                          );
+                          if (choix != null) {
+                            fin = choix;
+                            finCtrl.text = _formatHeure(choix);
+                          }
+                        },
                       ),
                     ),
 
@@ -905,28 +963,13 @@ class _EvenementpageState extends State<Evenementpage> {
                               return;
                             }
 
-                            final minutesDebut =
-                                debut!.hour * 60 + debut!.minute;
-                            final minutesFin = fin!.hour * 60 + fin!.minute;
-
-                            if (minutesFin <= minutesDebut) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'L’heure de fin doit être strictement après l’heure de début.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-
                             final d = date!;
                             Navigator.pop(
                               ctx,
                               Evenement(
                                 id: existant?.id ?? '',
                                 group: existant?.group ?? '',
-                                nom: nomCtrl.text.trim(),
+                                nom: aNom ? nomCtrl.text.trim() : type,
                                 type: type,
                                 description: aDescription
                                     ? descriptionCtrl.text.trim()
