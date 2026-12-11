@@ -1018,11 +1018,13 @@ git commit -m "Ajoute le champ pseudo aux utilisateurs"</pre>
     </div>
     <div class="card">
       <h4>Stack complète</h4>
-      <p><code>docker-compose.prod.yml</code> publié sur GHCR.</p>
+      <p><strong>Avec le code</strong> (tester la stack de production en local) :</p>
+      <pre style="font-size:11px;">docker compose -f docker-compose.prod.yml up -d</pre>
+      <p><strong>Sans le code</strong> (démonstration sur une autre machine) :</p>
       <pre style="font-size:11px;">docker compose \
   -f oci://ghcr.io/thegamerfarmer/rekor:latest \
   up</pre>
-      <p style="font-size:12px;">Fonctionne sans le code. Il faut définir <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>.</p>
+      <p style="font-size:12px;">Variables requises dans <code>.env</code> : <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>JWT_SECRET</code>, <code>UPLOAD_DIR</code>, <code>PORT_PROD</code>.</p>
     </div>
     <div class="card">
       <h4>App mobile</h4>
@@ -1177,6 +1179,7 @@ git commit -m "Ajoute le champ pseudo aux utilisateurs"</pre>
     <tr><td><code>docker compose logs backend</code></td><td>Journaux du back</td></tr>
     <tr><td><code>docker compose down</code></td><td>Arrêter (données conservées)</td></tr>
     <tr><td><code>docker compose down -v</code></td><td>Arrêter et supprimer la base</td></tr>
+    <tr><td><code>docker compose -f docker-compose.prod.yml up -d</code></td><td>Lancer la stack de production en local</td></tr>
     <tr><td><code>docker compose -f oci://ghcr.io/thegamerfarmer/rekor:latest up</code></td><td>Lancer la version publiée (sans le code)</td></tr>
   </table>
 </section>
