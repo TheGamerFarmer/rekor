@@ -122,4 +122,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ACTUALITÉS'), findsOneWidget);
   });
+
+  testWidgets('affiche une actualité à venir sans résumé', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ActualitesPage(
+          chargerActualites: () async => [
+            Actualite(
+              id: 'future',
+              titre: 'Prochain rendez-vous',
+              resume: '',
+              corps: 'Rendez-vous au gymnase.',
+              date: DateTime.now().add(const Duration(days: 3)),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Prochain rendez-vous'), findsOneWidget);
+    expect(find.text('Rendez-vous au gymnase.'), findsOneWidget);
+    expect(find.text('À LA UNE'), findsOneWidget);
+  });
+
+  testWidgets('affiche un état vide et permet de réessayer après une erreur', (
+    tester,
+  ) async {
+    var appels = 0;
+    Future<List<Actualite>> charger() async {
+      appels++;
+      if (appels == 1) throw StateError('service indisponible');
+      return [];
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(home: ActualitesPage(chargerActualites: charger)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('service indisponible'), findsOneWidget);
+
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune actualité pour le moment.'), findsOneWidget);
+    expect(appels, 2);
+  });
 }
