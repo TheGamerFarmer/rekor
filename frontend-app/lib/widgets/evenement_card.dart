@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class EvenementCard extends StatefulWidget {
   const EvenementCard({
@@ -10,8 +11,8 @@ class EvenementCard extends StatefulWidget {
     required this.couleurFond,
     required this.couleurTexte,
     required this.couleurAccent,
-    this.type = '', // NOUVEAU : affiche un badge si renseigné
-    this.dateTime, // NOUVEAU : affiche le bloc date si renseigné
+    this.type = '', // affiche un badge si renseigné
+    this.dateTime, // affiche le bloc date si renseigné
     this.present = false,
     this.onChanged,
   });
@@ -55,6 +56,16 @@ class _EvenementCardState extends State<EvenementCard> {
     'DÉC.',
   ];
 
+  static const _jours = [
+    'LUN.',
+    'MAR.',
+    'MER.',
+    'JEU.',
+    'VEN.',
+    'SAM.',
+    'DIM.',
+  ];
+
   late bool _present = widget.present;
 
   // Si la présence change ailleurs (autre page, backend...),
@@ -69,76 +80,108 @@ class _EvenementCardState extends State<EvenementCard> {
 
   @override
   Widget build(BuildContext context) {
+    final fond = widget.couleurFond;
     final texte = widget.couleurTexte;
+    final fondFonce = Color.lerp(fond, Colors.black, 0.22)!;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: widget.couleurFond,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
+        // Léger dégradé pour donner du relief
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [fond, fondFonce],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: texte.withValues(alpha: 0.12)),
+        boxShadow: [
+          // Halo de la couleur de la carte + ombre portée
           BoxShadow(
-            color: Colors.black38,
-            blurRadius: 12,
-            offset: Offset(0, 6),
+            color: fond.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+          const BoxShadow(
+            color: Colors.black26,
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          // Partie haute : date + informations
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.dateTime != null) ...[
-                  _blocDate(widget.dateTime!),
-                  const SizedBox(width: 16),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.type.isNotEmpty) ...[
-                        _badge(),
-                        const SizedBox(height: 8),
-                      ],
-                      Text(
-                        widget.titre,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: texte,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          children: [
+            // Partie haute : date + informations
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.dateTime != null) ...[
+                    _blocDate(widget.dateTime!),
+                    const SizedBox(width: 16),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.type.isNotEmpty) ...[
+                          _badge(),
+                          const SizedBox(height: 8),
+                        ],
+                        Text(
+                          widget.titre,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: texte,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      if (widget.dateTime == null) ...[
-                        _ligne(Icons.event, widget.date),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 12),
+                        if (widget.dateTime == null) ...[
+                          _ligne(Icons.event_rounded, widget.date),
+                          const SizedBox(height: 8),
+                        ],
+                        _ligne(Icons.schedule_rounded, widget.horaire),
+                        const SizedBox(height: 8),
+                        _ligne(Icons.location_on_rounded, widget.lieu),
                       ],
-                      _ligne(Icons.schedule, widget.horaire),
-                      const SizedBox(height: 4),
-                      _ligne(Icons.location_on, widget.lieu),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          Divider(height: 1, color: texte.withValues(alpha: 0.2)),
+            // Partie basse : bandeau statut + interrupteur
+            _barreStatut(),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // Partie basse : statut + interrupteur
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+  // Bandeau du bas, légèrement teinté
+  Widget _barreStatut() {
+    final texte = widget.couleurTexte;
+
+    return Container(
+      color: texte.withValues(alpha: 0.1),
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      child: Row(
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
             child: Row(
+              key: ValueKey(_present),
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  _present ? Icons.check_circle : Icons.cancel_outlined,
+                  _present ? Icons.check_circle_rounded : Icons.cancel_outlined,
                   size: 20,
                   color: texte,
                 ),
@@ -147,38 +190,53 @@ class _EvenementCardState extends State<EvenementCard> {
                   _present ? 'PRÉSENT' : 'ABSENT',
                   style: TextStyle(
                     color: texte,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0.8,
                   ),
                 ),
-                const Spacer(),
-                _interrupteur(),
               ],
             ),
           ),
+          const Spacer(),
+          _interrupteur(),
         ],
       ),
     );
   }
 
-  // Jour en gros + mois, couleurs inversées (texte <-> fond)
+  // Jour de la semaine + jour en gros + mois, couleurs inversées (texte <-> fond)
   Widget _blocDate(DateTime d) {
+    final fond = widget.couleurFond;
+
     return Container(
-      width: 60,
+      width: 62,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: widget.couleurTexte,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3)),
+        ],
       ),
       child: Column(
         children: [
           Text(
+            _jours[d.weekday - 1],
+            style: TextStyle(
+              color: fond.withValues(alpha: 0.7),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
             '${d.day}',
             style: TextStyle(
-              color: widget.couleurFond,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
+              color: fond,
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
               height: 1,
             ),
           ),
@@ -186,9 +244,9 @@ class _EvenementCardState extends State<EvenementCard> {
           Text(
             _mois[d.month - 1],
             style: TextStyle(
-              color: widget.couleurFond,
+              color: fond,
               fontSize: 11,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
@@ -198,30 +256,40 @@ class _EvenementCardState extends State<EvenementCard> {
 
   // Petite pastille avec le type d'évènement
   Widget _badge() {
+    final texte = widget.couleurTexte;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        border: Border.all(color: widget.couleurTexte, width: 1.2),
+        color: texte.withValues(alpha: 0.15),
+        border: Border.all(color: texte.withValues(alpha: 0.6), width: 1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         widget.type.replaceAll('-', ' ').toUpperCase(),
         style: TextStyle(
-          color: widget.couleurTexte,
+          color: texte,
           fontSize: 10,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
         ),
       ),
     );
   }
 
-  // Icône + texte (horaire, lieu)
+  // Icône dans une pastille + texte (horaire, lieu)
   Widget _ligne(IconData icone, String texte) {
     return Row(
       children: [
-        Icon(icone, size: 16, color: widget.couleurTexte),
-        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.couleurTexte.withValues(alpha: 0.15),
+          ),
+          child: Icon(icone, size: 14, color: widget.couleurTexte),
+        ),
+        const SizedBox(width: 8),
         Flexible(
           child: Text(
             texte,
@@ -230,6 +298,7 @@ class _EvenementCardState extends State<EvenementCard> {
             style: TextStyle(
               color: widget.couleurTexte,
               fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),
@@ -238,30 +307,59 @@ class _EvenementCardState extends State<EvenementCard> {
   }
 
   Widget _interrupteur() {
-    return GestureDetector(
-      onTap: () {
-        setState(() => _present = !_present);
-        // On prévient la page pour qu'elle mette à jour l'évènement
-        widget.onChanged?.call(_present);
-      },
-      child: Container(
-        width: 76,
-        height: 38,
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(19),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          alignment: _present ? Alignment.centerRight : Alignment.centerLeft,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _present ? widget.couleurAccent : const Color(0xFFC8C8C8),
+    // Icône lisible quelle que soit la couleur d'accent
+    final iconePresent =
+        ThemeData.estimateBrightnessForColor(widget.couleurAccent) ==
+            Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+
+    return Semantics(
+      button: true,
+      toggled: _present,
+      label: 'Présence',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _present = !_present);
+          // On prévient la page pour qu'elle mette à jour l'évènement
+          widget.onChanged?.call(_present);
+        },
+        child: Container(
+          width: 76,
+          height: 38,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 4,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            alignment: _present ? Alignment.centerRight : Alignment.centerLeft,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _present
+                    ? widget.couleurAccent
+                    : const Color(0xFFC8C8C8),
+              ),
+              child: Icon(
+                _present ? Icons.check_rounded : Icons.close_rounded,
+                size: 18,
+                color: _present ? iconePresent : Colors.white,
+              ),
             ),
           ),
         ),
