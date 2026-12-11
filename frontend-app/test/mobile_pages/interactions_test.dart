@@ -17,6 +17,8 @@ import 'package:frontend_app/models/fiche_presence.dart';
 import 'package:frontend_app/models/message.dart';
 import 'package:frontend_app/models/utilisateur.dart';
 import 'package:frontend_app/services/groupe_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:rekor_api/api.dart' as generated;
 
 void main() {
@@ -407,6 +409,49 @@ void main() {
   });
 
   group('Evenementpage', () {
+    setUp(() {
+      ApiClient.instance = ApiClient(
+        'http://localhost',
+        client: MockClient((request) async {
+          if (request.method == 'GET' && request.url.path == '/event') {
+            return http.Response(
+              '''
+              [
+                {
+                  "id": "training",
+                  "name": "Entraînement",
+                  "date": "${DateTime.now().add(const Duration(days: 1)).toIso8601String()}",
+                  "duration": 120,
+                  "place": "Gymnase",
+                  "type": "Entrainement",
+                  "description": "",
+                  "group": "group-1"
+                },
+                {
+                  "id": "meeting",
+                  "name": "Réunion",
+                  "date": "${DateTime.now().subtract(const Duration(days: 1)).toIso8601String()}",
+                  "duration": 60,
+                  "place": "Salle",
+                  "type": "Réunion",
+                  "description": "Bilan",
+                  "group": "group-2"
+                }
+              ]
+              ''',
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('{"message":"Mock non défini"}', 501);
+        }),
+      );
+    });
+
+    tearDown(() {
+      ApiClient.instance = apiClientOriginal;
+    });
+
     testWidgets('ouvre le formulaire de création puis l’annule', (
       tester,
     ) async {

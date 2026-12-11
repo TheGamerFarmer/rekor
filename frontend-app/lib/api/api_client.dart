@@ -23,6 +23,7 @@ class ApiClient {
     _associations = generated.AssociationsApi(_apiClient);
     _auth = generated.AuthenticationApi(_apiClient);
     _users = generated.UsersApi(_apiClient);
+    _events = generated.EventsApi(_apiClient);
   }
 
   final String baseUrl;
@@ -34,6 +35,7 @@ class ApiClient {
   late final generated.AssociationsApi _associations;
   late final generated.AuthenticationApi _auth;
   late final generated.UsersApi _users;
+  late final generated.EventsApi _events;
 
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
@@ -95,6 +97,9 @@ class ApiClient {
 
   String? get accessToken => _bearerAuth.accessToken as String?;
 
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _httpClient.send(request);
+
   /// Id de l'utilisateur connecté (champ "sub" du token).
   String get moiId {
     final partie = accessToken!.split('.')[1];
@@ -149,6 +154,24 @@ class ApiClient {
         ),
       ),
     );
+  }
+
+  Future<List<generated.EventListItem>> getEvents() async {
+    final events = await authenticatedRequest(() => _events.listEvents());
+
+    return events ?? <generated.EventListItem>[];
+  }
+
+  Future<void> createEvent(generated.EventInput input) async {
+    await authenticatedRequest(() => _events.createEvent(input));
+  }
+
+  Future<void> updateEvent(String id, generated.EventPatchInput input) async {
+    await authenticatedRequest(() => _events.updateEvent(id, input));
+  }
+
+  Future<void> deleteEvent(String id) async {
+    await authenticatedRequest(() => _events.deleteEvent(id));
   }
 
   /// Restaure la session utilisateur au démarrage de l'application.

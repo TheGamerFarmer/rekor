@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 class Calendrier extends StatefulWidget {
-  const Calendrier({super.key, this.matchs = const {}});
+  const Calendrier({
+    super.key,
+    this.matchs = const {},
+    this.entrainements = const {},
+    this.onJourTape, // NOUVEAU
+  });
 
-  /// Jours de match, affichés en jaune
   final Set<DateTime> matchs;
+  final Set<DateTime> entrainements;
 
+  /// NOUVEAU : appelé quand on touche un jour qui a un évènement
+  final void Function(DateTime jour)? onJourTape;
   @override
   State<Calendrier> createState() => _CalendrierState();
 }
@@ -13,8 +20,8 @@ class Calendrier extends StatefulWidget {
 class _CalendrierState extends State<Calendrier> {
   static const _jaune = Color(0xFFFFD60A);
   static const _bleu = Color(0xFF2556C4);
-  static const _taille = 44.0;
-  static const _tailleRond = 36.0;
+  static const _taille = 40.0;
+  static const _tailleRond = 40.0;
 
   //tout les mois
   static const _nomsMois = [
@@ -159,38 +166,41 @@ class _CalendrierState extends State<Calendrier> {
   // Une case du calendrier
   Widget _cellule(DateTime jour) {
     final dansMois = jour.month == _mois.month;
-    final estMatch = widget.matchs.contains(jour);
-    final estEntrainement = dansMois && jour.weekday == DateTime.tuesday;
+    // On compare des dates sans l'heure
+    final jourSeul = DateTime(jour.year, jour.month, jour.day);
 
-    // Arrondi en haut / en bas de la colonne bleue
-    final debutPilule =
-        estEntrainement &&
-        DateTime(jour.year, jour.month, jour.day - 7).month != _mois.month;
-    final finPilule =
-        estEntrainement &&
-        DateTime(jour.year, jour.month, jour.day + 7).month != _mois.month;
+    final estMatch = widget.matchs.contains(jourSeul);
+    // MODIFIÉ : plus "tous les mardis", mais les jours présents dans l'API.
+    // Si le jour est aussi un match, le jaune prend le dessus.
+    final estEntrainement =
+        dansMois && !estMatch && widget.entrainements.contains(jourSeul);
+
+    final aEvenement = estMatch || estEntrainement;
 
     return Center(
-      child: Container(
-        width: estMatch ? _tailleRond : _taille,
-        height: estMatch ? _tailleRond : _taille,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: estMatch ? _jaune : (estEntrainement ? _bleu : null),
-          shape: estMatch ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: estMatch
-              ? null
-              : BorderRadius.vertical(
-                  top: Radius.circular(debutPilule ? _taille / 2 : 0),
-                  bottom: Radius.circular(finPilule ? _taille / 2 : 0),
-                ),
-        ),
-        child: Text(
-          '${jour.day}',
-          style: TextStyle(
-            color: estMatch
-                ? Colors.black
-                : (dansMois ? Colors.white : Colors.white70),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: aEvenement && widget.onJourTape != null
+            ? () => widget.onJourTape!(jourSeul)
+            : null,
+        child: Container(
+          width: estMatch ? _tailleRond : _taille,
+          height: estMatch ? _tailleRond : _taille,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: estMatch ? _jaune : (estEntrainement ? _bleu : null),
+            shape: estMatch ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: estMatch
+                ? null
+                : BorderRadius.circular(estEntrainement ? _taille / 2 : 0),
+          ),
+          child: Text(
+            '${jour.day}',
+            style: TextStyle(
+              color: estMatch
+                  ? Colors.black
+                  : (dansMois ? Colors.white : Colors.white70),
+            ),
           ),
         ),
       ),

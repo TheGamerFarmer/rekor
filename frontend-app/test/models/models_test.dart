@@ -155,10 +155,28 @@ void main() {
   });
 
   group('Covoiturage', () {
-    Covoiturage creerCovoiturage({Map<String, int>? passagers}) {
+    Covoiturage creerCovoiturage({
+      Map<String, int>? passagers,
+      Evenement? evenement,
+    }) {
       return Covoiturage(
         id: 'test',
-        evenement: evenements.first,
+        evenement:
+            evenement ??
+            Evenement(
+              nom: 'Match',
+              date: '6 déc.',
+              dateTime: DateTime(2026, 12, 6),
+              heureDebut: '13:00',
+              heureFin: '14:00',
+              lieu: 'Gymnase',
+              ville: 'Grenoble',
+              equipe1: 'A',
+              equipe2: 'B',
+              arbitre: 'Paul',
+              presents: const [],
+              absents: const [],
+            ),
         lieuDepart: 'Départ',
         lieuArrivee: 'Arrivée',
         heureDepart: '13:00',
@@ -202,7 +220,24 @@ void main() {
     });
 
     test('filtre les covoiturages pour un évènement', () {
-      final resultat = CovoiturageRepository.pourEvenement(evenements.first);
+      final evenement = Evenement(
+        nom: 'Match',
+        date: '6 déc.',
+        dateTime: DateTime(2026, 12, 6),
+        heureDebut: '13:00',
+        heureFin: '14:00',
+        lieu: 'Gymnase',
+        ville: 'Grenoble',
+        equipe1: 'A',
+        equipe2: 'B',
+        arbitre: 'Paul',
+        presents: const [],
+        absents: const [],
+      );
+      CovoiturageRepository.liste
+        ..clear()
+        ..add(creerCovoiturage(evenement: evenement));
+      final resultat = CovoiturageRepository.pourEvenement(evenement);
       expect(resultat, isNotEmpty);
     });
   });
